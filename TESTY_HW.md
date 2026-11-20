@@ -51,6 +51,8 @@ Firmware: `AIRDOS` = měřicí firmware (`AIRDOS/`), `HWTEST` = test ovladačů
 | PWR-07 | kus s baterií a bez baterie | `AIRDOS` | `$BATP` podle detekce, nabíječka podle toho | — |
 | PWR-08 | nabíječka, zápis 0x60 do registru 0x02 | `HWTEST` / `AIRDOS` | zjistit skutečný účinek (ICHG, ne vstupní limit) | — |
 | PWR-09 | watchdogy kolem I2C po zavedení timeoutu Wire | `AIRDOS` | podklad pro zjednodušení (stage 06) | — |
+| PWR-10 | bezbateriový kus: gauge osazený? co vrací `$BATT` | `HWTEST`, `AIRDOS` | rozhodnout, zda `$BATT` zapisovat | — |
+| PWR-11 | sběrnice u FT260 (USB-I2C z PC) za měření | `AIRDOS` | jak se chová konec bloku (RTC, senzory, vstupy) | — |
 
 ## Později
 

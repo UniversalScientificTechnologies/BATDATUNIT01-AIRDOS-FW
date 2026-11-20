@@ -53,8 +53,10 @@ argumentů), zbytek ve stage 06. Pro všechny platí:
 
 Vrstva desky BATDATUNIT01 (piny, napájecí větve, multiplexer SPI,
 vypínání, vybití C21, tlačítko, LED, bzučák) a režimy jako stavový automat
-— návrh v [ARCHITEKTURA.md](ARCHITEKTURA.md#návrh-režimy-jako-stavový-automat),
-před stage ho rozebrat pečlivěji. Úklid zbylého sdíleného stavu.
+podle [ARCHITEKTURA.md](ARCHITEKTURA.md#režimy-a-stavový-automat):
+refaktor 1:1, hybridní tvar (`nextMode()`, `classifyPress()` čisté
+s nativními testy v tomto repu, měřicí smyčka beze změny), vstupy čte
+vrstva desky. Úklid zbylého sdíleného stavu.
 Chybová politika: watchdogy kolem I2C (2 s / 8 s) zjednodušit, když
 zaseknutou sběrnici řeší timeout Wire (stage 04); po ověření na HW.
 

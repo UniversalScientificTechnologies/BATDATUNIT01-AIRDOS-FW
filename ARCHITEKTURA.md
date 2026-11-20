@@ -126,8 +126,6 @@ se netýkají.
 
 ## Otevřené
 
-- **Režimy jako explicitní stavový automat** — návrh níže, rozebere se
-  pečlivě před stage 06.
 - **TCA4307** (I2C buffer od TI s vlastní obnovou zaseknuté sběrnice:
   drží-li obvod SDA/SCL dole přes ~40 ms, odpojí ho a pošle hodinové
   pulzy) — podle KiCadu nejspíš mezi interní sběrnicí a konektorem
@@ -135,63 +133,154 @@ se netýkají.
   externí I2C obnovuje sám a ruční obnova při startu je potřeba hlavně
   pro interní sběrnici. Ověřit ve schématu.
 
-## Návrh: režimy jako stavový automat
+## Režimy a stavový automat
 
-Neodsouhlaseno, rozebere se před stage 06. Dnes jsou režimy rozházené mezi `setup()`,
-`PostIntegration()`, `usbServiceMode()` a `powerOffByButton()`. Dnešní
-chování jako automat:
+Dohodnuto pro stage 06: **refaktor 1:1** (dnešní chování včetně
+zvláštností, změny chování až jako samostatná rozhodnutí) a **hybridní
+tvar**:
 
-```
-                 ┌──────────── start ────────────┐
-                 │ analog. část odpojená         │ jinak
-                 │ nebo tlačítko držené          │
-                 ▼                               ▼
-        ┌─────────────────┐              ┌──────────────┐
-        │ USB: čtečka SD  │              │   MĚŘENÍ     │ (bloky 10 s;
-        │ USB: USB-I2C    │ (tlačítko    │              │  tlačítko
-        └────────┬────────┘  je střídá)  └──────┬───────┘  = cvakání)
-     VBUS chybí  │  tlačítko 3 s       tlačítko │ 3 s    analog. část
-     10× po sobě │                              │        odpojená
-                 ▼                              ▼            │
-        ┌─────────────────┐              ┌──────────────┐    │
-        │ VYBITÍ C21      │─────────────▶│  VYPNUTÍ     │◀───┘ (přes vybití C21)
-        │ (1024 Hz, INTA) │              │ (ship mode)  │
-        └─────────────────┘              └──────┬───────┘
-                                                │ po 5 s stále běží
-                                                ▼ (externí napájení)
-                                         návrat do předchozího režimu
-```
+- **jedna funkce na režim** `runX()`: běží, dokud se režim nemá změnit,
+  a vrátí další režim; nad nimi dispečer v `loop()` (níže);
+- funkce režimu ve svých rozhodovacích bodech (konec bloku, průchod USB
+  smyčkou, po pokusu o vypnutí) **přečte vstupy** přes vrstvu desky,
+  **sama na ně zareaguje** (vnitřní přechody, např. cvakání) a teprve pak
+  zavolá **`nextMode(mode, inputs)`** — čistou funkci bez hardwaru se
+  všemi pravidly přechodů (nativní testy). `nextMode()` vstupy nečte;
+- **měřicí smyčka se nemění:** z `measurementRun()` se vrací jen ve větvi
+  konce bloku při opuštění měření, cesta signál → ADC → histogram zůstává
+  (ověřit disassemblerem).
+
+Odpovídá běžnému členění stavového automatu (UML statecharts):
+činnost ve stavu (*do activity*) = tělo `runX()`; vstupní akce (*entry
+action*) = začátek `runX()` (např. tón a nastavení čtečky SD v USB
+režimu); vnitřní přechod (*internal transition*) = reakce bez změny
+režimu ve funkci režimu (cvakání); přechod se strážní podmínkou = 
+`nextMode()`. Rozhodování odděleně od akcí s hardwarem (*functional core,
+imperative shell*). Proti automatu řízenému tabulkou nejsou akce
+navázané na přechody, ale ve funkcích režimů.
+
+### Stavy
+
+| stav | dnes |
+|---|---|
+| `Start` | `setup()` až po rozhodnutí měření / USB režim |
+| `Measure` | `measurementRun()`; rozhoduje se na konci bloku |
+| `UsbSdReader`, `UsbI2c` | `usbServiceMode()`, tlačítko je střídá |
+| `PowerOff` | `powerOff()`: ship mode, 5 s čekání |
+| `DischargeOff` | `powerOffWithDischarge()`: vybití C21 (1024 Hz na INTA, 3 s), pak `PowerOff` |
+
+AIRDOS05 nový stav nepřidá — přenos do RP2040 je akce na konci bloku.
+
+### Vstupy
+
+Čte je vrstva desky na jednom místě:
+
+| vstup | zdroj | čtení |
+|---|---|---|
+| `analogConnected` | `ACONNECT` (PA3, `EXT_DETECTION_MCU`) | GPIO |
+| `usbHost` | `#ENUM_FTDI_USB` (PC5) — podle netlistu z **FT260** (DIO7), ne z FTDI: LOW = FT260 enumerovaný hostitelem; nabíječku či powerbanku nepozná. Ve vrstvě desky přejmenovat (např. `ENUM_FT260_USB`). | GPIO |
+| `button` | `BTN_USER_A` (PA6) → událost `Short` / `Long` / `Stuck` (níže) | GPIO |
+| `busMine` | PCA9541 (`isBusMine()`) | I2C (strana ATmegy, dostupná vždy) |
+| `externalPower` | VBUS z ADC nabíječky: **ano / ne / neznámo**; neznámo, když sběrnice není naše (drží ji FT260) — pravidla s ním zacházejí jako s „ano“ (jako dnes) | I2C |
+| `batteryPresent` | detekce při startu | jednou |
+
+Čtení přes I2C na konci bloku nevadí — konec bloku trvá kvůli SD desítky
+až stovky ms, transakce ~0,4 ms. Je ale potřeba vědět, jestli je
+sběrnice naše (`busMine`): když ji drží FT260, I2C vstupy jsou neznámo
+(a v tom bloku selžou i RTC a senzory — dnes se neřeší, 1:1 zůstává).
+
+### Tlačítko
+
+Dnes v `powerOffByButton()` (blokuje, odpočet na LED); v automatu:
+
+- vrstva desky: `waitButtonRelease()` blokuje s dnešním odpočtem na LED
+  a vrátí událost;
+- čistá funkce `classifyPress(heldMs)`: pod 3 s `Short`, 3–15 s `Long`
+  (akce po puštění), přes 15 s `Stuck` (žádná akce, `#PowerOff aborted`)
+  — nativní testy hranic.
+
+V měření se tlačítko dál čte jen na konci bloku (dohodnuto, zatím).
+
+### Přechody (1:1 podle dnešního kódu)
+
+| ze stavu | podmínka | akce / do stavu |
+|---|---|---|
+| `Start` | `!analogConnected` nebo tlačítko držené | → `UsbSdReader` |
+| `Start` | jinak | → `Measure` |
+| `Measure` (konec bloku) | tlačítko stisknuté | přepnout cvakání; pak `Long` → `PowerOff`, `Short`/`Stuck` → `Measure` |
+| `Measure` (konec bloku) | `!analogConnected` | → `DischargeOff` |
+| `UsbSdReader` / `UsbI2c` | tlačítko | přepnout režim; pak `Long` → `PowerOff` |
+| `UsbSdReader` / `UsbI2c` | `externalPower == ne` 10× po sobě (jen když `!usbHost` a `busMine`) | → `DischargeOff` |
+| `PowerOff` | kus po 5 s stále běží (externí napájení) | → zpět do stavu, odkud přišel |
+| `DischargeOff` z USB režimu | vypnutí se neprovedlo | čeká na watchdog (2 s) → restart |
+
+### Zvláštnosti k pozdějšímu rozhodnutí
+
+Zůstávají v refaktoru 1:1, rozhodnou se samostatně:
+
+1. Tlačítko se v měření čte jen na konci bloku — držet až 10 s.
+2. Dlouhý stisk v měření přepne i cvakání.
+3. Při externím napájení vypnutí tlačítkem nikdy nefunguje (ship mode
+   odpojí jen baterii) — v USB režimu vždy, u bezbateriového kusu vždy.
+   Návrh: při `externalPower != ne` odpočet nespouštět, jen oznámit.
+4. Po konci USB režimu s neprovedeným vypnutím se spoléhá na watchdog.
+5. Odpojená analogová část při externím napájení: vybití C21 (3 s) na
+   konci každého bloku a měří se dál bez analogové části — u
+   bezbateriového kusu vždy.
+6. Připojení USB za měření nic neudělá; do USB režimu jen restartem.
+7. Baterie se detekuje jen při startu.
+8. Bezbateriový kus dál zapisuje `$BATT` — zda je na něm gauge osazený
+   a co vrací, se ukáže na kusu (PWR-10 v [TESTY_HW.md](TESTY_HW.md)).
+
+### Tvar v kódu (náčrt)
 
 ```cpp
-enum class Mode : uint8_t { Measure, UsbSdReader, UsbI2c, Discharge, PowerOff };
+enum class Mode : uint8_t { Start, Measure, UsbSdReader, UsbI2c, PowerOff, DischargeOff };
+enum class Button : uint8_t { None, Short, Long, Stuck };
+enum class Tristate : uint8_t { No, Yes, Unknown };
 
-struct Inputs {            // read in one place (board layer)
-  bool analogConnected;    // ACONNECT
-  bool usbConnected;       // ENUM_FTDI_USB
-  bool vbusPresent;        // charger ADC
-  ButtonEvent button;      // none / short / long (3 s)
+struct Inputs {
+  bool analogConnected;
+  bool usbHost;
+  bool busMine;
+  Tristate externalPower;
+  bool batteryPresent;
+  Button button;
 };
 
-// Pure function: all decisions about modes in one place, native tests.
-Mode nextMode(Mode current, const Inputs &in);
+Button classifyPress(uint32_t heldMs);           // pure
+Mode nextMode(Mode current, const Inputs &in);   // pure, all rules
 
-void loop()
+void loop()                                      // dispatcher
 {
-  Inputs in = boardReadInputs();
-  mode = nextMode(mode, in);
+  static Mode mode = startMode();
+  static Mode previous = mode;
+  Mode next = mode;
   switch (mode)
   {
-    case Mode::Measure:     measureBlock(); break;   // returns after one block
-    case Mode::UsbSdReader: usbSdReaderStep(); break;
-    ...
+    case Mode::Measure:      next = runMeasure(); break;           // returns only when leaving
+    case Mode::UsbSdReader:
+    case Mode::UsbI2c:       next = runUsb(mode); break;           // entry action: tone, reader
+    case Mode::DischargeOff: next = runDischargeOff(previous); break;
+    case Mode::PowerOff:     next = runPowerOff(previous); break;  // previous if ignored
+    default: break;
   }
+  previous = mode;
+  mode = next;
 }
+
+// in runMeasure(), at the end of a block (1:1 with today):
+Inputs in = boardReadPins();               // GPIO: analog board, USB host, button down?
+if (in.buttonDown)
+{
+  playClickChangeTone();                   // internal transition: clicks
+  clicks = !clicks;
+  in.button = waitButtonRelease();         // blocks, LED countdown -> Short / Long / Stuck
+}
+Mode next = nextMode(Mode::Measure, in);
+if (next != Mode::Measure) return next;    // leaves the measurement
 ```
 
-- Měřicí smyčka se nemění: `measureBlock()` se vrací až na konci bloku,
-  automat se vyhodnocuje jen mezi bloky (tam, kde dnes `PostIntegration()`).
-- `nextMode()` je čistá funkce — pravidla (VBUS 10× po sobě, ignorované
-  vypnutí, odpojená analogová část) jdou testovat nativně.
-- Proti: víc rozhraní (`Inputs`, `ButtonEvent`, `Mode`). Lehčí varianta je
-  nechat strukturu a automat jen nakreslit (jako `TOK.md` v SPACEDOS04).
-  Pro explicitní automat mluví pravidla, která přibydou s AIRDOS05.
+Přepnutí čtečka SD ↔ USB-I2C je přechod mezi dvěma stavy: `runUsb()`
+se vrátí a dispečer ji zavolá s druhým režimem (vstupní akce nahradí
+dnešní `UsbModeChanged`).
