@@ -21,5 +21,6 @@ void ResetRTC();
 void CheckRTCconfig();
 void unixToDateTime(uint32_t unix_time, uint16_t &year, uint8_t &month, uint8_t &day,
                     uint8_t &hour, uint8_t &minute, uint8_t &second);
-void addHumanReadebleFromUnixTime(uint32_t unixTime, String &s);
-void appendTimeLine(String &s);
+void printDateTime(Print &o, uint32_t unixTime);
+// $TIME line from the last readRTC(), ended by println().
+void printTimeLine(Print &o);

@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 03 — Výstup přes `Print` místo `String` (2026-11-20)
+
+Veškerý text jde přes třídu `Out : Print` (SD, `Serial1`, `Serial`), bez
+`String` a bez skládání řádků v paměti; formát 2.0 beze změny bajtů
+(hexa a desetinná čísla stejně jako dřív `String`). RAM 3436 → 3268 B
+statické a bez haldy pro výstup, flash 31 252 → 28 560 B. Timer 3 pro
+`$STOP` se čte před výpisem bloku, ne po jeho sestavení. Neověřeno na HW.
+
 ## Stage 02 — Refaktor: rozdělení do modulů (2026-11-20)
 
 `main.cpp` a `*_impl.h` rozdělené na moduly `.h/.cpp` podle částí systému

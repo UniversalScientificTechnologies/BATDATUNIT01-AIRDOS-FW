@@ -144,9 +144,12 @@ void setup()
 
 
   enableSD();
-  buildLogHeader(eeprom_record, eeprom_adc_record);
+  initLogHeader(eeprom_record, eeprom_adc_record);
 
-  Serial1.println(logHeader);  // print header
+  {
+    Out usb(TO_USB);
+    printLogHeader(usb);  // print header
+  }
 
   measurement_start_unix_time = getCurrentUnixTime();
   file_seq = 0;

@@ -8,10 +8,15 @@
 // ---- EEPROM records and serial numbers ----
 
 bool readEEPROMRecord(uint8_t eeprom_addr, DosimeterEeprom &record);
-void readEepromSNToString(uint8_t eeprom_addr, String& dataString);
+void readEepromSN(uint8_t eeprom_addr, uint8_t sn[16]);
 
 // ---- Log file header ----
 
-extern String logHeader;              // Device identification header ($DOS, $DIG, $ADC, $BATP); $TIME is appended fresh per file
+// Reads the serial numbers and keeps what the header needs from the records
+// (eeprom_record: digital board, eeprom_adc_record: analog board; a record
+// that could not be read is zero-initialized). Once at start-up.
+void initLogHeader(const DosimeterEeprom &eeprom_record, const DosimeterEeprom &eeprom_adc_record);
 
-void buildLogHeader(const DosimeterEeprom &eeprom_record, const DosimeterEeprom &eeprom_adc_record);
+// Identification header of a log file ($DOS, $DIG, $DIG_NAME, $ADC,
+// $ADC_NAME, $CALIB, $BATP), each line ended by println().
+void printLogHeader(Print &o);

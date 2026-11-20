@@ -103,8 +103,10 @@ testuje tam (`pio test -e native`). Build `airdos04` je čistý, bez varování
 
 ## Konvence
 
-- Kód cílí na malou RAM: žádná dynamická alokace v nových částech. Výstup
-  postupně převádět na `Print&` místo `String` (stejně jako `xDOS-lib`).
+- Kód cílí na malou RAM: žádná dynamická alokace v nových částech, žádný
+  `String`. Text jde přes `Print&` (třída `Out` v `output.h` s cíli
+  `TO_SD`/`TO_USB`/`TO_HID`, stejně jako `xDOS-lib`), řádky se nesestavují
+  v paměti; konstantní texty přes `F()`.
 - Layout EEPROM se bere jen z `xDOS-versions`, nikdy se nedefinuje znovu.
   Pole se v layoutu jen přidávají a CRC pokrývá délku danou `format_version`.
   Firmware proto musí počítat se záznamem vyšší verze, než zná.

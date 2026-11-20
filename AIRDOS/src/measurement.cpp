@@ -29,21 +29,15 @@ ISR(TIMER1_COMPA_vect)
   TCNT1 = 0; // Reset Counter
 }
 
-// Data out
-static void DataOut()
+// $START, $E lines and $STOP of the finished block; the last line without
+// its line end. systime is the Timer 3 value for $STOP.
+static void printBlock(Print &o, uint16_t systime)
 {
-  enableSD();
-
-  readRTC();
-
-  // make a string for assembling the data to log:
-  String dataString = "";
-  
   // Output of system time of stat the integration
-  dataString += "$START,";
-  dataString += String(count);
-  dataString += ",";
-  dataString += String(event_time[0]);
+  o.print(F("$START,"));
+  o.print(count);
+  o.print(',');
+  o.println(event_time[0]);
 
   // Evens out
   for(uint16_t n=1; n<events_counter; n++)
@@ -61,58 +55,66 @@ static void DataOut()
        long_event_time =  _5S + event_time[n];
      };
      
-     dataString += "\r\n";
-     dataString += "$E,";
-     dataString += String(long_event_time);
-     dataString += ",";
-     dataString += String(event_channel[n]);
+     o.print(F("$E,"));
+     o.print(long_event_time);
+     o.print(',');
+     o.println(event_channel[n]);
   }
 
-  
   // End of integration
-  dataString += "\r\n$STOP,";
-  dataString += String(count);
-  dataString += ",";
-  dataString += String(rtc_current_time_s);
-  dataString += ".";
-  dataString += String(rtc_current_time_s100);
-  dataString += ",";
-  {
-    uint16_t systime = TCNT3L; // read system time
-    systime |= TCNT3H<<8;
-    dataString += String(systime);
-  };
-  dataString += ",";
-  dataString += String(events_counter-1);
+  o.print(F("$STOP,"));
+  o.print(count);
+  o.print(',');
+  o.print(rtc_current_time_s);
+  o.print('.');
+  o.print(rtc_current_time_s100);
+  o.print(',');
+  o.print(systime);
+  o.print(',');
+  o.print(events_counter-1);
 
   for(uint16_t n=0; n<CHANNELS; n++)
   {
-    dataString += ",";
-    dataString += String(histogram[n]);
+    o.print(',');
+    o.print(histogram[n]);
   }
+}
 
+// Data out
+static void DataOut()
+{
+  enableSD();
 
-  #ifdef DEBUG
-    Serial1.println(dataString);  // Debug output to debug terminal        
-  #endif
+  readRTC();
 
-  writeToSD(dataString);
+  // Read once: the block may be printed twice (no SD card).
+  uint16_t systime = TCNT3L; // read system time
+  systime |= TCNT3H<<8;
+
+  sdOpen();
+  {
+    Out o(TO_SD | TO_DEBUG);
+    printBlock(o, systime);
+    o.println();
+  }
+  sdClose();
 
   if(!SDinserted)
   {
     digitalWrite(LED2, HIGH);
-    // Debug output if SD card is not inserted
-    uint16_t i=0;
-    uint16_t len = dataString.length();
-    while(true)
+    // Debug output if SD card is not inserted: to HID (with the RTS
+    // handshake), then to the debug terminal.
     {
-      for(uint8_t n=0; n<255; n++) if (!digitalRead(RTS)) break;
-      {delayMicroseconds(50);Serial.print(dataString[i++]);}
-      if (i>len) break;
-      //delay(2);
+      Out hid(TO_HID);
+      printBlock(hid, systime);
+      hid.write((uint8_t)0);  // as the former String output: its terminating 0 went out too
     }
     Serial.println();             // print to HID
-    Serial1.println(dataString);  // print to debug terminal
+    {
+      Out usb(TO_USB);
+      printBlock(usb, systime);  // print to debug terminal
+      usb.println();
+    }
   }
   digitalWrite(LED3, LOW);
   digitalWrite(LED2, LOW);

@@ -126,28 +126,31 @@ void unixToDateTime(uint32_t unix_time, uint16_t &year, uint8_t &month, uint8_t 
   day = days + 1;
 }
 
-void addHumanReadebleFromUnixTime(uint32_t unixTime, String &s)
+// Prints a number with a leading zero below 10.
+static void print2(Print &o, uint8_t value)
+{
+  if (value < 10) o.print('0');
+  o.print(value);
+}
+
+// "YYYY-MM-DD hh:mm:ss" (UTC) of a Unix timestamp.
+void printDateTime(Print &o, uint32_t unixTime)
 {
   uint16_t year;
   uint8_t month, day, hour, minute, second;  
   unixToDateTime(unixTime, year, month, day, hour, minute, second);
 
-  s += String(year);
-  s += "-";
-  if (month < 10) s += "0";
-  s += String(month);
-  s += "-";
-  if (day < 10) s += "0";
-  s += String(day);
-  s += " ";
-  if (hour < 10) s += "0";
-  s += String(hour);
-  s += ":";
-  if (minute < 10) s += "0";
-  s += String(minute);
-  s += ":";
-  if (second < 10) s += "0";
-  s += String(second);
+  o.print(year);
+  o.print('-');
+  print2(o, month);
+  o.print('-');
+  print2(o, day);
+  o.print(' ');
+  print2(o, hour);
+  o.print(':');
+  print2(o, minute);
+  o.print(':');
+  print2(o, second);
 }
 
 
@@ -176,6 +179,14 @@ void rtcInit()
   Wire.endTransmission();
 }
 
+// "0x" and two hex digits.
+static void printReg(Print &o, uint8_t value)
+{
+  o.print(F("0x"));
+  if (value < 16) o.print('0');
+  printHex(o, value);
+}
+
 // Verify RTC registers: reg 0x07 bit7 == 0 and reg 0x28 bit4 (RTCM) == 1.
 // If not in required mode, initialize to stopwatch and log the change.
 void CheckRTCconfig()
@@ -185,50 +196,34 @@ void CheckRTCconfig()
 
   bool ok07 = ((r07 & 0x80) == 0); // bit7 must be zero
   bool okRTCM = ((r28 & (1<<4)) != 0); // RTCM (bit4) must be 1
+  bool ok = ok07 && okRTCM;
 
-  if (!ok07 || !okRTCM)
+  if (!ok)
   {
     ResetRTC();
-    // Log action to SD card and UART1
-    readRTC();
-    String s = "$RTCCHK,";
-    s += String(rtc_current_time_s);
-    s += ".";
-    s += String(rtc_current_time_s100);
-    s += ",INIT,reg07=0x";
-    if (r07 < 16) s += "0";
-    s += String(r07, HEX);
-    s += ",reg28=0x";
-    if (r28 < 16) s += "0";
-    s += String(r28, HEX);
-
-    Serial1.println(s);  // Output to debug UART
-    writeToSD(s);
-  } else {
-    // RTC config is OK - log to SD and UART1
-    readRTC();
-    String s = "$RTCCHK,";
-    s += String(rtc_current_time_s);
-    s += ".";
-    s += String(rtc_current_time_s100);
-    s += ",OK,reg07=0x";
-    if (r07 < 16) s += "0";
-    s += String(r07, HEX);
-    s += ",reg28=0x";
-    if (r28 < 16) s += "0";
-    s += String(r28, HEX);
-
-    Serial1.println(s);  // Output to debug UART
-    writeToSD(s);
   }
+
+  // Log the check to SD card and UART1
+  readRTC();
+  sdOpen();
+  Out o(TO_SD | TO_USB);
+  o.print(F("$RTCCHK,"));
+  o.print(rtc_current_time_s);
+  o.print('.');
+  o.print(rtc_current_time_s100);
+  o.print(ok ? F(",OK,reg07=") : F(",INIT,reg07="));
+  printReg(o, r07);
+  o.print(F(",reg28="));
+  printReg(o, r28);
+  o.println();
+  sdClose();
 }
 
-// Build a fresh $TIME line from the current RTC reading. Called both for the
-// initial log header and on each file rotation so the timestamp reflects when
-// the file was actually created, not when the measurement started.
-void appendTimeLine(String &s)
+// $TIME line from the RTC reading done before (readRTC()). Printed both for
+// the initial log header and on each file rotation so the timestamp reflects
+// when the file was actually created, not when the measurement started.
+void printTimeLine(Print &o)
 {
-  readRTC();
   uint32_t current_unix_time = 0;
   uint32_t sync_age = 0;
   if (eeprom_sync_time > 0)
@@ -237,14 +232,15 @@ void appendTimeLine(String &s)
     sync_age = rtc_current_time_s - eeprom_sync_rtc_seconds;
   }
 
-  s += "\r\n$TIME,";
-  s += String(rtc_current_time_s);
-  s += ",";
-  s += String(eeprom_sync_time);
-  s += ",";
-  s += String(current_unix_time);
-  s += ",";
-  s += String(sync_age);
-  s += ",";
-  addHumanReadebleFromUnixTime(current_unix_time,s);
+  o.print(F("$TIME,"));
+  o.print(rtc_current_time_s);
+  o.print(',');
+  o.print(eeprom_sync_time);
+  o.print(',');
+  o.print(current_unix_time);
+  o.print(',');
+  o.print(sync_age);
+  o.print(',');
+  printDateTime(o, current_unix_time);
+  o.println();
 }

@@ -1,17 +1,57 @@
 #include "output.h"
 
 #include <SD.h>
+#include <stdlib.h>
 
 #include "record.h"
 #include "rtc.h"
 
+// ---- Text output ----
+
+static File logFile;  // open between sdOpen() and sdClose()
+
+size_t Out::write(const uint8_t *buf, size_t n)
+{
+  if (to & TO_USB) Serial1.write(buf, n);
+  if ((to & TO_SD) && logFile) logFile.write(buf, n);
+  if (to & TO_HID)
+  {
+    for (size_t i = 0; i < n; i++)
+    {
+      for(uint8_t k=0; k<255; k++) if (!digitalRead(RTS)) break;
+      delayMicroseconds(50);
+      Serial.write(buf[i]);
+    }
+  }
+  return n;
+}
+
+void printHex(Print &o, uint8_t value)
+{
+  char buf[3];
+  utoa(value, buf, 16);
+  o.print(buf);
+}
+
+void printFixed(Print &o, double value, uint8_t decimals)
+{
+  char buf[33];
+  o.print(dtostrf(value, (decimals + 2), decimals, buf));
+}
+
 // ---- SD card and log files ----
 
-String filename = "";
+char filename[13] = "";   // "<fn>.TXT"
 uint16_t fn;
 boolean SDinserted = true;
 uint32_t measurement_start_unix_time = 0; // Unix timestamp of measurement start (for $FSEQ)
 uint16_t file_seq = 0;              // File sequence number within one measurement (0 = first file)
+
+static void setFilename(uint16_t n)
+{
+  utoa(n, filename, 10);
+  strcat(filename, ".TXT");
+}
 
 void enableSD()
 {
@@ -26,42 +66,61 @@ void disableSD()
   delay(1);
 }
 
-void writeToSD(const String &dataString)
+static bool sdActive = false;                     // sdOpen() found a card
+static const __FlashStringHelper *sdError = NULL;  // reported by sdClose()
+
+bool sdOpen()
 {
-  if (SDinserted)
+  sdActive = SDinserted;
+  sdError = NULL;
+  if (!SDinserted) return false;
+
+  digitalWrite(LED3, HIGH);
+  // make sure that the default chip select pin is set to output
+  // see if the card is present and can be initialized:
+  if (!SD.begin(SS))//, SPI_HALF_SPEED))
   {
-    digitalWrite(LED3, HIGH);
-    // make sure that the default chip select pin is set to output
-    // see if the card is present and can be initialized:
-    if (!SD.begin(SS))//, SPI_HALF_SPEED))
-    {
-      Serial1.println("#SD init false");
-      SDinserted = false;
-      // don't do anything more:
-    }
-    else
-    {
-      // open the file. note that only one file can be open at a time,
-      // so you have to close this one before opening another.
-      File dataFile = SD.open(filename, FILE_WRITE);
-
-      // if the file is available, write to it:
-      if (dataFile)
-      {
-        dataFile.println(dataString);  // write to SDcard (800 ms)
-        dataFile.close();
-      }
-      // if the file isn't open, pop up an error:
-      else
-      {
-        Serial1.println("#SD false");
-        SDinserted = false;
-      }
-    }
-
-    digitalWrite(SS, HIGH);    // Disable SD card     
-    digitalWrite(LED3, LOW);
+    sdError = F("#SD init false");
+    SDinserted = false;
   }
+  else
+  {
+    // open the file. note that only one file can be open at a time,
+    // so you have to close this one before opening another.
+    logFile = SD.open(filename, FILE_WRITE);
+    if (!logFile)
+    {
+      sdError = F("#SD false");
+      SDinserted = false;
+    }
+  }
+  return logFile;
+}
+
+void sdClose()
+{
+  if (!sdActive) return;
+  sdActive = false;
+  if (logFile) logFile.close();
+  if (sdError) Serial1.println(sdError);
+
+  digitalWrite(SS, HIGH);    // Disable SD card
+  digitalWrite(LED3, LOW);
+}
+
+// Header of a log file: identification, $TIME, $FSEQ.
+static void writeFileHeader()
+{
+  readRTC();
+  sdOpen();
+  Out o(TO_SD);
+  printLogHeader(o);
+  printTimeLine(o);
+  o.print(F("$FSEQ,"));
+  o.print(file_seq);
+  o.print(',');
+  o.println(measurement_start_unix_time);
+  sdClose();
 }
 
 //file log rotation logic.
@@ -74,61 +133,43 @@ void updateUsedFile()
   // see if the card is present and can be initialized:
   if (!SD.begin(SS))//, SPI_HALF_SPEED))
   {
-    Serial1.println("#SD init false");
+    Serial1.println(F("#SD init false"));
     SDinserted = false;
   }
   for (fn = 1; fn<MAXFILES; fn++) // find last file -- tohle najde nenižší neexistující, trochu riskantní
   {
-     filename = String(fn) + ".TXT";
+     setFilename(fn);
      if (SD.exists(filename) == 0) break;
   }
   
   if(fn==MAXFILES)
   {
-    Serial1.println("#No available File, MAXFILES reached");
+    Serial1.println(F("#No available File, MAXFILES reached"));
     //fatal error...
   }
 
   blinkLeds(false,true,false,80,5);
   digitalWrite(LED2, HIGH);
 
-  Serial1.print("#Filename,");
+  Serial1.print(F("#Filename,"));
   Serial1.println(filename);
   //SD.end()
 
-
-  String dataString = logHeader;
-  appendTimeLine(dataString);
-
-  // Append $FSEQ line to the first file header (file sequence 0, measurement start unix time)
-  dataString += "\r\n$FSEQ,";
-  dataString += String(file_seq);
-  dataString += ",";
-  dataString += String(measurement_start_unix_time);
-
-  writeToSD(dataString);
-
+  // The first file: file sequence 0, measurement start unix time
+  writeFileHeader();
 }
 
-// Continue in the next file (fn + 1) and write the header to it.
+// Continue in the next file (fn + 1) and write the header to it, so each
+// rotated file can be identified on its own.
 void nextLogFile()
 {
   fn++;
-  filename = String(fn) + ".TXT";
+  setFilename(fn);
   file_seq++;
-  Serial1.print("#Filename,");
+  Serial1.print(F("#Filename,"));
   Serial1.println(filename);
 
-  // Write detector identification header + $FSEQ line to the new file,
-  // so each rotated file can be identified on its own.
-  String hdr = logHeader;
-  appendTimeLine(hdr);
-  hdr += "\r\n$FSEQ,";
-  hdr += String(file_seq);
-  hdr += ",";
-  hdr += String(measurement_start_unix_time);
-
-  writeToSD(hdr);    
+  writeFileHeader();
 }
 
 // ---- Buzzer tones and LEDs ----

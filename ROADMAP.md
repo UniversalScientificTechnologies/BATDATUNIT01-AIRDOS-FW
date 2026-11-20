@@ -34,13 +34,6 @@ maskou schopností.
 
 ## Stages
 
-### 03 — Výstup přes `Print` místo `String`
-
-Výstupní třída `Out : Print` s cíli (`TO_SD`, `TO_USB`, později `TO_RP`)
-podle SPACEDOS04 (`fw/atmega/main/src/output.h`). Řádky se nesestavují
-v paměti; zmizí `String` včetně `logHeader`. Formát zůstává 2.0, výstup
-musí být shodný (ověřit dumpem z HW). Uvést úsporu RAM.
-
 ### 04 — Úklid kódu a sdílený stav
 
 Revize celého `AIRDOS/src` po stages 02–03, beze změny chování:
@@ -58,6 +51,10 @@ Revize celého `AIRDOS/src` po stages 02–03, beze změny chování:
 - Jednotné pojmenování funkcí a proměnných, komentáře v kódu anglicky,
   pryč zakomentovaný a mrtvý kód, `const` a typy argumentů (hodnotou /
   referencí).
+- Pozůstatky ze stage 03 k rozhodnutí: blok měření na `Serial` bez karty
+  končí bajtem 0 (přeneseno ze `String`), `SD.begin()` při každém zápisu,
+  dvojí výpis bloku na `Serial1` bez karty. Změřit dobu zápisu bloku na SD
+  po malých kusech (mrtvá doba mezi bloky) proti stavu před stage 03.
 - Čitelnost podle `CLAUDE.md`; zjištěné konvence zapsat tam, aby platily
   i pro další stages (a pro úpravy v SPACEDOS04).
 

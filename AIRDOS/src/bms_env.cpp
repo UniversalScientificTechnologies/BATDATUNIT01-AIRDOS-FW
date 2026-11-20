@@ -183,6 +183,18 @@ int16_t readBat(int8_t regaddr)
 
 // ---- Status messages $ENV and $BATT ----
 
+// "<count>,<rtc seconds>.<hundredths>," - beginning of $ENV and $BATT,
+// from the last readRTC().
+static void printCountAndTime(Print &o)
+{
+  o.print(count);
+  o.print(',');
+  o.print(rtc_current_time_s);
+  o.print('.');
+  o.print(rtc_current_time_s100);
+  o.print(',');
+}
+
 // Enviromental sensors out
 void EnvOut()
 {
@@ -193,56 +205,50 @@ void EnvOut()
   digitalWrite(POWER3V3, HIGH); // Analog power 3.3 V on 
   digitalWrite(EXT_I2C_EN, HIGH);// Enable external I2C
 
-  // make a string for assembling the data to log:
-  String dataString = "";
-
   readRTC();
-
-  // make a string for assembling the data to log:
-  dataString += "$ENV,";
-  dataString += String(count);
-  dataString += ",";
-  dataString += String(rtc_current_time_s);
-  dataString += ".";
-  dataString += String(rtc_current_time_s100);
-  dataString += ",";
 
   SHT31 sht(SHT31_ADDR_PRIMARY);
   sht.begin();
   sht.read();         //  default = true/fast       slow = false
-
-  dataString += String(sht.getTemperature(), 1);
-  dataString += String(",");
-  dataString += String(sht.getHumidity(), 1);
-  dataString += String(",");
+  float t1 = sht.getTemperature();
+  float h1 = sht.getHumidity();
 
   SHT31 sht2(SHT31_ADDR_SECONDARY);
   sht2.begin();
   sht2.read();         //  default = true/fast       slow = false
+  float t2 = sht2.getTemperature();
+  float h2 = sht2.getHumidity();
 
-  dataString += String(sht2.getTemperature(), 1);
-  dataString += String(",");
-  dataString += String(sht2.getHumidity(), 1);
-  dataString += String(",");
-
-  MS5611 MS5611(MS5611_ADDR);
-  MS5611.begin();
-  MS5611.read();           //  note no error checking => "optimistic".
-
-  dataString += String(MS5611.getTemperature(), 2);
-  dataString += String(",");
-  dataString += String(MS5611.getPressure(), 2);
+  MS5611 ms5611(MS5611_ADDR);
+  ms5611.begin();
+  ms5611.read();           //  note no error checking => "optimistic".
+  float t3 = ms5611.getTemperature();
+  float p3 = ms5611.getPressure();
   
   digitalWrite(EXT_I2C_EN, LOW);  // Disable external I2C
   digitalWrite(POWER3V3, LOW);  // Analog power 3.3 V off
 
   wdt_disable();
 
-  #ifdef DEBUG
-    Serial1.println(dataString);  // Debug output to debug terminal        
-  #endif
-
-  writeToSD(dataString);
+  // Written only after all sensors are read - the log file is not open
+  // while the watchdog guards the I2C bus.
+  sdOpen();
+  Out o(TO_SD | TO_DEBUG);
+  o.print(F("$ENV,"));
+  printCountAndTime(o);
+  printFixed(o, t1, 1);
+  o.print(',');
+  printFixed(o, h1, 1);
+  o.print(',');
+  printFixed(o, t2, 1);
+  o.print(',');
+  printFixed(o, h2, 1);
+  o.print(',');
+  printFixed(o, t3, 2);
+  o.print(',');
+  printFixed(o, p3, 2);
+  o.println();
+  sdClose();
   disableSD();
 
 }
@@ -252,33 +258,28 @@ void BattOut()
 {
   enableSD();
 
-  // make a string for assembling the data to log:
-  String dataString = "";
-
   readRTC();
 
-  // make a string for assembling the data to log:
-  dataString += "$BATT,";
-  dataString += String(count);
-  dataString += ",";
-  dataString += String(rtc_current_time_s);
-  dataString += ".";
-  dataString += String(rtc_current_time_s100);
-  dataString += ",";
-  dataString += String(readBat(0x8));   // mV - U
-  dataString += ",";
-  dataString += String(readBat(0xa));  // mA - I
-  dataString += ",";
-  dataString += String(readBat(0x4));   // mAh - remaining capacity
-  dataString += ",";
-  dataString += String(readBat(0x6));   // mAh - full charge
-  dataString += ",";
-  dataString += String(readBat(0xc) * 0.1 - 273.15);   // temperature
+  int16_t voltage = readBat(0x8);      // mV - U
+  int16_t current = readBat(0xa);      // mA - I
+  int16_t remaining = readBat(0x4);    // mAh - remaining capacity
+  int16_t full = readBat(0x6);         // mAh - full charge
+  double temperature = readBat(0xc) * 0.1 - 273.15;   // temperature
 
-  #ifdef DEBUG
-    Serial1.println(dataString);  // Debug output to debug terminal        
-  #endif
-
-  writeToSD(dataString);
+  sdOpen();
+  Out o(TO_SD | TO_DEBUG);
+  o.print(F("$BATT,"));
+  printCountAndTime(o);
+  o.print(voltage);
+  o.print(',');
+  o.print(current);
+  o.print(',');
+  o.print(remaining);
+  o.print(',');
+  o.print(full);
+  o.print(',');
+  printFixed(o, temperature, 2);
+  o.println();
+  sdClose();
   disableSD();
 }
