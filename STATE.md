@@ -11,7 +11,7 @@ fakta a konvence v [CLAUDE.md](CLAUDE.md). Změny se sem promítají na místo.
   (watchdog, `MCUSR`, `rtc_history`, `EXT_I2C_EN` a PCA9541 v USB režimu)
   už v kódu je; chybí napájení a handshake RP2040 a odeslání bloku.
 - Varianty hardwaru se nerozlišují; dohodnutý návrh v [HW_VARIANTY.md](HW_VARIANTY.md)
-  (stage 06).
+  (stage 07).
 
 ## Výstup
 
@@ -23,17 +23,31 @@ hlavička `$DOS`, `$DIG`/`$DIG_NAME`, `$ADC`/`$ADC_NAME`, `$CALIB`, `$BATP`,
 ## Záznam EEPROM
 
 Oba záznamy (digitální 0x50, analogový 0x53) se při startu čtou celé do RAM
-(`eeprom_impl.h`) bez kontroly verze a CRC. Layout z `xDOS-versions`
+(`record.cpp`) bez kontroly verze a CRC. Layout z `xDOS-versions`
 `2f34cf8`; čas synchronizace RTC z `rtc_history[0]`.
 
 ## Kód
 
-`main.cpp` (~1170 řádků) a části vyčleněné do `*_impl.h` (RTC,
-nabíječka/gauge, EEPROM, tón a LED, I2C switch). `xDOS-lib` není napojená.
+Moduly v `AIRDOS/src` (`.h` + `.cpp`) podle částí systému jako ve firmwaru
+SPACEDOS04 (stage 22 tamtéž), konstanty a piny v `config.h`:
+
+| modul | obsah |
+|---|---|
+| `main` | `setup()`: piny, napájení, baterie, USB režim, RTC, záznamy EEPROM, hlavička, první soubor; `loop()` volá `measurementRun()` |
+| `measurement` | časovače 1 a 3, ISR (`store`), smyčka měření, `$START`/`$E`/`$STOP`, plánování `$ENV`/`$BATT`, `count` |
+| `output` | napájení SD, zápis řádku, hledání a střídání souborů, `$FSEQ`; tóny bzučáku a LED |
+| `record` | čtení záznamů a sériových čísel z EEPROM; hlavička souboru (`logHeader`, `githash.h`) |
+| `bms_env` | nabíječka, detekce baterie, VBUS, gauge BQ34Z100; `$ENV` (SHT31 ×2, MS5611) a `$BATT` |
+| `rtc` | RTC ve stop-watch režimu, unixový čas, `$RTCCHK`, `$TIME` |
+| `power` | vypnutí tlačítkem, s vybitím C21, ship mode |
+| `usb_mode` | USB servisní režim (čtečka SD / USB-I2C); přepínač I2C sběrnice PCA9541 |
+
+`xDOS-lib` není napojená.
 
 ## Build a testy
 
-Testy nejsou. `pio run -e airdos04` projde bez varování. Statická RAM
+Testy nejsou. `pio run` (`airdos04` i `bootloader_stk500v2`) projde bez
+varování. Statická RAM
 3436 B z 16 384 (`.data` 784, `.bss` 2652; z toho buffery událostí
 `event_time`/`event_channel`/`event_time2` 1500 B), flash 31 252 B
 ze 129 024. RAM nezahrnuje haldu, na které leží výstup v `String`.

@@ -1,5 +1,18 @@
+#include "bms_env.h"
 
-#define CHARGER_ADDR 0x6A
+#include <Wire.h>
+#include <SHT31.h>
+#include <MS5611.h>
+#include <avr/wdt.h>
+
+#include "measurement.h"
+#include "output.h"
+#include "rtc.h"
+
+// ---- Charger and battery gauge ----
+
+bool batteryPresent = true;
+uint16_t detectedBatteryMv = 0;
 
 uint8_t readChargerReg(uint8_t regaddr)
 {
@@ -168,3 +181,104 @@ int16_t readBat(int8_t regaddr)
   return (high1 + low);
 }
 
+// ---- Status messages $ENV and $BATT ----
+
+// Enviromental sensors out
+void EnvOut()
+{
+  wdt_enable(WDTO_2S);  // watchdog for preventing I2C hanging
+
+  enableSD();
+
+  digitalWrite(POWER3V3, HIGH); // Analog power 3.3 V on 
+  digitalWrite(EXT_I2C_EN, HIGH);// Enable external I2C
+
+  // make a string for assembling the data to log:
+  String dataString = "";
+
+  readRTC();
+
+  // make a string for assembling the data to log:
+  dataString += "$ENV,";
+  dataString += String(count);
+  dataString += ",";
+  dataString += String(rtc_current_time_s);
+  dataString += ".";
+  dataString += String(rtc_current_time_s100);
+  dataString += ",";
+
+  SHT31 sht(SHT31_ADDR_PRIMARY);
+  sht.begin();
+  sht.read();         //  default = true/fast       slow = false
+
+  dataString += String(sht.getTemperature(), 1);
+  dataString += String(",");
+  dataString += String(sht.getHumidity(), 1);
+  dataString += String(",");
+
+  SHT31 sht2(SHT31_ADDR_SECONDARY);
+  sht2.begin();
+  sht2.read();         //  default = true/fast       slow = false
+
+  dataString += String(sht2.getTemperature(), 1);
+  dataString += String(",");
+  dataString += String(sht2.getHumidity(), 1);
+  dataString += String(",");
+
+  MS5611 MS5611(MS5611_ADDR);
+  MS5611.begin();
+  MS5611.read();           //  note no error checking => "optimistic".
+
+  dataString += String(MS5611.getTemperature(), 2);
+  dataString += String(",");
+  dataString += String(MS5611.getPressure(), 2);
+  
+  digitalWrite(EXT_I2C_EN, LOW);  // Disable external I2C
+  digitalWrite(POWER3V3, LOW);  // Analog power 3.3 V off
+
+  wdt_disable();
+
+  #ifdef DEBUG
+    Serial1.println(dataString);  // Debug output to debug terminal        
+  #endif
+
+  writeToSD(dataString);
+  disableSD();
+
+}
+
+// Battery status out
+void BattOut()
+{
+  enableSD();
+
+  // make a string for assembling the data to log:
+  String dataString = "";
+
+  readRTC();
+
+  // make a string for assembling the data to log:
+  dataString += "$BATT,";
+  dataString += String(count);
+  dataString += ",";
+  dataString += String(rtc_current_time_s);
+  dataString += ".";
+  dataString += String(rtc_current_time_s100);
+  dataString += ",";
+  dataString += String(readBat(0x8));   // mV - U
+  dataString += ",";
+  dataString += String(readBat(0xa));  // mA - I
+  dataString += ",";
+  dataString += String(readBat(0x4));   // mAh - remaining capacity
+  dataString += ",";
+  dataString += String(readBat(0x6));   // mAh - full charge
+  dataString += ",";
+  dataString += String(readBat(0xc) * 0.1 - 273.15);   // temperature
+
+  #ifdef DEBUG
+    Serial1.println(dataString);  // Debug output to debug terminal        
+  #endif
+
+  writeToSD(dataString);
+  disableSD();
+}

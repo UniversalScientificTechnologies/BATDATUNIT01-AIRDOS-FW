@@ -1,5 +1,9 @@
+#include "rtc.h"
 
-#define RTC_ADDR 0x51
+#include <Wire.h>
+#include <avr/wdt.h>
+
+#include "output.h"
 
 uint8_t rtc_current_time_s100; //.00 part of RTC time
 uint32_t rtc_current_time_s;  // Current RTC time in seconds
@@ -8,14 +12,9 @@ uint32_t eeprom_sync_rtc_seconds; //how many second was on rtc timer when eeprom
  
 
 
-uint8_t bcdToDec(uint8_t b)
+static uint8_t bcdToDec(uint8_t b)
 {
   return ( ((b >> 4)*10) + (b%16) );
-}
-
-inline uint32_t getCurrentUnixTime()
-{
-  return rtc_current_time_s+eeprom_sync_time-eeprom_sync_rtc_seconds;
 }
 
 void readRTC()
@@ -151,3 +150,101 @@ void addHumanReadebleFromUnixTime(uint32_t unixTime, String &s)
   s += String(second);
 }
 
+
+// Initialization of the RTC at start-up: INTA in high-Z, stop-watch mode.
+void rtcInit()
+{
+  Wire.beginTransmission(RTC_ADDR); // disable output n INTA
+  Wire.write((uint8_t)0x27); // Start register
+  Wire.write((uint8_t)0x03); // 0x27 High-Z on INTA pin
+  Wire.write((uint8_t)0x97); // 0x28 stop-watch mode, no periodic interrupts, INTA in high-Z
+  Wire.endTransmission();
+
+  wdt_reset();
+
+  // Initiation of RTC
+  Wire.beginTransmission(RTC_ADDR); // init clock
+  Wire.write((uint8_t)0x23); // Start register
+  Wire.write((uint8_t)0x00); // 0x23
+  Wire.write((uint8_t)0x00); // 0x24 Two's complement offset value
+  Wire.write((uint8_t)0b00000101); // 0x25 Normal offset correction, disable low-jitter mode, set load caps to 6 pF
+  Wire.write((uint8_t)0x00); // 0x26 Battery switch reg, same as after a reset
+  Wire.write((uint8_t)0x03); // 0x27 Enable CLK pin, using bits set in reg 0x28
+  Wire.write((uint8_t)0x97); // 0x28 stop watch mode, no periodic interrupts, CLK pin off
+  Wire.write((uint8_t)0x00); // 0x29
+  Wire.write((uint8_t)0x00); // 0x2a
+  Wire.endTransmission();
+}
+
+// Verify RTC registers: reg 0x07 bit7 == 0 and reg 0x28 bit4 (RTCM) == 1.
+// If not in required mode, initialize to stopwatch and log the change.
+void CheckRTCconfig()
+{
+  uint8_t r07 = readRTCreg(0x07);
+  uint8_t r28 = readRTCreg(0x28);
+
+  bool ok07 = ((r07 & 0x80) == 0); // bit7 must be zero
+  bool okRTCM = ((r28 & (1<<4)) != 0); // RTCM (bit4) must be 1
+
+  if (!ok07 || !okRTCM)
+  {
+    ResetRTC();
+    // Log action to SD card and UART1
+    readRTC();
+    String s = "$RTCCHK,";
+    s += String(rtc_current_time_s);
+    s += ".";
+    s += String(rtc_current_time_s100);
+    s += ",INIT,reg07=0x";
+    if (r07 < 16) s += "0";
+    s += String(r07, HEX);
+    s += ",reg28=0x";
+    if (r28 < 16) s += "0";
+    s += String(r28, HEX);
+
+    Serial1.println(s);  // Output to debug UART
+    writeToSD(s);
+  } else {
+    // RTC config is OK - log to SD and UART1
+    readRTC();
+    String s = "$RTCCHK,";
+    s += String(rtc_current_time_s);
+    s += ".";
+    s += String(rtc_current_time_s100);
+    s += ",OK,reg07=0x";
+    if (r07 < 16) s += "0";
+    s += String(r07, HEX);
+    s += ",reg28=0x";
+    if (r28 < 16) s += "0";
+    s += String(r28, HEX);
+
+    Serial1.println(s);  // Output to debug UART
+    writeToSD(s);
+  }
+}
+
+// Build a fresh $TIME line from the current RTC reading. Called both for the
+// initial log header and on each file rotation so the timestamp reflects when
+// the file was actually created, not when the measurement started.
+void appendTimeLine(String &s)
+{
+  readRTC();
+  uint32_t current_unix_time = 0;
+  uint32_t sync_age = 0;
+  if (eeprom_sync_time > 0)
+  {
+    current_unix_time = getCurrentUnixTime();
+    sync_age = rtc_current_time_s - eeprom_sync_rtc_seconds;
+  }
+
+  s += "\r\n$TIME,";
+  s += String(rtc_current_time_s);
+  s += ",";
+  s += String(eeprom_sync_time);
+  s += ",";
+  s += String(current_unix_time);
+  s += ",";
+  s += String(sync_age);
+  s += ",";
+  addHumanReadebleFromUnixTime(current_unix_time,s);
+}

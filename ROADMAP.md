@@ -34,13 +34,6 @@ maskou schopností.
 
 ## Stages
 
-### 02 — Refaktor: rozdělení do modulů
-
-`*_impl.h` a části `main.cpp` na moduly `.h/.cpp` (měření, SD, USB režim,
-tlačítko a napájení, RTC, nabíječka/gauge, EEPROM, tón a LED, I2C switch),
-konstanty a piny do `config.h`. Beze změny chování a výstupu; porovnat
-RAM a flash s výchozím stavem ve [STATE.md](STATE.md#build-a-testy).
-
 ### 03 — Výstup přes `Print` místo `String`
 
 Výstupní třída `Out : Print` s cíli (`TO_SD`, `TO_USB`, později `TO_RP`)
@@ -48,7 +41,27 @@ podle SPACEDOS04 (`fw/atmega/main/src/output.h`). Řádky se nesestavují
 v paměti; zmizí `String` včetně `logHeader`. Formát zůstává 2.0, výstup
 musí být shodný (ověřit dumpem z HW). Uvést úsporu RAM.
 
-### 04 — `xDOS-lib`: záznam EEPROM a hlavička v2.1 přes `Print`
+### 04 — Úklid kódu a sdílený stav
+
+Revize celého `AIRDOS/src` po stages 02–03, beze změny chování:
+
+- **Sdílené globální proměnné** (`extern` mezi moduly: `count`,
+  `filename`/`fn`, `SDinserted`, `batteryPresent`, `logHeader`, stav RTC,
+  …) nahradit stavem, který vlastní modul: `static` v modulu a malé
+  rozhraní (funkce, případně struktura předávaná referencí). Kdo stav mění
+  a kdo ho jen čte, musí být vidět z rozhraní.
+- **Pozor na cenu volání:** měřicí smyčka (`measurementRun()`) a ISR
+  Timer1 se nesmí zpomalit — v nich žádná volání přes moduly navíc,
+  proměnné sdílené s ISR `volatile`. Ověřit disassemblerem smyčky měření
+  (před/po) a porovnáním RAM a flash; mimo smyčku (start, konec bloku)
+  na volání tolik nezáleží.
+- Jednotné pojmenování funkcí a proměnných, komentáře v kódu anglicky,
+  pryč zakomentovaný a mrtvý kód, `const` a typy argumentů (hodnotou /
+  referencí).
+- Čitelnost podle `CLAUDE.md`; zjištěné konvence zapsat tam, aby platily
+  i pro další stages (a pro úpravy v SPACEDOS04).
+
+### 05 — `xDOS-lib`: záznam EEPROM a hlavička v2.1 přes `Print`
 
 Práce v `../xDOS-lib`:
 
@@ -67,16 +80,16 @@ Práce v `../xDOS-lib`:
 
 Knihovna na `xDOS-versions` `9593cf5` (záznam verze 3).
 
-### 05 — Napojení `xDOS-lib` a záznam EEPROM verze 3
+### 06 — Napojení `xDOS-lib` a záznam EEPROM verze 3
 
 Submodul `xDOS-lib` (`../xDOS-lib`), `xDOS-versions` posunout na
 `9593cf5` (větev `eeprom-format-v3`), obojí přes `lib_deps = symlink://…`.
 Čtení a kontrola obou záznamů (0x50 digitální, 0x53 analogový) a stáří
-synchronizace RTC z knihovny místo `eeprom_impl.h`; záznam vyšší verze se
+synchronizace RTC z knihovny místo `record.cpp`; záznam vyšší verze se
 neodmítá. Výstup zatím 2.0 (hlavička se skládá jako dnes, jen z nových
 dat).
 
-### 06 — Varianty hardwaru: `hw_caps`
+### 07 — Varianty hardwaru: `hw_caps`
 
 `hwDetect()` v `setup()` a maska `hw_caps` podle
 [HW_VARIANTY.md](HW_VARIANTY.md) — jediné místo, které zjišťuje hardware;
@@ -90,7 +103,7 @@ jako `#` řádek při startu. Správa `POWER3V3` na jednom místě podle
 `hw(HW_RP2040)` (start, `hwDetect()`, `EnvOut()`). RP2040 se zatím
 nepoužívá, jen bit a napájení.
 
-### 07 — AIRDOS05: předávání dat do RP2040
+### 08 — AIRDOS05: předávání dat do RP2040
 
 Modul `rp_link` podle principu `nrf_link` ze SPACEDOS04: zapnutí
 `POWER3V3`, čekání na `R` s timeoutem, blok `$START`…`$STOP` přes cíl
@@ -98,9 +111,9 @@ Modul `rp_link` podle principu `nrf_link` ze SPACEDOS04: zapnutí
 RP2040, který neodpoví, měření nezastaví (v hlavičce/`#` hlášení).
 Ověřit s `AIRDOS05/fw_rp` na HW.
 
-### 08 — Formát xDOS v2.1
+### 09 — Formát xDOS v2.1
 
-Hlavička z knihovny (stage 04) s digitální deskou; `$TIME` a `$RTCCHK`
+Hlavička z knihovny (stage 05) s digitální deskou; `$TIME` a `$RTCCHK`
 v každém souboru, `$ENV` s `NaN` i za osazený senzor, jehož čtení selže (viz
 [HW_VARIANTY.md](HW_VARIANTY.md#selhání-za-běhu)), maska `hw_caps`
 v hlavičce, `$ERROR` při chybách,
@@ -108,13 +121,17 @@ pole `$START`/`$E`/`$STOP` podle spec. `MAJOR`/`MINOR` = 2.1.
 `OUTPUT_FORMAT.md` přepsat na v2.1 (rozdíly proti spec, např. `$FSEQ`,
 vyznačit). Ověřit parser `$STOP` v `AIRDOS05/fw_rp` a načtení v dosview.
 
-### 09 — CI a dokumentace
+### 10 — CI a dokumentace
 
 `build_matrix.yaml` i pro `airdos05`, `TYPE`/`DIGTYPE`/`ADCTYPE` podle
 env nebo ze záznamu. Opravit `README.md` a `PLATFORMIO.md`.
 
 ## Otevřené otázky
 
+- **Testy firmwaru** (rozhodnout při stage 04): zatím jen překlad a HW.
+  Nápad: moduly pro jednotlivé obvody (RTC, nabíječka, gauge, EEPROM,
+  senzory, PCA9541) a k nim simulace v simavr, aby šlo testovat logiku
+  i průběh na PC. Rozsah zatím otevřený.
 - Varianty hardwaru — viz [HW_VARIANTY.md, otevřené](HW_VARIANTY.md#otevřené).
 - Doplnit AIRDOS05 do `known_devices` v `xDOS-versions`.
 - Při vysokém toku částic může textový přenos bloku do RP2040 prodloužit

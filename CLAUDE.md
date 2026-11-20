@@ -54,9 +54,9 @@ Rozpad do stages je v `ROADMAP.md`, aktuální stav ve `STATE.md`.
 ```
 AIRDOS/                 PlatformIO projekt firmwaru
   platformio.ini        prostředí airdos04, bootloader_stk500v2
-  src/main.cpp          hlavní program (měření, SD, USB režim, tlačítko)
-  src/*_impl.h          části vyčleněné refaktorem: RTC, nabíječka/gauge,
-                        EEPROM, tón a LED, I2C switch
+  src/config.h          typ zařízení, verze formátu, piny, I2C adresy
+  src/main.cpp          setup(): start, detekce, hlavička, spuštění měření
+  src/*.h, src/*.cpp    moduly, přehled ve STATE.md
   src/githash.h         generuje CI
   nextversion           verze vede CI
   OUTPUT_FORMAT.md      popis dnešního výstupního formátu (2.0)
