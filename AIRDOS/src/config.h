@@ -30,6 +30,15 @@
 // every number. See STATE.md, "Výstup".
 #define SD_BUFFER_SIZE 64
 
+// Hand-over of a block to the RP2040 (AIRDOS05, output.cpp): 'R' within
+// RP_READY_TIMEOUT_MS after its power-on (it starts BTstack meanwhile, the
+// block goes to the SD card), 'D' within RP_DONE_TIMEOUT_MS after the block
+// (fw_rp advertises 500 ms). After a timeout the next RP_RETRY_BLOCKS
+// blocks are not handed over (dead time). To be tuned on a unit (RP-01).
+#define RP_READY_TIMEOUT_MS 5000ul
+#define RP_DONE_TIMEOUT_MS 2000ul
+#define RP_RETRY_BLOCKS 6
+
 /*
 ISP
 ---

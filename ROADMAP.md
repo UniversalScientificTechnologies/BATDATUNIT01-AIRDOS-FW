@@ -38,32 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 11 — AIRDOS05: předávání dat do RP2040
-
-Modul `rp_link` podle principu `nrf_link` ze SPACEDOS04 a pořadí z FW
-AIRDOS05 (`AIRDOS05/fw/AIRDOS05/src/main.cpp`, `DataOut()`), jen při
-`hw(HW_RP2040)`:
-
-- **souběh se zápisem na SD:** na začátku konce bloku vyprázdnit příjem
-  `Serial1` a zapnout `POWER3V3` — RP2040 startuje, zatímco se blok píše
-  na kartu; na `R` se čeká až po zápisu;
-- `R` → blok `$START`…`$STOP` na `Serial1` → `D`, obojí **s timeoutem**
-  (místo nekonečného čekání ve FW AIRDOS05); RP2040, který neodpoví, se
-  vypne a měření pokračuje — hlášení `#` a `$ERROR` jen při změně stavu,
-  po neúspěchu další pokus až po několika blocích (mrtvá doba);
-- během okna žádné ladicí znaky na `Serial1` (FW AIRDOS05 posílá `W`
-  a `Prislo:`, RP2040 je slyší); ladicí kopie bloku se při `hw(HW_RP2040)`
-  neposílá zvlášť — blok jde na linku jen jednou, v okně;
-- `POWER3V3` drží `board` počítadlem: blok s `$ENV` ho nechá zapnuté
-  i pro čtení senzorů, RP2040 se nespouští dvakrát;
-- timeouty v `config.h`, doladit podle doby startu `fw_rp` a délky
-  advertisingu (200 ms) na kusu — test RP-01 v [TESTY_HW.md](TESTY_HW.md)
-  včetně mrtvé doby, kterou přenos přidá.
-
-RP2040 sedí na stejné lince jako FTDI a bootloader (`Serial1`, viz
-`CLAUDE.md`). Ostatní výpis na `Serial1` (`#…`, `$ENV`, hlavička) RP2040
-slyší taky — ověřit, že ho `fw_rp` mimo okno ignoruje.
-
 ### 12 — Formát xDOS v2.1
 
 Hlavička je z knihovny od stage 09; zbytek výstupu: `$TIME` a `$RTCCHK`

@@ -360,6 +360,81 @@ void writeBatt(uint16_t count)
   disableSD();
 }
 
+// ---- RP2040 link ----
+
+// Order after the FW AIRDOS05 (DataOut()): the RP2040 is powered when the
+// block end starts and starts BTstack while the block goes to the card;
+// then 'R' -> block -> 'D', with timeouts instead of waiting for ever and
+// without debug characters on Serial1 (the RP2040 hears them).
+
+static uint32_t rpPowerOnMs = 0;
+static bool rpOk = true;            // last hand-over worked
+static bool rpOkReported = true;    // state written last
+static uint8_t rpSkipBlocks = 0;    // blocks left without a hand-over
+
+bool rpLinkBegin()
+{
+  if (!hw(HW_RP2040)) return false;
+  if (rpSkipBlocks > 0)
+  {
+    rpSkipBlocks--;
+    return false;
+  }
+  while (Serial1.available() > 0) Serial1.read();
+  analogPowerAcquire();
+  rpPowerOnMs = millis();
+  return true;
+}
+
+// Waits for `c` on Serial1 until `startMs + timeoutMs`; other bytes ignored.
+static bool rpWaitFor(char c, uint32_t startMs, uint32_t timeoutMs)
+{
+  while ((uint32_t)(millis() - startMs) < timeoutMs)
+  {
+    wdt_reset();
+    if (Serial1.available() > 0 && Serial1.read() == c) return true;
+  }
+  return false;
+}
+
+static void rpFailed()
+{
+  rpOk = false;
+  rpSkipBlocks = RP_RETRY_BLOCKS;
+}
+
+bool rpLinkReady()
+{
+  if (rpWaitFor('R', rpPowerOnMs, RP_READY_TIMEOUT_MS)) return true;
+  rpFailed();
+  return false;
+}
+
+void rpLinkDone()
+{
+  Serial1.flush();  // the block is out
+  if (rpWaitFor('D', millis(), RP_DONE_TIMEOUT_MS)) rpOk = true;
+  else rpFailed();
+}
+
+void rpLinkEnd()
+{
+  analogPowerRelease();
+  if (rpOk == rpOkReported) return;
+  rpOkReported = rpOk;
+  if (rpOk)
+  {
+    Serial1.println(F("#RP2040_OK"));
+    return;
+  }
+  enableSD();
+  sdOpen();
+  Out o(TO_SD | TO_USB);
+  o.println(F("$ERROR,RP2040 not responding - blocks not handed over, retrying"));
+  sdClose();
+  disableSD();
+}
+
 // ---- SD card and log files ----
 
 // Log files "<n>.TXT"; a measurement session starts in the lowest number

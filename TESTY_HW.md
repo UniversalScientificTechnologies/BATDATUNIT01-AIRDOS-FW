@@ -59,5 +59,7 @@ Firmware: `AIRDOS` = měřicí firmware (`AIRDOS/`), `HWTEST` = test ovladačů
 | ID | Co ověřuje | Firmware | Očekává se | Stav |
 |---|---|---|---|---|
 | HW-01 | `hw_caps` na AIRDOS04 a AIRDOS05, s platným i prázdným záznamem (stage 10) | `AIRDOS` | bity podle [HW_VARIANTY.md](HW_VARIANTY.md) | — |
-| RP-01 | linka do RP2040: R → blok → D, timeout bez RP2040 (stage 11) | `AIRDOS`, `AIRDOS05/fw_rp` | blok jednou v okně, měření nezastaví | — |
+| RP-01 | linka do RP2040: R → blok → D, s `fw_rp` | `AIRDOS` (env `airdos05`), `AIRDOS05/fw_rp` | BLE advertising s počtem z bloku; blok na `Serial1` jednou v okně; doba startu RP2040 do `R` a do `D` (podklad pro `RP_READY_TIMEOUT_MS`, `RP_DONE_TIMEOUT_MS`); mrtvá doba mezi bloky s RP2040 a bez něj | — |
+| RP-02 | RP2040 neodpovídá (odpojený, bez `fw_rp`) | `AIRDOS` (env `airdos05`) | měření běží, `$ERROR,RP2040 not responding …` jednou, pokus po 6 blocích, po připojení `#RP2040_OK` | — |
+| RP-03 | `$ENV` v bloku s RP2040 | `AIRDOS` (env `airdos05`) | RP2040 se nespustí dvakrát, senzory čtené, `fw_rp` ignoruje `$ENV` a `#` řádky | — |
 | V21-01 | formát v2.1 v dosview a parser `$STOP` v `fw_rp` (stage 12) | `AIRDOS` | načte se | — |

@@ -2,6 +2,13 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 11 — AIRDOS05: předávání dat do RP2040 (2026-11-21)
+
+Blok jde do RP2040 jako ve FW AIRDOS05 (start RP2040 souběžně se zápisem
+na SD, `R` → blok → `D`), ale s timeouty, bez ladicích znaků na lince
+a s odkladem pokusů po neúspěchu; `POWER3V3` drží i pro `$ENV`. Místo
+samostatného modulu `rp_link` čtyři funkce v `output.cpp`. Neověřeno na HW.
+
 ## Stage 10 — Varianty hardwaru `hw_caps` (2026-11-21)
 
 Maska schopností (`hwDetect()`, `hw()`): RP2040 z typu zařízení nebo

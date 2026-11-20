@@ -88,8 +88,9 @@ Bit neřídí jen odesílání bloku, ale i napájení `POWER3V3`:
   (analogovou část odpojí na 1 s, nejspíš kvůli resetu RP2040) a zapíná ho
   jen na přenos bloku (`R` → blok → `D`).
 - Spínání `POWER3V3` v `writeEnv()` a v `hwDetect()` se nesmí potkat
-  s přenosem do RP2040; správa `POWER3V3` má být na jednom místě a podle
-  `hw(HW_RP2040)`.
+  s přenosem do RP2040 — řeší počítadlo uživatelů (`analogPowerAcquire()`
+  / `Release()` v `board`): konec bloku drží napájení od začátku předání až
+  po `$ENV`/`$BATT`.
 
 ### Default podle buildu
 

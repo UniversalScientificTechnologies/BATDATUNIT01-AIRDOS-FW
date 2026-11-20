@@ -74,6 +74,21 @@ void logStart(uint32_t startUnixTime);
 // Continue the session in the next file, with its own header.
 void logNextFile();
 
+// ---- RP2040 link (AIRDOS05, hw(HW_RP2040)) ----
+
+// The end of a block, before it goes to the SD card: false without an
+// RP2040 or while waiting after a failure; true: Serial1 input flushed and
+// the analog power (RP2040) on - it starts while the block is written.
+bool rpLinkBegin();
+// After the SD card: wait for 'R' (RP2040 ready); true = send the block
+// to Serial1 now, then rpLinkDone().
+bool rpLinkReady();
+// Wait for 'D' (RP2040 done).
+void rpLinkDone();
+// After the rest of the end of the block ($ENV, $BATT): analog power off,
+// a change of the RP2040 state reported (#, $ERROR on the card).
+void rpLinkEnd();
+
 // ---- Status messages ----
 
 // RTC in the stop-watch mode? If not, reset it to it; $RTCCHK (OK / INIT

@@ -77,7 +77,8 @@ static void printBlock(Print &o, uint16_t systime)
 }
 
 // Data out
-static void DataOut()
+// rp: the block is handed over to the RP2040 too (rpLinkBegin()).
+static void DataOut(bool rp)
 {
   enableSD();
 
@@ -89,7 +90,8 @@ static void DataOut()
 
   sdOpen();
   {
-    Out o(TO_SD | TO_DEBUG);
+    // With the RP2040 the block goes to Serial1 only once, in its window.
+    Out o(TO_SD | (rp ? 0 : TO_DEBUG));
     printBlock(o, systime);
     o.println();
   }
@@ -107,6 +109,13 @@ static void DataOut()
   digitalWrite(LED3, LOW);
   digitalWrite(LED2, LOW);
 
+  if (rp && rpLinkReady())
+  {
+    Out o(TO_USB);  // Serial1: the RP2040
+    printBlock(o, systime);
+    o.println();
+    rpLinkDone();
+  }
 
   if (count > MAX_MEASUREMENTS)
   {
@@ -171,7 +180,11 @@ static void finishBlock()
 
   wdt_enable(WDTO_8S);  // watchdog for preventing I2C hanging
 
-  DataOut();  // Save data from integration time
+  // AIRDOS05: the RP2040 powered now, it starts while the block is written;
+  // the power stays on for $ENV too and goes off with rpLinkEnd().
+  bool rp = rpLinkBegin();
+
+  DataOut(rp);  // Save data from integration time
   for(int n=0; n<CHANNELS; n++) // reset histogram
   {
     histogram[n]=0;
@@ -189,6 +202,8 @@ static void finishBlock()
     batt = 0;
     writeBatt(count);
   };
+
+  if (rp) rpLinkEnd();
   
   // dummy conversion (reset ADC)
   digitalWrite(DSET, HIGH);

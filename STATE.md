@@ -7,9 +7,9 @@ fakta a konvence v [CLAUDE.md](CLAUDE.md). Změny se sem promítají na místo.
 
 - **AIRDOS04:** podporovaný; kód se hlásí jako `AIRDOS04C` /
   `BATDATUNIT01B` / `USTSIPIN03A` (napevno v `main.cpp`).
-- **AIRDOS05:** nepodporovaný. Většina změn z `AIRDOS05/fw/AIRDOS05`
-  (watchdog, `MCUSR`, `rtc_history`, `EXT_I2C_EN` a PCA9541 v USB režimu)
-  už v kódu je; chybí napájení a handshake RP2040 a odeslání bloku.
+- **AIRDOS05:** podporovaný (env `airdos05`, `hw(HW_RP2040)`), předávání
+  bloku do RP2040 viz [Linka do RP2040](#linka-do-rp2040); na HW
+  neověřené.
 - Varianty hardwaru: maska `hw_caps` (`hwDetect()`, `hw()` v `board`),
   viz [Varianty hardwaru](#varianty-hardwaru).
 
@@ -31,6 +31,20 @@ Napájení analogové části `POWER3V3` s počítadlem uživatelů
 (`analogPowerAcquire()` / `Release()`): start, `writeEnv()`. S RP2040 se
 při `hwDetect()` analogová část na 1 s vypne (5 V zpět, 3,3 V zůstane
 vypnuté) jako ve FW AIRDOS05.
+
+## Linka do RP2040
+
+Jen při `hw(HW_RP2040)`, v `output.cpp` (`rpLinkBegin()`, `rpLinkReady()`,
+`rpLinkDone()`, `rpLinkEnd()`), pořadí podle FW AIRDOS05: na začátku
+konce bloku vyprázdnit příjem `Serial1` a zapnout `POWER3V3` — RP2040
+startuje, zatímco se blok píše na kartu; pak `R` (do `RP_READY_TIMEOUT_MS`
+= 5 s od zapnutí) → blok `$START`…`$STOP` na `Serial1` → `D` (do
+`RP_DONE_TIMEOUT_MS` = 2 s). Napájení drží i pro `$ENV` téhož bloku
+(RP2040 se nespouští dvakrát), vypne se po `$ENV`/`$BATT`. Ladicí kopie
+bloku se s RP2040 na `Serial1` neposílá (blok jde na linku jen jednou), na
+`Serial1` během okna nic jiného. Po timeoutu `RP_RETRY_BLOCKS` = 6 bloků
+bez předání; změna stavu: `$ERROR,RP2040 not responding …` na kartu
+a `Serial1`, zotavení `#RP2040_OK`. `fw_rp` z dat čte jen `$E` a `$STOP`.
 
 ## Výstup
 
