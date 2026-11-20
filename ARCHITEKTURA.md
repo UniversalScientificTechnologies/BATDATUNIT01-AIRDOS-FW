@@ -3,8 +3,8 @@
 Stav: **rozpracovaný návrh** — dohodnuté body jsou označené, zbytek je
 otevřený (viz [Otevřené](#otevřené)). Realizováno: vrstvy 1 a 2 (ovladače,
 I2C; stage 04, [STATE.md](STATE.md#i2c-a-ovladače)) kromě modelů pro simavr
-(stage 07), vrstva 3 a 4 (deska, režimy; stage 06). Podklad pro stages 04–07
-v [ROADMAP.md](ROADMAP.md).
+(stage 14), vrstva 3 a 4 (deska, režimy; stage 06). Cílový tvar souborů
+(stage 09) v [Soubory firmwaru](#soubory-firmwaru).
 
 Cíl: čitelný firmware rozdělený na vrstvy, ovladače obvodů použitelné
 i v jiných zařízeních (SPACEDOS04 a další) a testovatelné v simavr.
@@ -19,7 +19,7 @@ Abstrakce jen tam, kde čitelnost neklesne.
 | 3 | Deska BATDATUNIT01 | piny, napájecí větve (`POWER3V3`, `POWER5V`, `SDpower`, `EXT_I2C_EN`), detekce (`ACONNECT`, `ENUM_FTDI_USB`, VBUS, baterie), vypínání (ship mode, vybití C21 přes INTA RTC), SPI a jeho multiplexer ADC/SD (TMUX1574, `SPI_MUX_SEL`), PCA9541 v USB režimu, tlačítko, LED, bzučák | toto repo; SPI je specialita desky (dohodnuto) |
 | 4 | Režimy a hlavní smyčka | start → měření / USB servisní režim (čtečka SD, USB-I2C); vypnutí tlačítkem, odpojením analogové části, ztrátou VBUS; pokračování, když vypnutí ignoruje externí napájení | toto repo |
 | 5 | Měření | časovače, ISR, smyčka nad ADC, histogram, buffer událostí, bloky; určuje, co smí běžet mezi bloky | toto repo |
-| 6 | Výstup — formát | zprávy xDOS v2.1, hlavička ze záznamu EEPROM | `xDOS-lib` (stage 08) |
+| 6 | Výstup — formát | zprávy xDOS v2.1, hlavička ze záznamu EEPROM | `xDOS-lib` (stage 08, ve firmwaru od stage 09) |
 | 7 | Výstup — cíle | `Out : Print`, soubory na SD (číslování, střídání, hlavička v souboru), `Serial1` (FTDI nebo RP2040), FT260 (`TO_HID`), protokol R/D s RP2040 | toto repo (stage 05: `Out` a správa souborů jsou specifické pro AIRDOS — cíle `Serial1`/FT260, číslování souborů; do `xDOS-lib` až s druhým firmwarem, který je použije) |
 
 Průřezově:
@@ -68,7 +68,30 @@ xDOS-lib/
   (`build_src_filter = +<*> -<arduino/>`); `src/drivers/` se v něm
   překládá a testuje.
 
+## Soubory firmwaru
+
+Dohodnuto, realizuje stage 09. Méně souborů, `setup()` čitelný shora
+dolů, funkce volané z jednoho místa jsou na místě volání, žádné obaly
+ovladačů.
+
+| soubor | obsah |
+|---|---|
+| `main.cpp` | `setup()` celý: sériové linky, I2C, piny a napájecí větve, detekce baterie, první rozhodnutí o režimu, vstupní akce měření (RTC, záznamy EEPROM z `xDOS-lib`, data hlavičky, první soubor); `loop()` s dispečerem; malé režimy vypnutí |
+| `measurement.cpp/.h` | velký blok měření: časovače, ISR, smyčka, rozhodnutí na konci bloku, plánování `$ENV`/`$BATT`, výpis `$START`/`$E`/`$STOP` (buffery jsou jeho) |
+| `usb_mode.cpp/.h` | velký blok USB servisního režimu: vstupní akce, smyčka, podrežimy čtečka SD / USB-I2C |
+| `output.cpp/.h` | `Out`, SD karta a soubory, hlavička souboru (z `xDOS-lib`), `$TIME`, `$RTCCHK`, `$ENV`, `$BATT` |
+| `board.cpp/.h` | chování desky: `batteryDetect()` a nabíječka, VBUS, vstupy pro režimy, tlačítko s odpočtem, tóny a LED, vypnutí (ship mode, vybití C21), RTC (stop-watch na sekundy, inicializace, synchronizace a unixový čas) |
+| `modes.cpp/.h` | čistá pravidla přechodů (nativní testy) |
+| `config.h`, `githash.h` | piny a konstanty; píše CI |
+
 ## Ovladače obvodů
+
+Dohodnuto: **ovladač nabízí operace obvodu s pojmenovanými hodnotami**
+(např. nastavení nabíjení, inicializace stop-watch RTC, výstup hodin na
+INTA), firmware nepíše čísla registrů ani magické bajty a ovladače
+neobaluje — volá je přímo a chybu ošetří tam, kde hodnotu použije.
+Funkce, které nahrazují dosavadní sekvence registrů, mají nativní test,
+že zapíší stejné bajty (stage 07).
 
 | Obvod | Adresa | Poznámka |
 |---|---|---|

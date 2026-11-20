@@ -34,16 +34,27 @@ maskou schopností.
 
 ## Stages
 
-Pro stage 07 a další platí z úklidu (konvence v `CLAUDE.md`): měřicí
+Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 07 — Testy v simavr
+### 07 — Ovladače s funkcemi s účelem
 
-Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý
-firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
-jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalovaný
-(`simavr`, `libsimavr-dev`, `libelf-dev` z Debianu).
+Práce v `../xDOS-lib`: ovladače nabídnou operace obvodu s pojmenovanými
+hodnotami, aby firmware nepsal čísla registrů
+([ARCHITEKTURA.md](ARCHITEKTURA.md#ovladače-obvodů)):
+
+- `bq25628`: nastavení nabíjení (dnešní `configCharger()`: zápis do
+  0x02, blok 0x14–0x19, NTC 0x1A, ADC 0x26) a měření VBAT s vybíjecím
+  pulzem (dnešní `detectBatteryPresence()`), VBUS;
+- `pcf85263a`: inicializace a reset stop-watch (dnešní `rtcInit()`,
+  `ResetRTC()`), výstup 1024 Hz na INTA a jeho vypnutí (vybití C21),
+  kontrola režimu (`CheckRTCconfig()`: reg 0x07, 0x28);
+- dnešní magické bajty rozluštit podle datasheetu; **nativní testy, že
+  nové funkce s dnešními hodnotami zapíší přesně stejné bajty** —
+  chování se nemění. Registr 0x02 nabíječky jen popsat (otevřená otázka).
+
+Firmware se v tomto stage nemění.
 
 ### 08 — `xDOS-lib`: záznam EEPROM a hlavička v2.1 přes `Print`
 
@@ -63,13 +74,23 @@ Práce v `../xDOS-lib`:
   i bez ní); konfigurační most musí zůstat funkční.
 
 Knihovna je na `xDOS-versions` `9593cf5` (záznam verze 3) od stage 04.
+Hlavičku použije firmware rovnou ve stage 09.
 
-### 09 — Záznam EEPROM z `xDOS-lib`
+### 09 — Přeuspořádání firmwaru
 
-Čtení a kontrola obou záznamů (0x50 digitální, 0x53 analogový) a stáří
-synchronizace RTC z knihovny (stage 08) místo `record.cpp`; záznam vyšší
-verze se neodmítá. Submoduly jsou napojené od stage 04. Výstup zatím 2.0
-(hlavička se skládá jako dnes, jen z nových dat).
+Nový tvar souborů podle
+[ARCHITEKTURA.md](ARCHITEKTURA.md#soubory-firmwaru): `main`, `measurement`,
+`usb_mode`, `output`, `board`, `modes`, `config.h`, `githash.h` —
+`bms_env`, `record`, `rtc`, `power` zaniknou. `setup()` celý v `main.cpp`
+(čte se shora dolů), funkce volané jednou se vrátí na místo volání;
+**žádné obaly ovladačů** — volají se přímo, s funkcemi ze stage 07, a
+náhradní hodnoty při chybě se ošetří tam, kde se hodnota použije.
+
+Záznamy EEPROM (0x50 digitální, 0x53 analogový) čte a kontroluje knihovna
+(stage 08); záznam vyšší verze se neodmítá, vadný (CRC) se nepoužije.
+**Hlavička souboru rovnou z knihovny** (v2.1, s digitální deskou) —
+bloky, `$ENV`, `$BATT`, `$TIME`, `$RTCCHK` zůstávají ve formátu 2.0 do
+stage 12. Chování režimů a cesta signálu v měřicí smyčce beze změny.
 
 ### 10 — Varianty hardwaru: `hw_caps`
 
@@ -102,7 +123,7 @@ RP2040 je při startu bez napájení, aby nerušil bootloader.
 
 ### 12 — Formát xDOS v2.1
 
-Hlavička z knihovny (stage 08) s digitální deskou; `$TIME` a `$RTCCHK`
+Hlavička je z knihovny od stage 09; zbytek výstupu: `$TIME` a `$RTCCHK`
 v každém souboru, `$ENV` s `NaN` i za osazený senzor, jehož čtení selže (viz
 [HW_VARIANTY.md](HW_VARIANTY.md#selhání-za-běhu)), maska `hw_caps`
 v hlavičce, `$ERROR` při chybách,
@@ -114,6 +135,13 @@ vyznačit). Ověřit parser `$STOP` v `AIRDOS05/fw_rp` a načtení v dosview.
 
 `build_matrix.yaml` i pro `airdos05`, `TYPE`/`DIGTYPE`/`ADCTYPE` podle
 env nebo ze záznamu. Opravit `README.md` a `PLATFORMIO.md`.
+
+### 14 — Testy v simavr
+
+Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý
+firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
+jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalovaný
+(`simavr`, `libsimavr-dev`, `libelf-dev` z Debianu).
 
 ## Otevřené otázky
 
