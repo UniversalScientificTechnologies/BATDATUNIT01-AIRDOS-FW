@@ -1,6 +1,6 @@
 # Varianty hardwaru
 
-Stav: **dohodnutý návrh**, realizuje stage 07 v [ROADMAP.md](ROADMAP.md).
+Stav: **dohodnutý návrh**, realizuje stage 10 v [ROADMAP.md](ROADMAP.md).
 Jak firmware rozliší varianty hardwaru, na kterých běží, a jak podle nich
 upraví chování.
 
@@ -25,7 +25,7 @@ Kód se neptá *jaká je to verze*, ale *co kus má*. Žádné porovnávání
   osazení) a naplní masku `hw_caps`. Po něm se maska už nemění.
 - **Za běhu jen dotaz:** `if (hw(HW_…)) …`. Nikde jinde se hardware
   nedetekuje ani se nečte typ zařízení či revize.
-- Maska se vypíše jako `#` řádek při startu (a podle stage 09 do
+- Maska se vypíše jako `#` řádek při startu (a podle stage 12 do
   hlavičky), aby z dat bylo vidět, co si firmware o kusu myslí.
 
 ```cpp
@@ -69,7 +69,7 @@ Maska říká, co kus **má**, ne zda to právě funguje. Selhání za běhu se
 - RP2040, který neodpoví na handshake (timeout), měření nezastaví — blok
   pro RP2040 se zahodí, měří se dál, do výstupu jde hlášení; další blok
   to zkusí znovu. Čekání bez timeoutu (`WATI_FOR_RP` ve FW AIRDOS05) zmizí.
-- Osazený senzor, který při čtení selže → `NaN` (stage 09).
+- Osazený senzor, který při čtení selže → `NaN` (stage 12).
 - Zaseknutá I2C sběrnice a chybový stav zařízení zůstávají jako dnes
   (watchdog); obecný chybový stav I2C ze SPACEDOS04 (`i2c_bus.h`) se
   zatím nepřebírá.
@@ -108,7 +108,7 @@ build_flags = ${env.build_flags} -DHW_CAPS_DEFAULT=HW_RP2040
 ```
 
 Hlavička dat přizná, zda se použil default (bit `HW_CAPS_FROM_EEPROM`;
-konkrétní zpráva se upřesní ve stage 09).
+konkrétní zpráva se upřesní ve stage 12).
 
 `HW_CAPS_BUILD` (vyřazení kódu schopnosti z buildu) se zatím nezavádí —
 kód pro RP2040 je malý. Přidá se, kdyby flash nebo RAM nestačily.

@@ -34,38 +34,81 @@ maskou schopností.
 
 ## Stages
 
-### 04 — Úklid kódu a sdílený stav
+Stages 04–07 jsou úklid a testovatelnost podle
+[ARCHITEKTURA.md](ARCHITEKTURA.md); v každém se uklidí moduly, na které
+sahá (sdílené globální proměnné → stav vlastněný modulem, pojmenování,
+komentáře v kódu anglicky, mrtvý a zakomentovaný kód, `const` a typy
+argumentů), zbytek ve stage 06. Pro všechny platí:
 
-Revize celého `AIRDOS/src` po stages 02–03, beze změny chování:
-
-- **Sdílené globální proměnné** (`extern` mezi moduly: `count`,
-  `filename`/`fn`, `SDinserted`, `batteryPresent`, `logHeader`, stav RTC,
-  …) nahradit stavem, který vlastní modul: `static` v modulu a malé
-  rozhraní (funkce, případně struktura předávaná referencí). Kdo stav mění
-  a kdo ho jen čte, musí být vidět z rozhraní.
 - **Pozor na cenu volání:** měřicí smyčka (`measurementRun()`) a ISR
   Timer1 se nesmí zpomalit — v nich žádná volání přes moduly navíc,
   proměnné sdílené s ISR `volatile`. Ověřit disassemblerem smyčky měření
   (před/po) a porovnáním RAM a flash; mimo smyčku (start, konec bloku)
   na volání tolik nezáleží.
-- Jednotné pojmenování funkcí a proměnných, komentáře v kódu anglicky,
-  pryč zakomentovaný a mrtvý kód, `const` a typy argumentů (hodnotou /
-  referencí).
-- Pozůstatky ze stage 03 k rozhodnutí: blok měření na `Serial` bez karty
-  končí bajtem 0 (přeneseno ze `String`), `SD.begin()` při každém zápisu,
-  dvojí výpis bloku na `Serial1` bez karty. Změřit dobu zápisu bloku na SD
-  (mrtvá doba mezi bloky) proti stavu před stage 03 a pro `SD_BUFFER_SIZE`
-  64 / 128 / 512 B.
-- **Soubor otevřený mezi bloky** místo `SD.begin()` a `open()` při každé
-  skupině řádků — v SPACEDOS04 (stage 23 tam) zkrátil zápis bloku
-  čtyřikrát. Pozor na výměnu a vytažení karty (`flush()` místo `close()`,
-  detekce výměny podle CID), rozhodnout po měření na HW. Zarovnání zápisů
-  na sektory 512 B se nevyplácí (zbytek v RAM = ztráta při výpadku, nebo
-  výplň).
-- Čitelnost podle `CLAUDE.md`; zjištěné konvence zapsat tam, aby platily
-  i pro další stages (a pro úpravy v SPACEDOS04).
+- Výstup beze změny, pokud stage neříká jinak.
+- Zjištěné konvence zapsat do `CLAUDE.md` (platí i pro úpravy
+  v SPACEDOS04).
 
-### 05 — `xDOS-lib`: záznam EEPROM a hlavička v2.1 přes `Print`
+### 04 — I2C a ovladače obvodů
+
+Práce v `../xDOS-lib` podle [ARCHITEKTURA.md](ARCHITEKTURA.md#umístění-v-xdos-lib):
+
+- rozhraní platformy `src/drivers/xdos_i2c.h` (`i2cReadReg`, `i2cWriteReg`,
+  `i2cWrite`, `i2cProbe`, `delayMs`; adresa a kód výsledku, aby šla
+  později doplnit varianta C), implementace nad `Wire` v `src/arduino/`
+  s `-DWIRE_TIMEOUT`, `setWireTimeout(…, true)` a obnovou sběrnice při
+  startu;
+- ovladače v `src/drivers/`: PCF85263A, BQ25628, BQ34Z100, AT24CS64,
+  PCA9541 (základ z `SPACEDOS04/fw/atmega/lib/bms_bq` a `i2c_bus`),
+  vlastní SHT31 a MS5611 (vzorce, CRC, kompenzace 2. řádu); čtečka SD
+  (0x71) podle toho, co z ní firmware potřebuje;
+- nativní testy ovladačů nad falešným I2C, výpočty SHT31 a MS5611 proti
+  datasheetu a proti knihovnám RobTillaart;
+- datasheety v PDF do `docs/datasheets/`;
+- `CLAUDE.md` knihovny upravit (plánuje ji i tento ROADMAP, ne jen
+  SPACEDOS04); konfigurační most musí zůstat funkční.
+
+V tomto repu:
+
+- submodul `xDOS-lib` a `xDOS-versions` posunout na `9593cf5` (větev
+  `eeprom-format-v3`), obojí přes `lib_deps = symlink://…` — knihovna se
+  s dnešním layoutem (`2f34cf8`) nepřeloží. Pole záznamu se jen přidávají,
+  offsety čtených polí se nemění;
+- moduly přepnout z přímého `Wire` na ovladače, knihovny RobTillaart
+  z `lib_deps` pryč; watchdogy kolem I2C zjednodušit (zaseknutou sběrnici
+  řeší timeout);
+- výstup beze změny (hodnoty `$ENV` ze stejných surových dat stejné).
+- jednoduchý testovací firmware pro HW (samostatný PlatformIO projekt
+  v tomto repu, deska BATDATUNIT01): sken I2C, přečte všechny obvody přes
+  ovladače a vypisuje hodnoty a kódy výsledků na `Serial1` — ověření
+  ovladačů na kusu bez měřicího firmwaru.
+
+### 05 — Výstup
+
+- Pozůstatky ze stage 03: blok měření na `Serial` bez karty končí bajtem 0
+  (přeneseno ze `String`), dvojí výpis bloku na `Serial1` bez karty,
+  `SD.begin()` při každém zápisu — rozhodnout a upravit.
+- Změřit dobu zápisu bloku na SD (mrtvá doba mezi bloky) proti stavu před
+  stage 03 a pro `SD_BUFFER_SIZE` 64 / 128 / 512 B; podle toho velikost
+  bufferu. Potřebuje HW.
+- `Out` a správa souborů na SD (číslování, střídání, hlavička v souboru)
+  do `xDOS-lib`, pokud nevyjdou specifické pro AIRDOS.
+
+### 06 — Deska a stavový automat
+
+Vrstva desky BATDATUNIT01 (piny, napájecí větve, multiplexer SPI,
+vypínání, vybití C21, tlačítko, LED, bzučák) a režimy jako stavový automat
+— návrh v [ARCHITEKTURA.md](ARCHITEKTURA.md#návrh-režimy-jako-stavový-automat),
+před stage ho rozebrat pečlivěji. Úklid zbylého sdíleného stavu.
+
+### 07 — Testy v simavr
+
+Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý
+firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
+jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalovaný
+(`simavr`, `libsimavr-dev`, `libelf-dev` z Debianu).
+
+### 08 — `xDOS-lib`: záznam EEPROM a hlavička v2.1 přes `Print`
 
 Práce v `../xDOS-lib`:
 
@@ -82,18 +125,16 @@ Práce v `../xDOS-lib`:
 - nativní testy (stub `Print`, záznamy všech stavů, s digitální deskou
   i bez ní); konfigurační most musí zůstat funkční.
 
-Knihovna na `xDOS-versions` `9593cf5` (záznam verze 3).
+Knihovna je na `xDOS-versions` `9593cf5` (záznam verze 3) od stage 04.
 
-### 06 — Napojení `xDOS-lib` a záznam EEPROM verze 3
+### 09 — Záznam EEPROM z `xDOS-lib`
 
-Submodul `xDOS-lib` (`../xDOS-lib`), `xDOS-versions` posunout na
-`9593cf5` (větev `eeprom-format-v3`), obojí přes `lib_deps = symlink://…`.
 Čtení a kontrola obou záznamů (0x50 digitální, 0x53 analogový) a stáří
-synchronizace RTC z knihovny místo `record.cpp`; záznam vyšší verze se
-neodmítá. Výstup zatím 2.0 (hlavička se skládá jako dnes, jen z nových
-dat).
+synchronizace RTC z knihovny (stage 08) místo `record.cpp`; záznam vyšší
+verze se neodmítá. Submoduly jsou napojené od stage 04. Výstup zatím 2.0
+(hlavička se skládá jako dnes, jen z nových dat).
 
-### 07 — Varianty hardwaru: `hw_caps`
+### 10 — Varianty hardwaru: `hw_caps`
 
 `hwDetect()` v `setup()` a maska `hw_caps` podle
 [HW_VARIANTY.md](HW_VARIANTY.md) — jediné místo, které zjišťuje hardware;
@@ -107,7 +148,7 @@ jako `#` řádek při startu. Správa `POWER3V3` na jednom místě podle
 `hw(HW_RP2040)` (start, `hwDetect()`, `EnvOut()`). RP2040 se zatím
 nepoužívá, jen bit a napájení.
 
-### 08 — AIRDOS05: předávání dat do RP2040
+### 11 — AIRDOS05: předávání dat do RP2040
 
 Modul `rp_link` podle principu `nrf_link` ze SPACEDOS04: zapnutí
 `POWER3V3`, čekání na `R` s timeoutem, blok `$START`…`$STOP` na `Serial1`,
@@ -122,9 +163,9 @@ blok šel na linku jen jednou. Ostatní výpis na `Serial1` (`#…`, `$ENV`,
 hlavička) RP2040 slyší taky — ověřit, že ho `fw_rp` mimo okno ignoruje.
 RP2040 je při startu bez napájení, aby nerušil bootloader.
 
-### 09 — Formát xDOS v2.1
+### 12 — Formát xDOS v2.1
 
-Hlavička z knihovny (stage 05) s digitální deskou; `$TIME` a `$RTCCHK`
+Hlavička z knihovny (stage 08) s digitální deskou; `$TIME` a `$RTCCHK`
 v každém souboru, `$ENV` s `NaN` i za osazený senzor, jehož čtení selže (viz
 [HW_VARIANTY.md](HW_VARIANTY.md#selhání-za-běhu)), maska `hw_caps`
 v hlavičce, `$ERROR` při chybách,
@@ -132,17 +173,19 @@ pole `$START`/`$E`/`$STOP` podle spec. `MAJOR`/`MINOR` = 2.1.
 `OUTPUT_FORMAT.md` přepsat na v2.1 (rozdíly proti spec, např. `$FSEQ`,
 vyznačit). Ověřit parser `$STOP` v `AIRDOS05/fw_rp` a načtení v dosview.
 
-### 10 — CI a dokumentace
+### 13 — CI a dokumentace
 
 `build_matrix.yaml` i pro `airdos05`, `TYPE`/`DIGTYPE`/`ADCTYPE` podle
 env nebo ze záznamu. Opravit `README.md` a `PLATFORMIO.md`.
 
 ## Otevřené otázky
 
-- **Testy firmwaru** (rozhodnout při stage 04): zatím jen překlad a HW.
-  Nápad: moduly pro jednotlivé obvody (RTC, nabíječka, gauge, EEPROM,
-  senzory, PCA9541) a k nim simulace v simavr, aby šlo testovat logiku
-  i průběh na PC. Rozsah zatím otevřený.
+- **Soubor otevřený mezi bloky** místo `SD.begin()` a `open()` při každé
+  skupině řádků — v SPACEDOS04 (stage 23 tam) zkrátil zápis bloku
+  čtyřikrát. Pozor na výměnu a vytažení karty (`flush()` místo `close()`,
+  detekce výměny podle CID). Možná pozdější optimalizace, rozhodne se po
+  měření ve stage 05. Zarovnání zápisů na sektory 512 B se nevyplácí
+  (zbytek v RAM = ztráta při výpadku, nebo výplň).
 - Varianty hardwaru — viz [HW_VARIANTY.md, otevřené](HW_VARIANTY.md#otevřené).
 - Doplnit AIRDOS05 do `known_devices` v `xDOS-versions`.
 - Při vysokém toku částic může textový přenos bloku do RP2040 prodloužit

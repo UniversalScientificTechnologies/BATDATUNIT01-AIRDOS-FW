@@ -11,7 +11,7 @@ fakta a konvence v [CLAUDE.md](CLAUDE.md). Změny se sem promítají na místo.
   (watchdog, `MCUSR`, `rtc_history`, `EXT_I2C_EN` a PCA9541 v USB režimu)
   už v kódu je; chybí napájení a handshake RP2040 a odeslání bloku.
 - Varianty hardwaru se nerozlišují; dohodnutý návrh v [HW_VARIANTY.md](HW_VARIANTY.md)
-  (stage 07).
+  (stage 10).
 
 ## Výstup
 

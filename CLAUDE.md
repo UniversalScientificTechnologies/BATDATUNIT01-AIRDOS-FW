@@ -126,6 +126,8 @@ testuje tam (`pio test -e native`). Build `airdos04` je čistý, bez varování
 
 ## Otevřené otázky
 
+- **Architektura** (vrstvy, ovladače v `xDOS-lib`, I2C): rozpracovaný návrh
+  v [ARCHITEKTURA.md](ARCHITEKTURA.md).
 - **Varianty hardwaru** (AIRDOS04/05, revize BATDATUNIT01 A/B/C,
   bateriová/bezbateriová): dohodnutá maska schopností (zatím jen
   `HW_RP2040`, default podle buildu) a otevřené body (revize A/B/C,
