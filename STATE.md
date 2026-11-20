@@ -83,6 +83,8 @@ neověřený.
 
 ## Build a testy
 
+Ověření na kusu, která čekají na HW: [TESTY_HW.md](TESTY_HW.md).
+
 Testy v tomto repu nejsou (ovladače mají nativní testy v `xDOS-lib`).
 `pio run` (`airdos04`, `bootloader_stk500v2`, `HWTEST`) projde bez
 varování. Statická RAM

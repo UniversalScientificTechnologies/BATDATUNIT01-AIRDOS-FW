@@ -152,8 +152,8 @@ env nebo ze záznamu. Opravit `README.md` a `PLATFORMIO.md`.
   „input current limit 440 mA“ (`(440/40) << 5`, jen dolní bajt), ale 0x02
   je u BQ25628E nabíjecí proud ICHG [10:5] (vstupní limit IINDPM je 0x06).
   Ponecháno beze změny, ověřit záměr a hodnotu na HW.
-- **Ovladače na HW:** `HWTEST/` neověřený; CRC PROM MS5611 se ve firmwaru
-  nevynucuje, dokud ho test na kusu nepotvrdí. Chybí datasheety PCF85263A,
+- **Testy na HW** čekají na kus, seznam v [TESTY_HW.md](TESTY_HW.md)
+  (mj. `HWTEST/`, CRC PROM MS5611 — do potvrzení se nevynucuje). Chybí datasheety PCF85263A,
   PCA9541A a MS5611 (weby výrobců odmítají skriptované stažení) — doplnit
   ručně do `xDOS-lib/docs/datasheets/`.
 - **Soubor otevřený mezi bloky** místo `SD.begin()` a `open()` při každé

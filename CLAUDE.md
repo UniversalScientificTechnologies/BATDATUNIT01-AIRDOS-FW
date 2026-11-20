@@ -135,6 +135,7 @@ na `Serial1`. Build `airdos04` je čistý, bez varování
 
 ## Otevřené otázky
 
+- **Testy na HW**: seznam a stav v [TESTY_HW.md](TESTY_HW.md).
 - **Architektura** (vrstvy, ovladače v `xDOS-lib`, I2C): rozpracovaný návrh
   v [ARCHITEKTURA.md](ARCHITEKTURA.md).
 - **Varianty hardwaru** (AIRDOS04/05, revize BATDATUNIT01 A/B/C,
