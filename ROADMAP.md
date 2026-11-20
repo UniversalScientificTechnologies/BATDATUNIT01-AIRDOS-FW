@@ -38,26 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 08 — `xDOS-lib`: záznam EEPROM a hlavička v2.1 přes `Print`
-
-Práce v `../xDOS-lib`:
-
-- čtení záznamu po polích přes abstraktní zdroj (`read(offset, buf, len)`),
-  Arduino implementace nad `Wire` v `src/arduino/`, v testech pole v paměti;
-- kontrola záznamu (verze, velikost podle `eeprom_record_size()`, CRC po
-  kusech) — stav jako dnešní `RecordStatus`;
-- hlavička v2.1 do `Print&` (`$DATAFORMAT`, `$DOS`, `$ADC`/`$ADC_NAME`,
-  `$CALIB`, `$CHAN`, `$DIODE`, `$ERNG`, `$ITIME`, `$TICK`, `$BATP`,
-  `$ERROR`), převzato z `record.cpp` SPACEDOS04;
-- **volitelná digitální deska** (AIRDOS: druhá EEPROM): `$DIG` a `$DIG_NAME`
-  hned za `$DOS`, chyba digitálního záznamu do `$ERROR` spolu s ostatními,
-  takže hlavička zůstane jeden blok (FS-05). Bez digitální desky beze změny.
-- nativní testy (stub `Print`, záznamy všech stavů, s digitální deskou
-  i bez ní); konfigurační most musí zůstat funkční.
-
-Knihovna je na `xDOS-versions` `9593cf5` (záznam verze 3) od stage 04.
-Hlavičku použije firmware rovnou ve stage 09.
-
 ### 09 — Přeuspořádání firmwaru
 
 Nový tvar souborů podle
@@ -71,8 +51,9 @@ Nový tvar souborů podle
 náhradní hodnoty při chybě se ošetří tam, kde se hodnota použije.
 
 Záznamy EEPROM (0x50 digitální, 0x53 analogový) čte a kontroluje knihovna
-(stage 08); záznam vyšší verze se neodmítá, vadný (CRC) se nepoužije.
-**Hlavička souboru rovnou z knihovny** (v2.1, s digitální deskou) —
+(`xdos::readBoardRecord()` → `BoardRecord`); záznam vyšší verze se
+neodmítá, vadný (CRC) se nepoužije. **Hlavička souboru rovnou z knihovny**
+(`xdos::writeHeader(Print&, HeaderInfo)`, v2.1, s digitální deskou) —
 bloky, `$ENV`, `$BATT`, `$TIME`, `$RTCCHK` zůstávají ve formátu 2.0 do
 stage 12. Chování režimů a cesta signálu v měřicí smyčce beze změny.
 

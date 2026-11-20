@@ -2,6 +2,15 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 08 — `xDOS-lib`: záznam EEPROM a hlavička v2.1 (2026-11-21)
+
+V knihovně (`b54d415`) záznam desky `BoardRecord` přes ovladač AT24CS
+(CRC, verze — vyšší verze se použije, neodmítá se) a hlavička v2.1 do
+`Print` podle SPACEDOS04 s volitelnou digitální deskou a čísly DEC bez
+exponentu; nativní testy. Záznam se čte celý najednou (ne po polích) a
+drží v RAM — analogová EEPROM je za měření bez napájení. Firmware zatím
+beze změny (stage 09).
+
 ## Stage 07 — Ovladače s funkcemi s účelem (2026-11-20)
 
 V `xDOS-lib` operace nabíječky (nastavení, měření VBAT, VBUS, ship mode) a

@@ -170,13 +170,14 @@ Platí pro vývojový virtuální PC, ne pro repo jako takové.
   — co v nich není, submodul nenajde.
 - Z virtuálního PC nejde SSH na vetrak bez hesla; fetch a push dělá uživatel.
 - `xDOS-versions`: verze 3 záznamu EEPROM je zatím jen na větvi
-  `eeprom-format-v3` (`9593cf5`), `master` se neposouvá. Submodul se při
-  přechodu na verzi 3 posune na commit z této větve (dnes je na `2f34cf8`);
-  sloučení do `master` proběhne PR přes kolegu.
-  Submodul je od stage 04 na `9593cf5`.
+  `eeprom-format-v3` (`9593cf5`), `master` se neposouvá; sloučení do
+  `master` proběhne PR přes kolegu. Submodul je od stage 04 na `9593cf5`.
   V lokálním `~/TF/xDOS-versions` je `9593cf5` jako lokální větev
   `eeprom-format-v3`, stažená ze submodulu `../SPACEDOS04/fw/lib/xDOS-versions`
-  (z vetraku nejde bez hesla).
+  (z vetraku nejde bez hesla). Od stage 08 je `~/TF/xDOS-versions`
+  přepnutý na ni (dřív `spacedos04-revision-z`, ta je jejím předkem) —
+  nativní testy `~/TF/xDOS-lib` berou layout odtud a knihovna cílí na
+  verzi 3.
 - `xDOS-lib`: ovladače jsou na lokální větvi `drivers` v `~/TF/xDOS-lib`
   (submodul na ní ukazuje); na vetrak a GitHub ji pushuje uživatel — bez
   ní se submodul jinde (CI) nenaklonuje.
