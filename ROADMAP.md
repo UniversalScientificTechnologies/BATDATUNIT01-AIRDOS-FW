@@ -34,7 +34,7 @@ maskou schopností.
 
 ## Stages
 
-Stages 04–07 jsou úklid a testovatelnost podle
+Stages 05–07 jsou úklid a testovatelnost podle
 [ARCHITEKTURA.md](ARCHITEKTURA.md); v každém se uklidí moduly, na které
 sahá (sdílené globální proměnné → stav vlastněný modulem, pojmenování,
 komentáře v kódu anglicky, mrtvý a zakomentovaný kód, `const` a typy
@@ -48,40 +48,6 @@ argumentů), zbytek ve stage 06. Pro všechny platí:
 - Výstup beze změny, pokud stage neříká jinak.
 - Zjištěné konvence zapsat do `CLAUDE.md` (platí i pro úpravy
   v SPACEDOS04).
-
-### 04 — I2C a ovladače obvodů
-
-Práce v `../xDOS-lib` podle [ARCHITEKTURA.md](ARCHITEKTURA.md#umístění-v-xdos-lib):
-
-- rozhraní platformy `src/drivers/xdos_i2c.h` (`i2cReadReg`, `i2cWriteReg`,
-  `i2cWrite`, `i2cProbe`, `delayMs`; adresa a kód výsledku, aby šla
-  později doplnit varianta C), implementace nad `Wire` v `src/arduino/`
-  s `-DWIRE_TIMEOUT`, `setWireTimeout(…, true)` a obnovou sběrnice při
-  startu;
-- ovladače v `src/drivers/`: PCF85263A, BQ25628, BQ34Z100, AT24CS64,
-  PCA9541 (základ z `SPACEDOS04/fw/atmega/lib/bms_bq` a `i2c_bus`),
-  vlastní SHT31 a MS5611 (vzorce, CRC, kompenzace 2. řádu); čtečka SD
-  (0x71) podle toho, co z ní firmware potřebuje;
-- nativní testy ovladačů nad falešným I2C, výpočty SHT31 a MS5611 proti
-  datasheetu a proti knihovnám RobTillaart;
-- datasheety v PDF do `docs/datasheets/`;
-- `CLAUDE.md` knihovny upravit (plánuje ji i tento ROADMAP, ne jen
-  SPACEDOS04); konfigurační most musí zůstat funkční.
-
-V tomto repu:
-
-- submodul `xDOS-lib` a `xDOS-versions` posunout na `9593cf5` (větev
-  `eeprom-format-v3`), obojí přes `lib_deps = symlink://…` — knihovna se
-  s dnešním layoutem (`2f34cf8`) nepřeloží. Pole záznamu se jen přidávají,
-  offsety čtených polí se nemění;
-- moduly přepnout z přímého `Wire` na ovladače, knihovny RobTillaart
-  z `lib_deps` pryč; watchdogy kolem I2C zjednodušit (zaseknutou sběrnici
-  řeší timeout);
-- výstup beze změny (hodnoty `$ENV` ze stejných surových dat stejné).
-- jednoduchý testovací firmware pro HW (samostatný PlatformIO projekt
-  v tomto repu, deska BATDATUNIT01): sken I2C, přečte všechny obvody přes
-  ovladače a vypisuje hodnoty a kódy výsledků na `Serial1` — ověření
-  ovladačů na kusu bez měřicího firmwaru.
 
 ### 05 — Výstup
 
@@ -100,6 +66,8 @@ Vrstva desky BATDATUNIT01 (piny, napájecí větve, multiplexer SPI,
 vypínání, vybití C21, tlačítko, LED, bzučák) a režimy jako stavový automat
 — návrh v [ARCHITEKTURA.md](ARCHITEKTURA.md#návrh-režimy-jako-stavový-automat),
 před stage ho rozebrat pečlivěji. Úklid zbylého sdíleného stavu.
+Chybová politika: watchdogy kolem I2C (2 s / 8 s) zjednodušit, když
+zaseknutou sběrnici řeší timeout Wire (stage 04); po ověření na HW.
 
 ### 07 — Testy v simavr
 
@@ -180,6 +148,14 @@ env nebo ze záznamu. Opravit `README.md` a `PLATFORMIO.md`.
 
 ## Otevřené otázky
 
+- **Nabíječka, registr 0x02:** `configCharger()` zapisuje 0x60 s komentářem
+  „input current limit 440 mA“ (`(440/40) << 5`, jen dolní bajt), ale 0x02
+  je u BQ25628E nabíjecí proud ICHG [10:5] (vstupní limit IINDPM je 0x06).
+  Ponecháno beze změny, ověřit záměr a hodnotu na HW.
+- **Ovladače na HW:** `HWTEST/` neověřený; CRC PROM MS5611 se ve firmwaru
+  nevynucuje, dokud ho test na kusu nepotvrdí. Chybí datasheety PCF85263A,
+  PCA9541A a MS5611 (weby výrobců odmítají skriptované stažení) — doplnit
+  ručně do `xDOS-lib/docs/datasheets/`.
 - **Soubor otevřený mezi bloky** místo `SD.begin()` a `open()` při každé
   skupině řádků — v SPACEDOS04 (stage 23 tam) zkrátil zápis bloku
   čtyřikrát. Pozor na výměnu a vytažení karty (`flush()` místo `close()`,

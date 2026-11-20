@@ -1,56 +1,36 @@
 #include "rtc.h"
 
-#include <Wire.h>
 #include <avr/wdt.h>
 
+#include <drivers/pcf85263a.h>
+
 #include "output.h"
+
+using namespace xdos;
 
 uint8_t rtc_current_time_s100; //.00 part of RTC time
 uint32_t rtc_current_time_s;  // Current RTC time in seconds
 uint32_t eeprom_sync_time;  // Last sync time from EEPROM
 uint32_t eeprom_sync_rtc_seconds; //how many second was on rtc timer when eeprom sync was done
- 
 
-
-static uint8_t bcdToDec(uint8_t b)
-{
-  return ( ((b >> 4)*10) + (b%16) );
-}
-
+// Stop-watch time of the RTC; the last values stay when it cannot be read.
 void readRTC()
 {
-  Wire.beginTransmission(RTC_ADDR);
-  Wire.write(0);
-  Wire.endTransmission();
-
-  Wire.requestFrom((uint8_t)RTC_ADDR, (uint8_t)6);
-  rtc_current_time_s100 = bcdToDec(Wire.read()); //setiny
-  uint8_t tm_sec = bcdToDec(Wire.read() & 0x7f); //sekundy
-  uint8_t tm_min = bcdToDec(Wire.read() & 0x7f); //minuty
-  rtc_current_time_s = bcdToDec(Wire.read()); //hodiny
-  rtc_current_time_s += bcdToDec(Wire.read()) * 100UL; //stovky hodin
-  rtc_current_time_s += bcdToDec(Wire.read()) * 10000UL; //desetitisíce hodin
-  rtc_current_time_s = rtc_current_time_s * 60 * 60 + tm_min * 60 + tm_sec;
+  pcf85263a::readStopwatch(rtc_current_time_s, rtc_current_time_s100, RTC_ADDR);
 }
 
-// Read single register from RTC (PCF? at address RTC_ADDR)
+// Read single register from RTC, 0xFF on an error.
 uint8_t readRTCreg(uint8_t reg)
 {
-  Wire.beginTransmission(RTC_ADDR);
-  Wire.write(reg);
-  Wire.endTransmission();
-  Wire.requestFrom((uint8_t)RTC_ADDR, (uint8_t)1);
-  if (Wire.available()) return (uint8_t)Wire.read();
-  return 0xFF; // error
+  uint8_t value;
+  if (pcf85263a::readReg(reg, value, RTC_ADDR) != I2cResult::Ok) return 0xFF;
+  return value;
 }
 
 // Write single register to RTC
 void writeRTCreg(uint8_t reg, uint8_t value)
 {
-  Wire.beginTransmission(RTC_ADDR);
-  Wire.write(reg);
-  Wire.write(value);
-  Wire.endTransmission();
+  pcf85263a::writeRegs(reg, &value, 1, RTC_ADDR);
 }
 
 // Reset RTC into stopwatch mode using the provided initialization sequence
@@ -58,37 +38,23 @@ void writeRTCreg(uint8_t reg, uint8_t value)
 void ResetRTC()
 {
   // Use the exact sequence provided in AIRDOS04X for initialization
-  Wire.beginTransmission(RTC_ADDR); // init clock
-  Wire.write((uint8_t)0x23); // Start register
-  Wire.write((uint8_t)0x00); // 0x23
-  Wire.write((uint8_t)0x00); // 0x24 Two's complement offset value
-  Wire.write((uint8_t)0b00000101); // 0x25 Normal offset correction, disable low-jitter mode, set load caps to 6 pF
-  Wire.write((uint8_t)0x00); // 0x26 Battery switch reg, same as after a reset
-  Wire.write((uint8_t)0x00); // 0x27 Enable CLK pin, using bits set in reg 0x28
-  Wire.write((uint8_t)0x97); // 0x28 stop watch mode, no periodic interrupts, CLK pin off
-  Wire.write((uint8_t)0x00); // 0x29
-  Wire.write((uint8_t)0x00); // 0x2a
-  Wire.endTransmission();
+  static const uint8_t init[] = {
+    0x00,        // 0x23
+    0x00,        // 0x24 Two's complement offset value
+    0b00000101,  // 0x25 Normal offset correction, disable low-jitter mode, set load caps to 6 pF
+    0x00,        // 0x26 Battery switch reg, same as after a reset
+    0x00,        // 0x27 Enable CLK pin, using bits set in reg 0x28
+    0x97,        // 0x28 stop watch mode, no periodic interrupts, CLK pin off
+    0x00,        // 0x29
+    0x00,        // 0x2a
+  };
+  pcf85263a::writeRegs(0x23, init, sizeof(init), RTC_ADDR);  // init clock
 
-  Wire.beginTransmission(RTC_ADDR); // reset clock
-  Wire.write(0x2f);
-  Wire.write(0x2c);
-  Wire.endTransmission();
+  writeRTCreg(0x2f, 0x2c);  // reset clock
+  writeRTCreg(0x28, 0x97);  // start stop-watch
 
-  Wire.beginTransmission(RTC_ADDR); // start stop-watch
-  Wire.write(0x28);
-  Wire.write(0x97);
-  Wire.endTransmission();
-
-  Wire.beginTransmission(RTC_ADDR); // reset stop-watch
-  Wire.write((uint8_t)0x00); // Start register
-  Wire.write((uint8_t)0x00); // 0x00
-  Wire.write((uint8_t)0x00); // 0x01
-  Wire.write((uint8_t)0x00); // 0x02
-  Wire.write((uint8_t)0x00); // 0x03
-  Wire.write((uint8_t)0x00); // 0x04
-  Wire.write((uint8_t)0x00); // 0x05
-  Wire.endTransmission();
+  static const uint8_t zero[6] = {};  // 0x00 - 0x05
+  pcf85263a::writeRegs(0x00, zero, sizeof(zero), RTC_ADDR);  // reset stop-watch
 }
 
 
@@ -157,26 +123,26 @@ void printDateTime(Print &o, uint32_t unixTime)
 // Initialization of the RTC at start-up: INTA in high-Z, stop-watch mode.
 void rtcInit()
 {
-  Wire.beginTransmission(RTC_ADDR); // disable output n INTA
-  Wire.write((uint8_t)0x27); // Start register
-  Wire.write((uint8_t)0x03); // 0x27 High-Z on INTA pin
-  Wire.write((uint8_t)0x97); // 0x28 stop-watch mode, no periodic interrupts, INTA in high-Z
-  Wire.endTransmission();
+  static const uint8_t inta[] = {
+    0x03,  // 0x27 High-Z on INTA pin
+    0x97,  // 0x28 stop-watch mode, no periodic interrupts, INTA in high-Z
+  };
+  pcf85263a::writeRegs(0x27, inta, sizeof(inta), RTC_ADDR);  // disable output n INTA
 
   wdt_reset();
 
   // Initiation of RTC
-  Wire.beginTransmission(RTC_ADDR); // init clock
-  Wire.write((uint8_t)0x23); // Start register
-  Wire.write((uint8_t)0x00); // 0x23
-  Wire.write((uint8_t)0x00); // 0x24 Two's complement offset value
-  Wire.write((uint8_t)0b00000101); // 0x25 Normal offset correction, disable low-jitter mode, set load caps to 6 pF
-  Wire.write((uint8_t)0x00); // 0x26 Battery switch reg, same as after a reset
-  Wire.write((uint8_t)0x03); // 0x27 Enable CLK pin, using bits set in reg 0x28
-  Wire.write((uint8_t)0x97); // 0x28 stop watch mode, no periodic interrupts, CLK pin off
-  Wire.write((uint8_t)0x00); // 0x29
-  Wire.write((uint8_t)0x00); // 0x2a
-  Wire.endTransmission();
+  static const uint8_t init[] = {
+    0x00,        // 0x23
+    0x00,        // 0x24 Two's complement offset value
+    0b00000101,  // 0x25 Normal offset correction, disable low-jitter mode, set load caps to 6 pF
+    0x00,        // 0x26 Battery switch reg, same as after a reset
+    0x03,        // 0x27 Enable CLK pin, using bits set in reg 0x28
+    0x97,        // 0x28 stop watch mode, no periodic interrupts, CLK pin off
+    0x00,        // 0x29
+    0x00,        // 0x2a
+  };
+  pcf85263a::writeRegs(0x23, init, sizeof(init), RTC_ADDR);  // init clock
 }
 
 // "0x" and two hex digits.

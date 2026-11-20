@@ -1,58 +1,25 @@
 #include "record.h"
 
-#include <Wire.h>
+#include <drivers/at24cs.h>
 
 #include "bms_env.h"
 #include "output.h"
 
+using namespace xdos;
+
 // ---- EEPROM records and serial numbers ----
 
-// Read EEPROM structure from internal EEPROM
+// The configuration record from address 0 of the EEPROM.
 bool readEEPROMRecord(uint8_t eeprom_addr, DosimeterEeprom &record)
 {
-  Wire.beginTransmission(eeprom_addr);
-  Wire.write((uint8_t)0x00); // MSB - start from address 0
-  Wire.write((uint8_t)0x00); // LSB
-  Wire.endTransmission();
-  
-  uint8_t* ptr = (uint8_t*)&record;
-  uint8_t bytesRead = 0;
-  
-  // Read in chunks due to Wire buffer limitations
-  while (bytesRead < sizeof(DosimeterEeprom))
-  {
-    uint8_t toRead = min(sizeof(DosimeterEeprom) - bytesRead, 16u);
-    Wire.requestFrom(eeprom_addr, toRead);
-    
-    while (Wire.available() && bytesRead < sizeof(DosimeterEeprom))
-    {
-      ptr[bytesRead++] = Wire.read();
-    }
-    
-    if (bytesRead < sizeof(DosimeterEeprom))
-    {
-      // Set address for next chunk
-      Wire.beginTransmission(eeprom_addr);
-      Wire.write((uint8_t)(bytesRead >> 8));   // MSB
-      Wire.write((uint8_t)(bytesRead & 0xFF)); // LSB
-      Wire.endTransmission();
-    }
-  }
-  
-  return (bytesRead == sizeof(DosimeterEeprom));
+  return at24cs::read(eeprom_addr, 0, (uint8_t *)&record, sizeof(record)) == I2cResult::Ok;
 }
 
+// The 16-byte factory serial number; 0xFF.. when it cannot be read (as the
+// former Wire reads gave).
 void readEepromSN(uint8_t eeprom_addr, uint8_t sn[16])
 {
-  Wire.beginTransmission(eeprom_addr);                   // request SN from EEPROM
-  Wire.write((int)0x08); // MSB
-  Wire.write((int)0x00); // LSB
-  Wire.endTransmission();
-  Wire.requestFrom((uint8_t)eeprom_addr, (uint8_t)16);
-  for (int8_t reg=0; reg<16; reg++)
-  {
-    sn[reg] = Wire.read(); // receive a byte
-  }
+  if (at24cs::readSerial(eeprom_addr, sn) != I2cResult::Ok) memset(sn, 0xFF, 16);
 }
 
 // ---- Log file header ----

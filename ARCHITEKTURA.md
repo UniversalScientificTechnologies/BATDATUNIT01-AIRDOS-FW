@@ -1,7 +1,9 @@
 # Architektura firmwaru
 
 Stav: **rozpracovaný návrh** — dohodnuté body jsou označené, zbytek je
-otevřený (viz [Otevřené](#otevřené)). Podklad pro stages 04–07
+otevřený (viz [Otevřené](#otevřené)). Vrstvy 1 a 2 (ovladače, I2C) jsou
+realizované (stage 04, [STATE.md](STATE.md#i2c-a-ovladače)) kromě modelů
+pro simavr (stage 07). Podklad pro stages 04–07
 v [ROADMAP.md](ROADMAP.md).
 
 Cíl: čitelný firmware rozdělený na vrstvy, ovladače obvodů použitelné

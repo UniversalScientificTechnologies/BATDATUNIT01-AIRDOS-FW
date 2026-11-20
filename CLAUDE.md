@@ -62,7 +62,11 @@ AIRDOS/                 PlatformIO projekt firmwaru
   OUTPUT_FORMAT.md      popis dnešního výstupního formátu (2.0)
 boards/batdatunit01c.json   definice desky pro PlatformIO
 scripts/upload_bootloader.py  vypálení bootloaderu a fuses (STK500v2)
-xDOS-versions/          submodul; main.cpp includuje generated/eeprom_layout.h
+HWTEST/                 testovací firmware ovladačů pro HW (samostatný PlatformIO
+                        projekt, piny z AIRDOS/src/config.h)
+xDOS-lib/               submodul: ovladače obvodů (src/drivers/), později
+                        záznam EEPROM a hlavička v2.1
+xDOS-versions/          submodul: layout záznamu EEPROM (eeprom_layout.h)
 build/                  .hex z CI (commituje bot)
 build_matrix.yaml       co CI staví
 .github/workflows/      build, prerelease, release
@@ -85,23 +89,28 @@ build_matrix.yaml       co CI staví
     servisní režim), handshake přes RTS (PA5). Z PC se čte jen přes
     knihovnu pro FT260 (HID), ne jako běžný sériový port. Ve firmwaru cíl
     `TO_HID`.
-- Knihovny: SHT31 0.5.0 a MS5611 0.4.0 (RobTillaart) z git tagů na GitHubu —
-  tyto verze v registru PlatformIO nejsou.
+- Knihovny: jen `xDOS-lib` a `xDOS-versions` (submoduly, `lib_deps =
+  symlink://…`); I2C výhradně přes ovladače `xDOS-lib`, build s
+  `-DWIRE_TIMEOUT`. Dřívější SHT31 a MS5611 (RobTillaart) nahradily vlastní
+  ovladače se stejnými výpočty.
 - Na I2C: gauge BQ34Z100, digitální EEPROM (záznam 0x50, SN 0x58),
   analogová EEPROM (záznam 0x53, SN 0x5B), SHT31, MS5611, SD čtečka (0x71).
 
 ## Build a nahrání
 
 ```bash
-git submodule update --init       # xDOS-versions, bez něj build neprojde
+git submodule update --init       # xDOS-lib, xDOS-versions; bez nich build neprojde
 cd AIRDOS
 pio run                                               # build (env airdos04)
 pio run -t upload --upload-port /dev/ttyUSB0          # nahrání přes bootloader
 pio run -e bootloader_stk500v2 -t upload --upload-port /dev/ttyUSB0  # bootloader + fuses
 ```
 
-Testy zatím nejsou; minimum je čistý překlad. Čistá logika v `xDOS-lib` se
-testuje tam (`pio test -e native`). Build `airdos04` je čistý, bez varování
+Testy v tomto repu zatím nejsou; minimum je čistý překlad (`AIRDOS` i
+`HWTEST`). Čistá logika a ovladače v `xDOS-lib` se testují tam
+(`pio test -e native`, ovladače nad falešným I2C). Ovladače na kusu:
+`cd HWTEST && pio run -t upload --upload-port /dev/serial/by-id/…`, výpis
+na `Serial1`. Build `airdos04` je čistý, bez varování
 (ověřeno lokálně s PlatformIO Core 6.1.19); varování překladu se nenechávají.
 
 ## CI a verze
@@ -155,9 +164,13 @@ Platí pro vývojový virtuální PC, ne pro repo jako takové.
   `eeprom-format-v3` (`9593cf5`), `master` se neposouvá. Submodul se při
   přechodu na verzi 3 posune na commit z této větve (dnes je na `2f34cf8`);
   sloučení do `master` proběhne PR přes kolegu.
+  Submodul je od stage 04 na `9593cf5`.
   V lokálním `~/TF/xDOS-versions` je `9593cf5` jako lokální větev
   `eeprom-format-v3`, stažená ze submodulu `../SPACEDOS04/fw/lib/xDOS-versions`
   (z vetraku nejde bez hesla).
+- `xDOS-lib`: ovladače jsou na lokální větvi `drivers` v `~/TF/xDOS-lib`
+  (submodul na ní ukazuje); na vetrak a GitHub ji pushuje uživatel — bez
+  ní se submodul jinde (CI) nenaklonuje.
 - Lokální checkouty nemusí být na relevantní větvi: `../SPACEDOS04` je na
   `SPACEDOS04A`, ne na `SPACEDOS04_EM3_nordic_link`; `../AIRDOS04` na
   `AIRDOS04C-pio`, `../AIRDOS05` na `AIRDOS05A`.

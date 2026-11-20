@@ -1,75 +1,26 @@
 #include "usb_mode.h"
 
-#include <Wire.h>
 #include <avr/wdt.h>
+
+#include <drivers/pca9541.h>
+#include <drivers/xdos_i2c.h>
 
 #include "bms_env.h"
 #include "output.h"
 #include "power.h"
 
+using namespace xdos;
+
 // ---- I2C bus switch PCA9541 ----
 
-#define PCA9541_ADDR  0x70      
-#define REG_CONTROL   0x01
-#define REG_ISTAT     0x02
-
-#define CTL_MYBUS   (1<<0)
-#define CTL_NMYBUS  (1<<1)
-#define CTL_BUSON   (1<<2)
-#define CTL_NBUSON  (1<<3)
-#define CTL_BUSINIT (1<<4)
-
-#define MYBUS_PAIR  (CTL_MYBUS | CTL_NMYBUS)   // 0x03
-#define BUSON_PAIR  (CTL_BUSON | CTL_NBUSON)   // 0x0C
-
-static inline bool isMine(uint8_t r)  
-{ 
-  return ((r & MYBUS_PAIR) == 0) || ((r & MYBUS_PAIR) == MYBUS_PAIR); // bity shodné = moje
-}
-
-static inline bool isBusOn(uint8_t r) 
-{ 
-  return ((r & BUSON_PAIR) != 0) && ((r & BUSON_PAIR) != BUSON_PAIR); // bity různé = ON
-}   
-
-static uint8_t pca_readCtrl() {
-  Wire.beginTransmission(PCA9541_ADDR);
-  Wire.write(REG_CONTROL);
-  Wire.endTransmission(false);                 // repeated start
-  Wire.requestFrom((uint8_t)PCA9541_ADDR, (uint8_t)1);
-  return Wire.read();
-}
-
-static void pca_writeCtrl(uint8_t v) {
-  Wire.beginTransmission(PCA9541_ADDR);
-  Wire.write(REG_CONTROL);
-  Wire.write(v);
-  Wire.endTransmission();
-}
-
-bool i2c_switch_forceTakeBus() 
+bool i2c_switch_forceTakeBus()
 {
-  for (uint8_t i = 0; i < 4; i++) {
-    uint8_t r = pca_readCtrl();
-
-    if (isMine(r) && isBusOn(r)) {
-      pca_writeCtrl(r | CTL_BUSINIT);   // mám ji → pro jistotu pročisti downstream
-      delay(2);                          // ať se 9 hodin + STOP stihne dokončit
-      return true;
-    }
-
-    uint8_t keep = r & 0xC0;             // zachovej TESTON/NTESTON
-    pca_writeCtrl(!isMine(r) ? (keep | MYBUS_PAIR)                 // nárokuj (odpojí druhého)
-                             : (keep | MYBUS_PAIR | BUSON_PAIR));  // moje, ale OFF → připoj
-    delay(1);
-  }
-  return false;
+  return pca9541::forceTakeBus(PCA9541_ADDR);
 }
 
-bool i2c_switch_isBusMine() 
+bool i2c_switch_isBusMine()
 {
-  uint8_t r = pca_readCtrl();
-  return isMine(r) && isBusOn(r);
+  return pca9541::isBusMine(PCA9541_ADDR);
 }
 
 // ---- USB service mode ----
@@ -177,10 +128,7 @@ void usbServiceMode()
           digitalWrite(SDmode, HIGH);   // SD card reader oscilator on
           
           // SD card reader on (charger stays as default enabled)
-          Wire.beginTransmission(SD_READER_ADDR); // card reader address
-          Wire.write((uint8_t)0x00); // Start register
-          Wire.write((uint8_t)0b00010011); // 0b0001 0 01 1
-          Wire.endTransmission();
+          i2cWriteReg(SD_READER_ADDR, 0x00, 0b00010011); // card reader, register 0: 0b0001 0 01 1
         }
         else
         {
@@ -194,10 +142,7 @@ void usbServiceMode()
           digitalWrite(EXT_I2C_EN, HIGH);
 
           // SD card reader off
-          Wire.beginTransmission(SD_READER_ADDR); // card reader address
-          Wire.write((uint8_t)0x00); // Start register
-          Wire.write((uint8_t)0b00010000); // 0b0001 0 00 0
-          Wire.endTransmission();
+          i2cWriteReg(SD_READER_ADDR, 0x00, 0b00010000); // card reader, register 0: 0b0001 0 00 0
           // SD card reader OFF
           digitalWrite(SDmode, LOW);   // SD card reader oscilator off
         }

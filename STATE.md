@@ -31,8 +31,10 @@ EEPROM je za měření nedostupná.
 ## Záznam EEPROM
 
 Oba záznamy (digitální 0x50, analogový 0x53) se při startu čtou celé do RAM
-(`record.cpp`) bez kontroly verze a CRC. Layout z `xDOS-versions`
-`2f34cf8`; čas synchronizace RTC z `rtc_history[0]`.
+(`record.cpp`, ovladač AT24CS64) bez kontroly verze a CRC. Layout
+z `xDOS-versions` `9593cf5` (verze 3, 150 B); čtená pole (první bajty,
+`device_identifier`, `rtc_history`, kalibrace) mají ve všech verzích stejné
+offsety. Čas synchronizace RTC z `rtc_history[0]`.
 
 ## Kód
 
@@ -50,13 +52,41 @@ SPACEDOS04 (stage 22 tamtéž), konstanty a piny v `config.h`:
 | `power` | vypnutí tlačítkem, s vybitím C21, ship mode |
 | `usb_mode` | USB servisní režim (čtečka SD / USB-I2C); přepínač I2C sběrnice PCA9541 |
 
-`xDOS-lib` není napojená.
+## I2C a ovladače
+
+Všechny obvody přes ovladače `xDOS-lib` (`src/drivers/`, submodul na větvi
+`drivers`), žádné přímé `Wire`. Start sběrnice `xdos::i2cBegin()`: obnova
+zaseknuté sběrnice (až 9 hodin na SCL a STOP; když zůstane dole,
+`#I2C bus stuck` na `Serial1`), 100 kHz, timeout Wire 30 ms s resetem TWI
+(build s `-DWIRE_TIMEOUT`). Watchdogy kolem I2C zůstaly beze změny.
+
+| obvod | ovladač | v AIRDOS |
+|---|---|---|
+| RTC PCF85263A | `pcf85263a` | `rtc.cpp`; inicializační sekvence registrů zůstaly v AIRDOS |
+| nabíječka BQ25628E | `bq25628` | `bms_env.cpp` (konfigurace, detekce baterie, VBUS), `power.cpp` (ship mode) |
+| gauge BQ34Z100 | `bq34z100` | `$BATT`; slovo se čte jedním přenosem 2 B (dřív dva přenosy po 1 B) |
+| EEPROM AT24CS64 | `at24cs` | `record.cpp` (záznam, výrobní číslo; nečitelné výrobní číslo = `ff…` jako dřív) |
+| PCA9541 | `pca9541` | `usb_mode.cpp` |
+| SHT31 ×2 | `sht31` | `$ENV`: soft reset, měření s nízkou opakovatelností, nově s kontrolou CRC |
+| MS5611 | `ms5611` | `$ENV`: OSR 256, CRC PROM se zatím nevynucuje |
+| čtečka SD (0x71) | — | `usb_mode.cpp`, `i2cWriteReg()` |
+
+Hodnoty z obvodů jsou ze stejných surových dat stejné jako dřív (výpočty
+SHT31 a MS5611 jako RobTillaart). Při chybě čtení: RTC drží poslední čas,
+registr RTC 0xFF, nabíječka 0, VBUS jako přítomné (žádné vypnutí), gauge −1,
+SHT31 −45.0 / 0.0 a MS5611 −9.99 (jako dřívější knihovny); `NaN` přijde
+s formátem v2.1.
+
+Testovací firmware `HWTEST/` přečte všechny obvody přes ovladače a vypíše
+kódy výsledků a hodnoty (I2C sken, CRC PROM MS5611); na HW zatím
+neověřený.
 
 ## Build a testy
 
-Testy nejsou. `pio run` (`airdos04` i `bootloader_stk500v2`) projde bez
+Testy v tomto repu nejsou (ovladače mají nativní testy v `xDOS-lib`).
+`pio run` (`airdos04`, `bootloader_stk500v2`, `HWTEST`) projde bez
 varování. Statická RAM
-3334 B z 16 384 (`.data` 498, `.bss` 2836; z toho buffery událostí
-`event_time`/`event_channel`/`event_time2` 1500 B), flash 28 740 B
+3358 B z 16 384 (`.data` 518, `.bss` 2840; z toho buffery událostí
+`event_time`/`event_channel`/`event_time2` 1500 B), flash 27 954 B
 ze 129 024. Halda už nedrží výstup (dřív `String` bloku měření až ~5 kB
 a hlavička), používá ji jen knihovna SD pro otevřený soubor.

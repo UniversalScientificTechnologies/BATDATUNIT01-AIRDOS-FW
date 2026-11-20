@@ -2,8 +2,9 @@
 // measurementRun() (measurement.cpp), see STATE.md for the modules.
 
 #include "wiring_private.h"
-#include <Wire.h>
 #include <avr/wdt.h>
+
+#include <arduino/xdos_i2c_wire.h>
 
 #include "config.h"
 #include "bms_env.h"
@@ -24,9 +25,11 @@ void setup()
   // Open serial communications and wait for port to open:
   Serial.begin(115200);
   Serial1.begin(115200);
-  Wire.setClock(100000);
+  // I2C at 100 kHz with the Wire timeout; frees a bus held low by a device
+  bool i2cIdle = xdos::i2cBegin(100000);
 
   Serial1.println("#Cvak...");
+  if (!i2cIdle) Serial1.println(F("#I2C bus stuck (SDA or SCL low)"));
   Serial1.print("#Reset bits: (JTAG,Watchdog,Low Voltage, Reset Pin, Power On): ");
   Serial1.println(mcusr,BIN);
 

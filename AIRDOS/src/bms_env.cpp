@@ -1,94 +1,68 @@
 #include "bms_env.h"
 
-#include <Wire.h>
-#include <SHT31.h>
-#include <MS5611.h>
 #include <avr/wdt.h>
+
+#include <drivers/bq25628.h>
+#include <drivers/bq34z100.h>
+#include <drivers/ms5611.h>
+#include <drivers/sht31.h>
 
 #include "measurement.h"
 #include "output.h"
 #include "rtc.h"
+
+using namespace xdos;
 
 // ---- Charger and battery gauge ----
 
 bool batteryPresent = true;
 uint16_t detectedBatteryMv = 0;
 
+// Charger register, 0 on an error.
 uint8_t readChargerReg(uint8_t regaddr)
 {
-  Wire.beginTransmission(CHARGER_ADDR);
-  Wire.write(regaddr);
-  Wire.endTransmission(false);
-  Wire.requestFrom((uint8_t)CHARGER_ADDR, (uint8_t)1);
-  if (!Wire.available()) return 0;
-  return (uint8_t)Wire.read();
+  uint8_t value;
+  if (bq25628::readReg(regaddr, value, CHARGER_ADDR) != I2cResult::Ok) return 0;
+  return value;
 }
 
+// 16-bit charger register (little endian), 0 on an error.
 uint16_t readChargerReg16(uint8_t regaddr)
 {
-  Wire.beginTransmission(CHARGER_ADDR);
-  Wire.write(regaddr);
-  Wire.endTransmission(false);
-
-  Wire.requestFrom((uint8_t)CHARGER_ADDR, (uint8_t)2);
-  if (Wire.available() < 2) return 0;
-
-  uint16_t lsb = (uint16_t)Wire.read();  // první byte = LSB
-  uint16_t msb = (uint16_t)Wire.read();  // druhý byte = MSB
-
-  return (msb << 8) | lsb;               // složit správně
+  uint16_t value;
+  if (bq25628::readReg16(regaddr, value, CHARGER_ADDR) != I2cResult::Ok) return 0;
+  return value;
 }
 
 void writeChargerReg(uint8_t regaddr, uint8_t value)
 {
-  Wire.beginTransmission(CHARGER_ADDR);
-  Wire.write(regaddr);
-  Wire.write(value);
-  Wire.endTransmission();
+  bq25628::writeReg(regaddr, value, CHARGER_ADDR);
 }
 
 // Single charger configuration function: enable or disable charging
 void configCharger(bool EnCharging)
 {
-  // Input current limit register (same in both modes)
-  Wire.beginTransmission(CHARGER_ADDR);
-  Wire.write((uint8_t)0x02); // Input current limit register
-  Wire.write((uint8_t)(int(440/40))<<5); // 440 mA
-  Wire.endTransmission();
+  // 0x60 into register 0x02 (same in both modes). Written as "input current
+  // limit 440 mA" ((440/40) << 5, the low byte only), but 0x02 is the charge
+  // current ICHG [10:5] of the BQ25628E - see ROADMAP, kept as it was.
+  writeChargerReg(bq25628::kRegChargeCurrent, (uint8_t)((440 / 40) << 5));
 
-  // Charge control block: different payload depending on desired state
-  Wire.beginTransmission(CHARGER_ADDR);
-  Wire.write((uint8_t)0x14); // Charge control block
-  if (EnCharging)
-  {
-    Wire.write((uint8_t)0b00100110);
-    Wire.write((uint8_t)0b00011001);
-    Wire.write((uint8_t)0b10100000); // Enable charger
-    Wire.write((uint8_t)0b01010110);
-    Wire.write((uint8_t)0b00000000);
-    Wire.write((uint8_t)0b00000001);
-  }
-  else
-  {
-    Wire.write((uint8_t)0b00100110);
-    Wire.write((uint8_t)0b10011001);
-    Wire.write((uint8_t)0b00000000); // Disable charger
-    Wire.write((uint8_t)0b01010110);
-    Wire.write((uint8_t)0b00000000);
-    Wire.write((uint8_t)0b00000001);
-  }
-  Wire.endTransmission();
-  // NTC configuration (same in both modes)
-  Wire.beginTransmission(CHARGER_ADDR); // NTC
-  Wire.write((uint8_t)0x1a);
-  Wire.write((uint8_t)0b10111111);
-  Wire.endTransmission();
+  // Charge control block 0x14 - 0x19: different payload depending on desired state
+  static const uint8_t enabled[] = {
+    0b00100110, 0b00011001,
+    0b10100000,  // Enable charger
+    0b01010110, 0b00000000, 0b00000001,
+  };
+  static const uint8_t disabled[] = {
+    0b00100110, 0b10011001,
+    0b00000000,  // Disable charger
+    0b01010110, 0b00000000, 0b00000001,
+  };
+  bq25628::writeRegs(bq25628::kRegChargeCtrl, EnCharging ? enabled : disabled,
+                     sizeof(enabled), CHARGER_ADDR);
 
-  // ADC configuration (same in both modes)
-  Wire.beginTransmission(CHARGER_ADDR); // ADC configuration
-  Wire.write((uint8_t)0x26);
-  Wire.write((uint8_t)0b10001100);
-  Wire.endTransmission();
+  writeChargerReg(bq25628::kRegNtcCtrl0, 0b10111111);  // NTC configuration (same in both modes)
+  writeChargerReg(bq25628::kRegAdcCtrl, 0b10001100);   // ADC configuration (same in both modes)
 }
 
 bool detectBatteryPresence(uint16_t &batteryMv)
@@ -126,19 +100,14 @@ bool detectBatteryPresence(uint16_t &batteryMv)
   delay(50);
 
   //  Step 5: přečíst VBAT_ADC (REG0x30, bity 12:1) 
-  uint16_t vbatRaw  = readChargerReg16(0x30);
-  uint16_t vbatCode = (vbatRaw >> 1) & 0x0FFF;   // bity 12:1, bit0 je reserved
-
-  uint32_t tmp = (uint32_t)vbatCode * VBAT_ADC_LSB_0P01_MV;
-  batteryMv = (uint16_t)(tmp / 100u);               // mV
+  uint16_t vbatRaw  = readChargerReg16(bq25628::kRegVbatAdc);
+  batteryMv = bq25628::vbatMv(vbatRaw);   // bits 12:1, 1.99 mV
 
   // //  Debug výpis 
   // Serial1.print("#BATDEBUG raw=0x");
   // Serial1.print(vbatRaw, HEX);
   // Serial1.print(" bin=0b");
   // Serial1.print(vbatRaw, BIN);
-  // Serial1.print(" code=");
-  // Serial1.print(vbatCode);
   // Serial1.print(" mv=");
   // Serial1.print(batteryMv);
 
@@ -147,38 +116,22 @@ bool detectBatteryPresence(uint16_t &batteryMv)
   return present;
 }
 
+// Upper byte of the VBUS ADC (bits 6:0, ~0.25 V/bit). A failed read gives
+// 0x7F as before (Wire read 0xFF): counts as VBUS present, no power-off.
 uint8_t getChargerVBUSVoltage()
 {
-  Wire.beginTransmission(CHARGER_ADDR);      // ADC of VBUS
-  Wire.write(0x2D); // MSB 0.264 V/bit
-  Wire.endTransmission();
-  Wire.requestFrom((uint8_t)CHARGER_ADDR, (uint8_t)1);
-  uint8_t vbus = Wire.read() & 0x7F;
-  return vbus;
+  uint8_t value;
+  if (bq25628::readReg(bq25628::kRegVbusAdc + 1, value, CHARGER_ADDR) != I2cResult::Ok)
+    value = 0xFF;
+  return value & 0x7F;
 }
 
-
+// Standard command of the gauge (bq34z100::kCmd...), -1 on an error.
 int16_t readBat(int8_t regaddr)
 {
-  Wire.beginTransmission(BQ34Z100);
-  Wire.write(regaddr);
-  Wire.endTransmission();
-
-  Wire.requestFrom(BQ34Z100,1);
-
-  unsigned int low = Wire.read();
-
-  Wire.beginTransmission(BQ34Z100);
-  Wire.write(regaddr+1);
-  Wire.endTransmission();
-
-  Wire.requestFrom(BQ34Z100,1);
-
-  unsigned int high = Wire.read();
-
-  unsigned int high1 = high<<8;
-
-  return (high1 + low);
+  int16_t value;
+  if (bq34z100::readWord((uint8_t)regaddr, value, BQ34Z100) != I2cResult::Ok) return -1;
+  return value;
 }
 
 // ---- Status messages $ENV and $BATT ----
@@ -195,6 +148,35 @@ static void printCountAndTime(Print &o)
   o.print(',');
 }
 
+// Soft reset and one low repeatability measurement. A sensor that does not
+// answer (or fails the CRC) gives -45.0 degC and 0.0 % as the former
+// library did (raw values 0) - NaN comes with format v2.1 (ROADMAP).
+static void readSht31(uint8_t addr, float &temperature, float &humidity)
+{
+  uint16_t rawT = 0, rawH = 0;
+  sht31::softReset(addr);
+  sht31::measure(addr, sht31::Repeatability::Low, rawT, rawH);
+  temperature = sht31::temperatureC(rawT);
+  humidity = sht31::humidityPercent(rawH);
+}
+
+// Reset, PROM and both conversions at OSR 256. A sensor that does not answer
+// gives -9.99 for both as the former library did; the PROM CRC is not
+// enforced yet (not verified on hardware).
+static void readMs5611(float &temperature, float &pressure)
+{
+  temperature = pressure = -9.99f;
+  if (!i2cProbe(MS5611_ADDR)) return;
+
+  ms5611::Prom prom;
+  uint32_t d1, d2;
+  ms5611::reset(MS5611_ADDR);
+  if (ms5611::readProm(prom, MS5611_ADDR) != I2cResult::Ok) return;
+  if (ms5611::convertD1(ms5611::Osr::Osr256, d1, MS5611_ADDR) != I2cResult::Ok) return;
+  if (ms5611::convertD2(ms5611::Osr::Osr256, d2, MS5611_ADDR) != I2cResult::Ok) return;
+  ms5611::compute(prom, d1, d2, temperature, pressure);
+}
+
 // Enviromental sensors out
 void EnvOut()
 {
@@ -207,23 +189,10 @@ void EnvOut()
 
   readRTC();
 
-  SHT31 sht(SHT31_ADDR_PRIMARY);
-  sht.begin();
-  sht.read();         //  default = true/fast       slow = false
-  float t1 = sht.getTemperature();
-  float h1 = sht.getHumidity();
-
-  SHT31 sht2(SHT31_ADDR_SECONDARY);
-  sht2.begin();
-  sht2.read();         //  default = true/fast       slow = false
-  float t2 = sht2.getTemperature();
-  float h2 = sht2.getHumidity();
-
-  MS5611 ms5611(MS5611_ADDR);
-  ms5611.begin();
-  ms5611.read();           //  note no error checking => "optimistic".
-  float t3 = ms5611.getTemperature();
-  float p3 = ms5611.getPressure();
+  float t1, h1, t2, h2, t3, p3;
+  readSht31(SHT31_ADDR_PRIMARY, t1, h1);
+  readSht31(SHT31_ADDR_SECONDARY, t2, h2);
+  readMs5611(t3, p3);
   
   digitalWrite(EXT_I2C_EN, LOW);  // Disable external I2C
   digitalWrite(POWER3V3, LOW);  // Analog power 3.3 V off

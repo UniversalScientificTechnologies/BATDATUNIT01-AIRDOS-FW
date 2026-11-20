@@ -1,3 +1,6 @@
 [submodule "xDOS-versions"]
 	path = xDOS-versions
 	url = ../xDOS-versions
+[submodule "xDOS-lib"]
+	path = xDOS-lib
+	url = ../xDOS-lib

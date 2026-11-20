@@ -3,7 +3,7 @@
 #pragma once
 
 #include "config.h"
-#include "../../xDOS-versions/generated/eeprom_layout.h"
+#include <eeprom_layout.h>
 
 // ---- EEPROM records and serial numbers ----
 

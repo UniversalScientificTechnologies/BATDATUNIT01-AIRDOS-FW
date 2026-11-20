@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 04 — I2C a ovladače obvodů (2026-11-20)
+
+Ovladače PCF85263A, BQ25628E, BQ34Z100, AT24CS64, PCA9541, SHT31 a MS5611
+v `xDOS-lib` nad malým rozhraním I2C (nativní testy nad falešným I2C),
+firmware je používá místo přímého `Wire` a knihoven RobTillaart; timeout
+Wire a obnova sběrnice při startu, `xDOS-versions` na v3, testovací
+firmware `HWTEST/`. Měřicí smyčka beze změny (disassembler), neověřeno na HW.
+
 ## Stage 03 — Výstup přes `Print` místo `String` (2026-11-20)
 
 Veškerý text jde přes třídu `Out : Print` (SD, `Serial1`, `Serial`), bez

@@ -93,6 +93,7 @@ TX1/INT1 (D 11) PD3 17|        |24 PC2 (D 18) TCK
 #define CHARGER_ADDR 0x6A
 #define BQ34Z100 0x55
 #define SD_READER_ADDR 0x71
+#define PCA9541_ADDR 0x70
 #define EEPROM_ANALOG_SN_ADDR 0x5B
 #define EEPROM_DIGITAL_SN_ADDR 0x58
 #define EEPROM_DIGITAL_CFG_ADDR 0x50
@@ -100,5 +101,4 @@ TX1/INT1 (D 11) PD3 17|        |24 PC2 (D 18) TCK
 #define SHT31_ADDR_PRIMARY 0x44
 #define SHT31_ADDR_SECONDARY 0x45
 #define MS5611_ADDR 0x77
-#define VBAT_ADC_LSB_0P01_MV     199u      // 1.99 mV = 199 × 0.01 mV
 #define VBAT_PRESENT_THRESHOLD_MV 1500u    // 1.5 V jako hranice „baterie je přítomna“ - pod hranicí 2.2V což je limit vypnutí napájení chargeru

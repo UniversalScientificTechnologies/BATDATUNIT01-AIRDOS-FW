@@ -1,7 +1,9 @@
 #include "power.h"
 
-#include <Wire.h>
 #include <avr/wdt.h>
+
+#include <drivers/bq25628.h>
+#include <drivers/pcf85263a.h>
 
 #include "config.h"
 #include "output.h"
@@ -23,10 +25,7 @@ void powerOff()
     playPowerOffTone();
 
     // Disable charger BATFET (ship mode) - removes power when running from battery.
-    Wire.beginTransmission(CHARGER_ADDR); // I2C address
-    Wire.write((uint8_t)0x18); // Start register
-    Wire.write((uint8_t)0x0A); //
-    Wire.endTransmission();
+    xdos::bq25628::writeReg(xdos::bq25628::kRegCtrl2, 0x0A, CHARGER_ADDR);
 
     // Give the power path time to actually cut power. Keep the watchdog fed so we do not
     // reset mid-shutdown. If we are still running after this, the shutdown was ignored
@@ -48,11 +47,9 @@ void powerOffWithDischarge()
     i2c_switch_forceTakeBus();
 
 
-    Wire.beginTransmission(RTC_ADDR); // 1024 Hz to #INTA
-    Wire.write((uint8_t)0x27); // Start register
-    Wire.write((uint8_t)0x00); // 0x27 Enable CLX output on INTA pin, using bits set in reg 0x28
-    Wire.write(0x95);             // COF
-    Wire.endTransmission();
+    // 1024 Hz to #INTA: 0x27 = 0x00 CLK output on INTA, 0x28 = 0x95 COF
+    static const uint8_t clkOut[] = {0x00, 0x95};
+    xdos::pcf85263a::writeRegs(0x27, clkOut, sizeof(clkOut), RTC_ADDR);
 
     wdt_reset();
     delay(1000); // Vaiting for capacitor discharge
@@ -62,11 +59,9 @@ void powerOffWithDischarge()
     delay(1000);
     wdt_reset();
 
-    Wire.beginTransmission(RTC_ADDR); // High-Z on #INTA
-    Wire.write((uint8_t)0x27); // Start register
-    Wire.write((uint8_t)0x03); // 0x27 High-Z on INTA pin.
-    Wire.write(0x95);             // COF
-    Wire.endTransmission();
+    // High-Z on #INTA: 0x27 = 0x03, 0x28 = 0x95 COF
+    static const uint8_t highZ[] = {0x03, 0x95};
+    xdos::pcf85263a::writeRegs(0x27, highZ, sizeof(highZ), RTC_ADDR);
 
     powerOff();
 }
