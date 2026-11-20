@@ -80,7 +80,7 @@ https://github.com/RobTillaart/MS5611
 #include "../../xDOS-versions/generated/eeprom_layout.h"
 #include "githash.h"
 
-String FWversion = XSTR(MAJOR)"."XSTR(MINOR)"."XSTR(GHRELEASE)"-"XSTR(GHBUILD)"-"XSTR(GHBUILDTYPE);
+String FWversion = XSTR(MAJOR) "." XSTR(MINOR) "." XSTR(GHRELEASE) "-" XSTR(GHBUILD) "-" XSTR(GHBUILDTYPE);
 
 #define CONV        0    // PB0, MOLEX B0, D Q, ADC CONV signal
 #define DRESET      22   // PC6, MOLEX C0, D #Reset
@@ -672,7 +672,6 @@ void usbServiceMode()
 
     bool UsbModeSDreader = true;    // wanted SD reader mode
     bool UsbModeChanged = true;  // USB device need to be changed
-    uint32_t usbLedTickMs = 0;
     bool i2c_switch_to_usb = !i2c_switch_isBusMine();
 
     wdt_enable(WDTO_2S);  // watchdog for preventing I2C hanging
@@ -691,7 +690,6 @@ void usbServiceMode()
     uint8_t cable_disconected=0;
     while(true)
     {      
-      uint8_t switch_status;
       bool usb_phy_connected = (digitalRead(ENUM_FTDI_USB) == LOW);
       i2c_switch_to_usb = !i2c_switch_isBusMine();
       digitalWrite(LED2, i2c_switch_to_usb); //red led when I2C is not mmine
@@ -948,8 +946,8 @@ void setup()
   enableSD();
 
   // make logfile header
-  logHeader = "$DOS,"TYPE"," + FWversion + ",0," + githash + ","; // FW version and Git hash
-  logHeader += "\r\n$DIG,"DIGTYPE",";
+  logHeader = "$DOS," TYPE "," + FWversion + ",0," + githash + ","; // FW version and Git hash
+  logHeader += "\r\n$DIG," DIGTYPE ",";
   readEepromSNToString(EEPROM_DIGITAL_SN_ADDR,logHeader); //DIGITAL SN to Output
   logHeader += ",";
 
@@ -967,7 +965,7 @@ void setup()
     logHeader += c;
   }
 
-  logHeader += "\r\n$ADC,"ADCTYPE",";
+  logHeader += "\r\n$ADC," ADCTYPE ",";
   readEepromSNToString(EEPROM_ANALOG_SN_ADDR,logHeader); //ANALOG SN to Output
   logHeader += ",";
 

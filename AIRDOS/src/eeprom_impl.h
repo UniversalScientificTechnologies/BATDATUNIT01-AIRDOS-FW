@@ -15,7 +15,7 @@ bool readEEPROMRecord(uint8_t eeprom_addr, DosimeterEeprom &record)
   // Read in chunks due to Wire buffer limitations
   while (bytesRead < sizeof(DosimeterEeprom))
   {
-    uint8_t toRead = min(sizeof(DosimeterEeprom) - bytesRead, 16);
+    uint8_t toRead = min(sizeof(DosimeterEeprom) - bytesRead, 16u);
     Wire.requestFrom(eeprom_addr, toRead);
     
     while (Wire.available() && bytesRead < sizeof(DosimeterEeprom))
@@ -42,7 +42,7 @@ void readEepromSNToString(uint8_t eeprom_addr, String& dataString)
   Wire.write((int)0x08); // MSB
   Wire.write((int)0x00); // LSB
   Wire.endTransmission();
-  Wire.requestFrom((uint8_t)eeprom_addr, 16);
+  Wire.requestFrom((uint8_t)eeprom_addr, (uint8_t)16);
   for (int8_t reg=0; reg<16; reg++)
   {
     uint8_t serialbyte = Wire.read(); // receive a byte
