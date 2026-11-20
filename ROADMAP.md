@@ -1,0 +1,122 @@
+# Firmware AIRDOS na BATDATUNIT01 — plán
+
+Jen budoucnost. Co existuje, je ve [STATE.md](STATE.md), hotové stages
+v [CHANGELOG.md](CHANGELOG.md), fakta a konvence
+v [CLAUDE.md](CLAUDE.md).
+
+## Cíl
+
+Jeden firmware pro AIRDOS04 a AIRDOS05 na BATDATUNIT01: dokončený refaktor,
+sdílený kód z `xDOS-lib`, záznam EEPROM verze 3, výstup ve formátu
+**xDOS v2.1** a u AIRDOS05 předávání dat do RP2040.
+
+Pořadí dávají závislosti: hlavička v2.1 potřebuje metadata ze záznamu
+verze 2+, AIRDOS05 se čistě napojí až nad výstupem přes `Print` a nad
+maskou schopností.
+
+## Rozhodnutí
+
+- **`xDOS-lib`, varianta B:** záznam EEPROM a hlavička v2.1 se do knihovny
+  převezmou podle firmwaru SPACEDOS04 (`fw/atmega/main/src/record.cpp` na
+  větvi `SPACEDOS04_EM3_nordic_link`): čtení po polích přímo z EEPROM
+  (celý záznam se nedrží v RAM), CRC po kusech, výstup přes `Print&`.
+  Dnešní knihovní `checkRecord(raw…)` a `writeHeader(LineSink&…)` se tím
+  nahradí — v produkci je nikdo nepoužívá (SPACEDOS04 z knihovny bere jen
+  konfigurační most a jen v buildech `_cfg`). SPACEDOS04 na knihovnu
+  zatím nepřechází; časem pro něj vznikne alternativní firmware nad
+  knihovnou.
+- Knihovna se mění přímo (`../xDOS-lib`, push dělá uživatel přes vetrak).
+- **Protokol s RP2040 zůstává** jako ve FW AIRDOS05 a `AIRDOS05/fw_rp`
+  (`R` → blok `$START`…`$STOP` → `D`), jen s timeouty. RP2040 z dat parsuje
+  jen `$STOP`.
+- **Testy:** v tomto repu překlad a ověření na HW uživatelem; čistá logika
+  v `xDOS-lib` přes `pio test -e native`.
+
+## Stages
+
+### 02 — Refaktor: rozdělení do modulů
+
+`*_impl.h` a části `main.cpp` na moduly `.h/.cpp` (měření, SD, USB režim,
+tlačítko a napájení, RTC, nabíječka/gauge, EEPROM, tón a LED, I2C switch),
+konstanty a piny do `config.h`. Beze změny chování a výstupu; porovnat
+RAM a flash s výchozím stavem ve [STATE.md](STATE.md#build-a-testy).
+
+### 03 — Výstup přes `Print` místo `String`
+
+Výstupní třída `Out : Print` s cíli (`TO_SD`, `TO_USB`, později `TO_RP`)
+podle SPACEDOS04 (`fw/atmega/main/src/output.h`). Řádky se nesestavují
+v paměti; zmizí `String` včetně `logHeader`. Formát zůstává 2.0, výstup
+musí být shodný (ověřit dumpem z HW). Uvést úsporu RAM.
+
+### 04 — `xDOS-lib`: záznam EEPROM a hlavička v2.1 přes `Print`
+
+Práce v `../xDOS-lib`:
+
+- čtení záznamu po polích přes abstraktní zdroj (`read(offset, buf, len)`),
+  Arduino implementace nad `Wire` v `src/arduino/`, v testech pole v paměti;
+- kontrola záznamu (verze, velikost podle `eeprom_record_size()`, CRC po
+  kusech) — stav jako dnešní `RecordStatus`;
+- hlavička v2.1 do `Print&` (`$DATAFORMAT`, `$DOS`, `$ADC`/`$ADC_NAME`,
+  `$CALIB`, `$CHAN`, `$DIODE`, `$ERNG`, `$ITIME`, `$TICK`, `$BATP`,
+  `$ERROR`), převzato z `record.cpp` SPACEDOS04;
+- **volitelná digitální deska** (AIRDOS: druhá EEPROM): `$DIG` a `$DIG_NAME`
+  hned za `$DOS`, chyba digitálního záznamu do `$ERROR` spolu s ostatními,
+  takže hlavička zůstane jeden blok (FS-05). Bez digitální desky beze změny.
+- nativní testy (stub `Print`, záznamy všech stavů, s digitální deskou
+  i bez ní); konfigurační most musí zůstat funkční.
+
+Knihovna na `xDOS-versions` `9593cf5` (záznam verze 3).
+
+### 05 — Napojení `xDOS-lib` a záznam EEPROM verze 3
+
+Submodul `xDOS-lib` (`../xDOS-lib`), `xDOS-versions` posunout na
+`9593cf5` (větev `eeprom-format-v3`), obojí přes `lib_deps = symlink://…`.
+Čtení a kontrola obou záznamů (0x50 digitální, 0x53 analogový) a stáří
+synchronizace RTC z knihovny místo `eeprom_impl.h`; záznam vyšší verze se
+neodmítá. Výstup zatím 2.0 (hlavička se skládá jako dnes, jen z nových
+dat).
+
+### 06 — Varianty hardwaru: `hw_caps`
+
+`hwDetect()` v `setup()` a maska `hw_caps` podle
+[HW_VARIANTY.md](HW_VARIANTY.md) — jediné místo, které zjišťuje hardware;
+za běhu jen `if (hw(HW_…))`. Bity: `HW_RP2040` z typu zařízení
+v analogovém záznamu (AIRDOS, `device_version` 5), bez platného záznamu
+z `HW_CAPS_DEFAULT` (env `airdos04` = 0, `airdos05` = `HW_RP2040`
+v `platformio.ini`), `HW_CAPS_FROM_EEPROM`; `HW_BATTERY` podle napětí
+(nahradí `batteryPresent`); `HW_SHT31_A`, `HW_SHT31_B`, `HW_MS5611`
+podle ACK na I2C — neosazený senzor se nečte a v `$ENV` dá `NaN`. Maska
+jako `#` řádek při startu. Správa `POWER3V3` na jednom místě podle
+`hw(HW_RP2040)` (start, `hwDetect()`, `EnvOut()`). RP2040 se zatím
+nepoužívá, jen bit a napájení.
+
+### 07 — AIRDOS05: předávání dat do RP2040
+
+Modul `rp_link` podle principu `nrf_link` ze SPACEDOS04: zapnutí
+`POWER3V3`, čekání na `R` s timeoutem, blok `$START`…`$STOP` přes cíl
+`TO_RP`, čekání na `D` s timeoutem, vypnutí. Jen při `hw(HW_RP2040)`;
+RP2040, který neodpoví, měření nezastaví (v hlavičce/`#` hlášení).
+Ověřit s `AIRDOS05/fw_rp` na HW.
+
+### 08 — Formát xDOS v2.1
+
+Hlavička z knihovny (stage 04) s digitální deskou; `$TIME` a `$RTCCHK`
+v každém souboru, `$ENV` s `NaN` i za osazený senzor, jehož čtení selže (viz
+[HW_VARIANTY.md](HW_VARIANTY.md#selhání-za-běhu)), maska `hw_caps`
+v hlavičce, `$ERROR` při chybách,
+pole `$START`/`$E`/`$STOP` podle spec. `MAJOR`/`MINOR` = 2.1.
+`OUTPUT_FORMAT.md` přepsat na v2.1 (rozdíly proti spec, např. `$FSEQ`,
+vyznačit). Ověřit parser `$STOP` v `AIRDOS05/fw_rp` a načtení v dosview.
+
+### 09 — CI a dokumentace
+
+`build_matrix.yaml` i pro `airdos05`, `TYPE`/`DIGTYPE`/`ADCTYPE` podle
+env nebo ze záznamu. Opravit `README.md` a `PLATFORMIO.md`.
+
+## Otevřené otázky
+
+- Varianty hardwaru — viz [HW_VARIANTY.md, otevřené](HW_VARIANTY.md#otevřené).
+- Doplnit AIRDOS05 do `known_devices` v `xDOS-versions`.
+- Při vysokém toku částic může textový přenos bloku do RP2040 prodloužit
+  mrtvou dobu; SPACEDOS04 kvůli tomu přešel na binární rámce. Zatím se
+  neřeší.

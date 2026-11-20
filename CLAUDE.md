@@ -1,0 +1,147 @@
+# CLAUDE.md
+
+Pokyny pro práci v tomto repozitáři. Dokumentace pro agenty (`CLAUDE.md`,
+`STATE.md`, `CHANGELOG.md`, `ROADMAP.md`) je česky, `README.md` anglicky,
+kód a komentáře v kódu anglicky.
+
+## Co to je
+
+Společný firmware dozimetrů **AIRDOS** postavených na desce **BATDATUNIT01**
+(ATmega1284P, napájení a ukládání dat na SD kartu). Cílově jeden zdroják pro:
+
+- **AIRDOS04** – samostatný dozimetr, data na SD kartu;
+- **AIRDOS05** – totéž plus předávání dat do RP2040, který je dál zpracovává
+  a vysílá.
+
+Repo bude **submodulem** v repozitářích zařízení (`AIRDOS04`, `AIRDOS05`).
+Tamní vlastní kopie firmwaru tím zaniknou.
+
+### Odkud firmware pochází
+
+Kód vznikl z `AIRDOS04/fw/AIRDOS04` a je **rozpracovaný refaktor**. Kód se zatím
+hlásí jako `AIRDOS04C` / `BATDATUNIT01B` / `USTSIPIN03A`, data ve formátu 2.0.
+
+Související repozitáře (GitHub `UniversalScientificTechnologies`, pokud není
+uvedeno jinak):
+
+| Repo | Role pro nás |
+|---|---|
+| `AIRDOS04` – `fw/AIRDOS04/src/main.cpp` | Výchozí monolitický firmware, ze kterého refaktor vychází |
+| `AIRDOS05` – `fw/AIRDOS05/src/main.cpp` | Kopie FW AIRDOS04 upravená pro předávání dat do RP2040 (`AIRDOS05A` / `BATDATUNIT01C` / `USTSIPIN03C`); zdroj změn pro AIRDOS05. Tamní `fw/CLAUDE.md` je zastaralý. |
+| `AIRDOS05` – `fw_rp/` | Firmware RP2040 (protistrana předávání dat) |
+| `xDOS-lib` | Sdílený kód xDOS dozimetrů (čistá logika testovaná na PC, výstup přes `Print`). Bude submodulem tohoto repa. Měníme ji přímo. Dnes (`9da4684`) obsahuje konfigurační most, unixový čas z RTC a záznam EEPROM s hlavičkou v2.1 — ty dva poslední ale nikdo v produkci nepoužívá a nahradí je přístup ze SPACEDOS04 (viz `ROADMAP.md`). |
+| `xDOS-versions` | Layout záznamu EEPROM (`eeprom_layout.yaml`), seznam zařízení (`xDOS_devices.yaml`), generované hlavičky. Submodul tohoto repa. |
+| `xDOS_doc` – `record_format.md` | Specifikace datového formátu (verze 2 a 2.1) |
+| `SPACEDOS04` – `fw/` | Jiný dozimetr, ale zdroj poznatků (z `xDOS-lib` používá jen konfigurační most, záznam EEPROM a hlavičku má vlastní v `atmega/main/src/record.cpp`, linku do nRF v `nrf_link.cpp`): přechod na v2.1, hlavička z EEPROM, výstupní třída nad `Print`, rozdělení do modulů, I2C s chybovým stavem, nabíječka, SD. Aktuální stav je na větvi `SPACEDOS04_EM3_nordic_link`. Jeho ROADMAP pro nás **není** závazný. |
+| `mlab-modules/BATDATUNIT01` | Hardware desky (schéma, revize) |
+
+Plán pro AIRDOSy na BATDATUNIT01 je vlastní, v `ROADMAP.md` tohoto repa.
+
+## Cíle (nejbližší)
+
+1. Dokončit refaktor firmwaru.
+2. Napojit `xDOS-lib` jako submodul a převzít z ní, co už je hotové.
+3. Pokrýt AIRDOS05 (předávání dat do RP2040).
+4. Přejít na datový formát **xDOS v2.1**.
+5. Přejít na záznam EEPROM **verze 3** z `xDOS-versions` (verze 2 přidává
+   metadata pro hlavičku v2.1 `$CHAN`, `$DIODE`, `$ERNG`; verze 3 typ kalibrace,
+   řez pro neutrony a `detector_id`, které AIRDOS zatím nevyužívá).
+
+Rozpad do stages je v `ROADMAP.md`, aktuální stav ve `STATE.md`.
+
+## Struktura repa
+
+```
+AIRDOS/                 PlatformIO projekt firmwaru
+  platformio.ini        prostředí airdos04, bootloader_stk500v2
+  src/main.cpp          hlavní program (měření, SD, USB režim, tlačítko)
+  src/*_impl.h          části vyčleněné refaktorem: RTC, nabíječka/gauge,
+                        EEPROM, tón a LED, I2C switch
+  src/githash.h         generuje CI
+  nextversion           verze vede CI
+  OUTPUT_FORMAT.md      popis dnešního výstupního formátu (2.0)
+boards/batdatunit01c.json   definice desky pro PlatformIO
+scripts/upload_bootloader.py  vypálení bootloaderu a fuses (STK500v2)
+xDOS-versions/          submodul; main.cpp includuje generated/eeprom_layout.h
+build/                  .hex z CI (commituje bot)
+build_matrix.yaml       co CI staví
+.github/workflows/      build, prerelease, release
+```
+
+## Hardware a toolchain
+
+- MCU ATmega1284P, externí krystal 8 MHz (128 kB flash, 16 kB RAM).
+- Core MightyCore 3.0.2 (`framework-arduino-avr-mightycore`), platforma `atmelavr`.
+- Bootloader Urboot na UART1, upload 57600 Bd. Debug výstup na Serial1 115200 Bd.
+- Knihovny: SHT31 0.5.0 a MS5611 0.4.0 (RobTillaart) z git tagů na GitHubu —
+  tyto verze v registru PlatformIO nejsou.
+- Na I2C: gauge BQ34Z100, digitální EEPROM (záznam 0x50, SN 0x58),
+  analogová EEPROM (záznam 0x53, SN 0x5B), SHT31, MS5611, SD čtečka (0x71).
+
+## Build a nahrání
+
+```bash
+git submodule update --init       # xDOS-versions, bez něj build neprojde
+cd AIRDOS
+pio run                                               # build (env airdos04)
+pio run -t upload --upload-port /dev/ttyUSB0          # nahrání přes bootloader
+pio run -e bootloader_stk500v2 -t upload --upload-port /dev/ttyUSB0  # bootloader + fuses
+```
+
+Testy zatím nejsou; minimum je čistý překlad. Čistá logika v `xDOS-lib` se
+testuje tam (`pio test -e native`). Build `airdos04` je čistý, bez varování
+(ověřeno lokálně s PlatformIO Core 6.1.19); varování překladu se nenechávají.
+
+## CI a verze
+
+- GitHub Actions staví podle `build_matrix.yaml`, zapisuje `githash.h`,
+  vede `AIRDOS/nextversion` a commituje `.hex` do `build/`. Commity
+  `ustbot` „…, extended build“ jsou od CI.
+- `MAJOR`/`MINOR` v `main.cpp` je verze **datového formátu**, ne firmwaru.
+- Submoduly mají **relativní URL** (`../xDOS-versions`, plánovaně
+  `../xDOS-lib`), řídí se tedy tím, odkud je naklonované toto repo.
+
+## Konvence
+
+- Kód cílí na malou RAM: žádná dynamická alokace v nových částech. Výstup
+  postupně převádět na `Print&` místo `String` (stejně jako `xDOS-lib`).
+- Layout EEPROM se bere jen z `xDOS-versions`, nikdy se nedefinuje znovu.
+  Pole se v layoutu jen přidávají a CRC pokrývá délku danou `format_version`.
+  Firmware proto musí počítat se záznamem vyšší verze, než zná.
+- Logika, která nepotřebuje hardware, patří spíš do `xDOS-lib` než sem.
+
+## Otevřené otázky
+
+- **Varianty hardwaru** (AIRDOS04/05, revize BATDATUNIT01 A/B/C,
+  bateriová/bezbateriová): dohodnutá maska schopností (zatím jen
+  `HW_RP2040`, default podle buildu) a otevřené body (revize A/B/C,
+  AIRDOS05 v `known_devices`) v [HW_VARIANTY.md](HW_VARIANTY.md).
+- **`README.md` a `PLATFORMIO.md`** jsou zastaralé (arduino-cli, `AIRDOS04`,
+  `fw/AIRDOS04X`). Opravit je.
+
+## Lokální prostředí (jen tento počítač)
+
+Platí pro vývojový virtuální PC, ne pro repo jako takové.
+
+- Repa jsou naklonovaná vedle sebe v `~/TF/` (`../AIRDOS04`, `../AIRDOS05`,
+  `../SPACEDOS04`, `../xDOS-lib`, `../xDOS-versions`, `../xDOS_doc`,
+  `../BATDATUNIT01`, …).
+- Vše se posílá přes **vetrak** (hostitel tohoto virtuálního PC). Na něm je
+  nastavené spojení na GitHub a probíhají tam kontroly před pushem na GitHub.
+  `origin` = `slimon@vetrak:/home/slimon/TF/<repo>`, takže se submoduly berou
+  z vetraku. Stav na vetraku a na GitHubu se může lišit.
+- Výjimka: pracovní kopie `BATDATUNIT01-AIRDOS-FW-2` je klon sousedního
+  `../BATDATUNIT01-AIRDOS-FW` (jeho `origin` je vetrak). Relativní URL
+  submodulů tu proto vedou na lokální `~/TF/xDOS-versions` (a `~/TF/xDOS-lib`)
+  — co v nich není, submodul nenajde.
+- Z virtuálního PC nejde SSH na vetrak bez hesla; fetch a push dělá uživatel.
+- `xDOS-versions`: verze 3 záznamu EEPROM je zatím jen na větvi
+  `eeprom-format-v3` (`9593cf5`), `master` se neposouvá. Submodul se při
+  přechodu na verzi 3 posune na commit z této větve (dnes je na `2f34cf8`);
+  sloučení do `master` proběhne PR přes kolegu.
+  V lokálním `~/TF/xDOS-versions` je `9593cf5` jako lokální větev
+  `eeprom-format-v3`, stažená ze submodulu `../SPACEDOS04/fw/lib/xDOS-versions`
+  (z vetraku nejde bez hesla).
+- Lokální checkouty nemusí být na relevantní větvi: `../SPACEDOS04` je na
+  `SPACEDOS04A`, ne na `SPACEDOS04_EM3_nordic_link`; `../AIRDOS04` na
+  `AIRDOS04C-pio`, `../AIRDOS05` na `AIRDOS05A`.
