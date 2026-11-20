@@ -1,8 +1,11 @@
 // Output: text output to the SD card and the serial lines, SD card power,
-// log files and their rotation; buzzer tones and LEDs.
+// log files and their rotation, the header of a file, the status messages
+// $TIME, $RTCCHK, $ENV and $BATT.
 #pragma once
 
 #include "config.h"
+
+#include <xdos_eeprom.h>
 
 // ---- Text output ----
 
@@ -56,16 +59,25 @@ void sdClose();
 // false once the card failed (no card, cannot be opened) - until a restart.
 bool sdCardPresent();
 
+// The board records for the header of every file (read at start-up; the
+// analog board EEPROM is off during the measurement).
+void logSetBoards(const xdos::BoardRecord *analog, const xdos::BoardRecord *digital);
+
+// Header of a log file, xDOS VERSION_2.1 (xDOS-lib writeHeader()).
+void printLogHeader(Print &o);
+
 // Start of a measurement session: the first free file and its header
 // ($FSEQ with sequence 0 and startUnixTime).
 void logStart(uint32_t startUnixTime);
 // Continue the session in the next file, with its own header.
 void logNextFile();
 
-// ---- Buzzer tones and LEDs ----
+// ---- Status messages ----
 
-void playUSBModeChangeTone();
-void playPowerOffTone();
-void playPowerOnTone();
-void playClickChangeTone();
-void blinkLeds(bool useLed1, bool useLed2, bool useLed3, uint16_t delayMs, uint8_t count);
+// RTC in the stop-watch mode? If not, reset it to it; $RTCCHK (OK / INIT
+// with the mode registers) to the card and Serial1.
+void writeRtcCheck();
+
+// $ENV (SHT31 x2, MS5611) and $BATT (gauge) of block `count`.
+void writeEnv(uint16_t count);
+void writeBatt(uint16_t count);

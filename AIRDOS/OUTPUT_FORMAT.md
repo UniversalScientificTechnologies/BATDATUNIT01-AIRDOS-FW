@@ -4,6 +4,12 @@ The AIRDOS04 firmware writes data to the SD card (files `1.TXT`, `2.TXT`, …) a
 
 
 
+> **Since stage 09** the header of a file (`$DOS` … `$CALIB`, `$BATP`)
+> follows the xDOS data format VERSION_2.1 and is written by xDOS-lib
+> (`writeHeader()`): `$DATAFORMAT`, `$DIG`/`$ADC` with board types,
+> `$CHAN`/`$DIODE`/`$ERNG`, `$ITIME`, `$TICK`, `$ERROR`. The rest below is
+> still 2.0 until the whole format moves to 2.1 (ROADMAP stage 12).
+
 ## Format version and constants
 
 | Constant | Value | Meaning |

@@ -5,8 +5,6 @@
 #include "config.h"
 #include "modes.h"
 
-// Number of the integration block ($START, $STOP, $ENV, $BATT).
-uint16_t blockCount();
 
 void measurementTimersInit();
 // Runs the measurement; decides at the end of every block (nextMode()) and

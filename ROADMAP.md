@@ -38,25 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 09 — Přeuspořádání firmwaru
-
-Nový tvar souborů podle
-[ARCHITEKTURA.md](ARCHITEKTURA.md#soubory-firmwaru): `main`, `measurement`,
-`usb_mode`, `output`, `board`, `modes`, `config.h`, `githash.h` —
-`bms_env`, `record`, `rtc`, `power` zaniknou. `setup()` celý v `main.cpp`
-(čte se shora dolů), funkce volané jednou se vrátí na místo volání;
-**žádné obaly ovladačů** — volají se přímo, s operacemi `bq25628::setup()`,
-`measureVbatMv()`, `vbusAdcHigh()`, `enterShipMode()` a `pcf85263a::initStopwatch()`,
-`resetStopwatch()`, `clockOutOnInta()`, `readModeRegisters()`, a
-náhradní hodnoty při chybě se ošetří tam, kde se hodnota použije.
-
-Záznamy EEPROM (0x50 digitální, 0x53 analogový) čte a kontroluje knihovna
-(`xdos::readBoardRecord()` → `BoardRecord`); záznam vyšší verze se
-neodmítá, vadný (CRC) se nepoužije. **Hlavička souboru rovnou z knihovny**
-(`xdos::writeHeader(Print&, HeaderInfo)`, v2.1, s digitální deskou) —
-bloky, `$ENV`, `$BATT`, `$TIME`, `$RTCCHK` zůstávají ve formátu 2.0 do
-stage 12. Chování režimů a cesta signálu v měřicí smyčce beze změny.
-
 ### 10 — Varianty hardwaru: `hw_caps`
 
 `hwDetect()` v `setup()` a maska `hw_caps` podle
@@ -68,7 +49,7 @@ v `platformio.ini`), `HW_CAPS_FROM_EEPROM`; `HW_BATTERY` podle napětí
 (nahradí `batteryPresent`); `HW_SHT31_A`, `HW_SHT31_B`, `HW_MS5611`
 podle ACK na I2C — neosazený senzor se nečte a v `$ENV` dá `NaN`. Maska
 jako `#` řádek při startu. Správa `POWER3V3` na jednom místě podle
-`hw(HW_RP2040)` (start, `hwDetect()`, `EnvOut()`). RP2040 se zatím
+`hw(HW_RP2040)` (start, `hwDetect()`, `writeEnv()`). RP2040 se zatím
 nepoužívá, jen bit a napájení.
 
 ### 11 — AIRDOS05: předávání dat do RP2040

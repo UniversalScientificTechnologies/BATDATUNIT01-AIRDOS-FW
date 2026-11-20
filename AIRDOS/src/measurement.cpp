@@ -3,11 +3,8 @@
 #include <SPI.h>
 #include <avr/wdt.h>
 
-#include "bms_env.h"
 #include "board.h"
 #include "output.h"
-#include "power.h"
-#include "rtc.h"
 
 static uint16_t count = 0;
 static uint16_t histogram[CHANNELS];
@@ -22,11 +19,6 @@ static boolean clicks = false;
 static volatile uint8_t store = 0;
 static uint8_t batt = 0;
 static uint8_t env = 0;
-
-uint16_t blockCount()
-{
-  return count;
-}
 
 // Timer 1 interrupt service routine (ISR)
 ISR(TIMER1_COMPA_vect)
@@ -189,13 +181,13 @@ static void finishBlock()
   if (env >= 5*6) // Environment out every 5 minutes
   {
     env = 0;
-    EnvOut();
+    writeEnv(count);
   };
 
   if (batt >= 30*6) // Battery status every 30 minutes
   {
     batt = 0;
-    BattOut();
+    writeBatt(count);
   };
   
   // dummy conversion (reset ADC)

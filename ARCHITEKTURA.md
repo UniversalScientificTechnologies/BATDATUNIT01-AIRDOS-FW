@@ -70,7 +70,7 @@ xDOS-lib/
 
 ## Soubory firmwaru
 
-Dohodnuto, realizuje stage 09. Méně souborů, `setup()` čitelný shora
+Dohodnuto, realizováno ve stage 09. Méně souborů, `setup()` čitelný shora
 dolů, funkce volané z jednoho místa jsou na místě volání, žádné obaly
 ovladačů.
 

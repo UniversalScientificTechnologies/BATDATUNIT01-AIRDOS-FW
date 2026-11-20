@@ -59,7 +59,7 @@ preventivně.
 
 Záložní baterie RTC (rev. C, `rtc_flags.has_rtc_backup_battery`) bitem
 není: žádný kód se na ni neptá, platnost času se bere z registrů RTC čipu
-(`CheckRTCconfig()` → `$RTCCHK` `OK` / `INIT`) stejně s baterií i bez ní.
+(`writeRtcCheck()` → `$RTCCHK` `OK` / `INIT`) stejně s baterií i bez ní.
 
 ### Selhání za běhu
 
@@ -79,11 +79,11 @@ Maska říká, co kus **má**, ne zda to právě funguje. Selhání za běhu se
 Bit neřídí jen odesílání bloku, ale i napájení `POWER3V3`:
 
 - AIRDOS04: `POWER3V3` napájí analogovou část; zapíná se při startu
-  a `EnvOut()` ho po čtení senzorů vypíná.
+  a `writeEnv()` ho po čtení senzorů vypíná.
 - AIRDOS05: na `POWER3V3` visí RP2040. FW AIRDOS05 ho při startu vypne
   (analogovou část odpojí na 1 s, nejspíš kvůli resetu RP2040) a zapíná ho
   jen na přenos bloku (`R` → blok → `D`).
-- Spínání `POWER3V3` v `EnvOut()` a v `hwDetect()` se nesmí potkat
+- Spínání `POWER3V3` v `writeEnv()` a v `hwDetect()` se nesmí potkat
   s přenosem do RP2040; správa `POWER3V3` má být na jednom místě a podle
   `hw(HW_RP2040)`.
 

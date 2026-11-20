@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 09 — Přeuspořádání firmwaru (2026-11-21)
+
+13 souborů místo 21 (`bms_env`, `record`, `rtc`, `power` zanikly):
+`setup()` celý v `main.cpp`, ovladače volané přímo s operacemi ze stage 07,
+záznamy EEPROM a hlavička v2.1 z `xDOS-lib`; zbytek výstupu ve formátu 2.0.
+Vadný záznam (CRC) se už nepoužije. Chování režimů a cesta signálu beze
+změny (disassembler), neověřeno na HW.
+
 ## Stage 08 — `xDOS-lib`: záznam EEPROM a hlavička v2.1 (2026-11-21)
 
 V knihovně (`b54d415`) záznam desky `BoardRecord` přes ovladač AT24CS

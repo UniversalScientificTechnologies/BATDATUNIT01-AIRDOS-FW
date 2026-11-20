@@ -2,26 +2,13 @@
 
 #include <avr/wdt.h>
 
+#include <drivers/bq25628.h>
 #include <drivers/pca9541.h>
 #include <drivers/xdos_i2c.h>
 
-#include "bms_env.h"
-#include "output.h"
 #include "board.h"
 
 using namespace xdos;
-
-// ---- I2C bus switch PCA9541 ----
-
-bool i2c_switch_forceTakeBus()
-{
-  return pca9541::forceTakeBus(PCA9541_ADDR);
-}
-
-bool i2c_switch_isBusMine()
-{
-  return pca9541::isBusMine(PCA9541_ADDR);
-}
 
 // ---- USB service mode ----
 
@@ -41,8 +28,8 @@ static void usbServiceBegin()
 
   wdt_enable(WDTO_2S);  // watchdog for preventing I2C hanging
 
-  if (i2c_switch_isBusMine())
-    getChargerVBUSVoltage();
+  if (pca9541::isBusMine(PCA9541_ADDR))
+    bq25628::vbusAdcHigh(CHARGER_ADDR);  // first read after start-up, value not used
 
   for (uint8_t i = 0; i < 3; i++)
   {

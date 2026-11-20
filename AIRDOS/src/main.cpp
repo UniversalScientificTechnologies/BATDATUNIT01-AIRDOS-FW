@@ -7,20 +7,25 @@
 #include <avr/wdt.h>
 
 #include <arduino/xdos_i2c_wire.h>
+#include <drivers/pca9541.h>
+#include <drivers/pcf85263a.h>
+#include <xdos_eeprom.h>
 
 #include "config.h"
-#include "bms_env.h"
 #include "board.h"
 #include "measurement.h"
 #include "modes.h"
 #include "output.h"
-#include "power.h"
-#include "record.h"
-#include "rtc.h"
 #include "usb_mode.h"
+
+using namespace xdos;
 
 static Mode mode = Mode::Start;
 static Mode previous = Mode::Start;
+
+// Records of both boards, kept for the header of every log file.
+static BoardRecord digitalBoard;
+static BoardRecord analogBoard;
 
 void setup()
 {
@@ -33,7 +38,7 @@ void setup()
   Serial.begin(115200);
   Serial1.begin(115200);
   // I2C at 100 kHz with the Wire timeout; frees a bus held low by a device
-  bool i2cIdle = xdos::i2cBegin(100000);
+  bool i2cIdle = i2cBegin(100000);
 
   Serial1.println("#Cvak...");
   if (!i2cIdle) Serial1.println(F("#I2C bus stuck (SDA or SCL low)"));
@@ -41,80 +46,105 @@ void setup()
   Serial1.println(mcusr,BIN);
 
   Serial1.print("#I2C: Own Bus:");
-  Serial1.println(i2c_switch_isBusMine(),BIN);
+  Serial1.println(pca9541::isBusMine(PCA9541_ADDR),BIN);
 
   Serial1.print("#I2C Force Bus Owner:");
-  Serial1.println(i2c_switch_forceTakeBus(),BIN);
+  Serial1.println(pca9541::forceTakeBus(PCA9541_ADDR),BIN);
 
-  boardInit();
+  // ---- Pins and power rails ----
+  pinMode(ACONNECT, INPUT);       // detection of the analog board
+  pinMode(ENUM_FT260_USB, INPUT); // USB host on the FT260
+  pinMode(RTS, INPUT);            // handshake of the FT260 UART
+  pinMode(BTN_USER_A, INPUT);     // button on the front panel
 
-  batteryDetect();  // and the charger accordingly
+  pinMode(DRESET, OUTPUT);   // peak detector
+  pinMode(DSET, OUTPUT);
+  pinMode(CONV, INPUT);
+
+  pinMode(BUZZER, OUTPUT);
+  pinMode(LED1, OUTPUT);
+  pinMode(LED2, OUTPUT);
+  pinMode(LED3, OUTPUT);
+
+  pinMode(SPI_MUX_SEL, OUTPUT);    // SDcard/ADC
+  digitalWrite(SPI_MUX_SEL, HIGH); // ADC
+
+  pinMode(POWER3V3, OUTPUT);    // Analog power 3.3 V
+  digitalWrite(POWER3V3, HIGH); // on
+  pinMode(POWER5V, OUTPUT);     // Analog power 5 V
+  digitalWrite(POWER5V, HIGH);  // on
+
+  pinMode(SDpower, OUTPUT);  // SDcard interface
+  pinMode(SDmode, OUTPUT);
+  pinMode(SS, OUTPUT);
+  pinMode(MOSI, INPUT);
+  pinMode(MISO, INPUT);
+  pinMode(SCK, OUTPUT);
+
+  digitalWrite(SDpower, HIGH);   // SD card power on
+  digitalWrite(SS, HIGH);        // Disable SD card
+  digitalWrite(SCK, LOW);
+  delay(100);
+
+  digitalWrite(SDmode, LOW);     // SD card reader oscillator off
+
+  pinMode(EXT_I2C_EN, OUTPUT);   // Disable external I2C
+  digitalWrite(EXT_I2C_EN, LOW);
+
+  batteryDetect();  // and the charger set up for it
 
   mode = nextMode(Mode::Start, boardReadPins());
   previous = mode;
-}
+  if (mode != Mode::Measure) return;
 
-// Entry action of the measurement (once): RTC, EEPROM records, header,
-// first log file, timers.
-static void measureEnter()
-{
+  // ---- Entry action of the measurement ----
   digitalWrite(EXT_I2C_EN, HIGH); // Enable external I2C
 
   blinkLeds(true,false,false,80,5);
   digitalWrite(LED1, HIGH);
   playPowerOnTone();
 
-  wdt_reset();
-
   Serial1.println("#Hmmm...");
 
   digitalWrite(DSET, LOW);       // Disable ADC
   digitalWrite(DRESET, HIGH);
 
-  rtcInit();
-  
-  wdt_disable();
+  pcf85263a::initStopwatch(RTC_ADDR);
 
   wdt_enable(WDTO_8S);  // watchdog for preventing I2C hanging
 
-  // Read current RTC time
   readRTC();
   Serial1.print("#RTC_TIME,");
   Serial1.println(rtcSeconds());
 
-  // Sync time from the digital board record, names, serial numbers and
-  // calibration for the header from both records.
-  DosimeterEeprom eeprom_record = {};
-  if (readEEPROMRecord(EEPROM_DIGITAL_CFG_ADDR, eeprom_record))
+  // Records of both boards: the sync time from the digital board, the
+  // identity, calibration and metadata of the device from the analog one.
+  readBoardRecord(digitalBoard, EEPROM_DIGITAL_CFG_ADDR, EEPROM_DIGITAL_SN_ADDR);
+  readBoardRecord(analogBoard, EEPROM_ANALOG_CFG_ADDR, EEPROM_ANALOG_SN_ADDR);
+  if (recordUsable(digitalBoard.status))
   {
-    rtcSetSync(eeprom_record.rtc_history[0].reference_timestamp,
-               eeprom_record.rtc_history[0].rtc_value_at_reference_timestamp);
+    rtcSetSync(digitalBoard.record.rtc_history[0].reference_timestamp,
+               digitalBoard.record.rtc_history[0].rtc_value_at_reference_timestamp);
   }
   else
   {
     Serial1.println("#EEPROM read failed");
     rtcSetSync(0, 0);
   }
-
-  DosimeterEeprom eeprom_adc_record = {};
-  if (!readEEPROMRecord(EEPROM_ANALOG_CFG_ADDR, eeprom_adc_record))
-  {
-    Serial1.println("#EEPROM analog read failed");
-  }
+  if (!recordUsable(analogBoard.status)) Serial1.println("#EEPROM analog read failed");
+  logSetBoards(&analogBoard, &digitalBoard);
 
   enableSD();
-  initLogHeader(eeprom_record, eeprom_adc_record);
-
   {
     Out usb(TO_USB);
-    printLogHeader(usb);  // print header
+    printLogHeader(usb);
   }
 
   logStart(getCurrentUnixTime());
 
   // Check RTC registers and initialize to stopwatch mode if necessary.
   // The log file is chosen by now, so the check goes to the card too.
-  CheckRTCconfig();
+  writeRtcCheck();
 
   disableSD();
 
@@ -130,41 +160,30 @@ static void measureEnter()
   measurementTimersInit();
 }
 
-static Mode runMeasure()
-{
-  static bool entered = false;
-  if (!entered)
-  {
-    entered = true;
-    measureEnter();
-  }
-  return measurementRun();
-}
-
-static Mode runPowerOff(Mode from)
-{
-  powerOff();  // returns only if the power-off did not happen
-  return afterIgnoredPowerOff(from, false);
-}
-
-static Mode runDischargeOff(Mode from)
-{
-  powerOffWithDischarge();  // returns only if the power-off did not happen
-  return afterIgnoredPowerOff(from, true);
-}
-
 void loop()
 {
   Mode next = mode;
   switch (mode)
   {
-    case Mode::Measure:      next = runMeasure(); break;
+    case Mode::Measure:
+      next = measurementRun();
+      break;
     case Mode::UsbSdReader:
-    case Mode::UsbI2c:       next = usbServiceRun(mode); break;
-    case Mode::PowerOff:     next = runPowerOff(previous); break;
-    case Mode::DischargeOff: next = runDischargeOff(previous); break;
-    case Mode::Halt:         while (true) {}  // waiting for the watchdog reset
-    case Mode::Start:        break;
+    case Mode::UsbI2c:
+      next = usbServiceRun(mode);
+      break;
+    case Mode::PowerOff:
+      powerOff();  // returns only if the power-off did not happen
+      next = afterIgnoredPowerOff(previous, false);
+      break;
+    case Mode::DischargeOff:
+      powerOffWithDischarge();  // returns only if the power-off did not happen
+      next = afterIgnoredPowerOff(previous, true);
+      break;
+    case Mode::Start:
+      break;
+    case Mode::Halt:
+      while (true) {}  // waiting for the watchdog reset
   }
   previous = mode;
   mode = next;

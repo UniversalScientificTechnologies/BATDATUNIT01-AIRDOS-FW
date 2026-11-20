@@ -15,10 +15,14 @@ fakta a konvence v [CLAUDE.md](CLAUDE.md). Změny se sem promítají na místo.
 
 ## Výstup
 
-Formát **2.0**, popis v [AIRDOS/OUTPUT_FORMAT.md](AIRDOS/OUTPUT_FORMAT.md):
-bloky po 10 s (`$START`/`$E`/`$STOP`), `$ENV` po 5 min, `$BATT` po 30 min,
-hlavička `$DOS`, `$DIG`/`$DIG_NAME`, `$ADC`/`$ADC_NAME`, `$CALIB`, `$BATP`,
-`$TIME`, `$FSEQ`. Text jde přes `Print` (třída `Out` v `output.h`), řádky se
+**Hlavička souboru ve formátu v2.1** z `xDOS-lib` (`writeHeader()`):
+`$DATAFORMAT,VERSION_2.1`, `$DOS`, `$DIG`/`$DIG_NAME` (digitální deska),
+`$ADC`/`$ADC_NAME`, `$BATP`, `$CHAN`/`$DIODE`/`$ERNG` (záznam verze 2+),
+`$CALIB`, `$ITIME,10`, `$TICK,0.000128`, `$ERROR` pro nepoužitelný
+záznam; za ní `$TIME` a `$FSEQ`. **Zbytek ve formátu 2.0** (popis
+v [AIRDOS/OUTPUT_FORMAT.md](AIRDOS/OUTPUT_FORMAT.md)) do stage 12: bloky po
+10 s (`$START`/`$E`/`$STOP`), `$ENV` po 5 min, `$BATT` po 30 min,
+`$RTCCHK`. Text jde přes `Print` (třída `Out` v `output.h`), řádky se
 nesestavují v paměti. Zápis na SD: `sdOpen()` (`SD.begin()` a otevření
 souboru pro každou skupinu řádků), výpis přes buffer `SD_BUFFER_SIZE` (64 B,
 `config.h`; každé `File::write()` má pevnou režii, bez bufferu by ji platilo
@@ -29,17 +33,17 @@ bajtech s handshake RTS) a na `Serial1` — tam jen jednou (s `DEBUG` už jako
 ladicí kopie). Soubory `<n>.TXT`: sezení začne nejnižším volným číslem
 (mezera po smazaném souboru se použije), po `MAX_MEASUREMENTS` blocích
 pokračuje dalším číslem s vlastní hlavičkou a `$FSEQ` +1; stav souborů drží
-jen `output.cpp` (`logStart()`, `logNextFile()`). Data hlavičky (sériová čísla, první bajty záznamů,
-jména, kalibrace) se při startu uloží do RAM (`record.cpp`), analogová
-EEPROM je za měření nedostupná.
+jen `output.cpp` (`logStart()`, `logNextFile()`).
 
 ## Záznam EEPROM
 
-Oba záznamy (digitální 0x50, analogový 0x53) se při startu čtou celé do RAM
-(`record.cpp`, ovladač AT24CS64) bez kontroly verze a CRC. Layout
-z `xDOS-versions` `9593cf5` (verze 3, 150 B); čtená pole (první bajty,
-`device_identifier`, `rtc_history`, kalibrace) mají ve všech verzích stejné
-offsety. Čas synchronizace RTC z `rtc_history[0]`.
+Oba záznamy (digitální 0x50, analogový 0x53) čte při startu
+`xdos::readBoardRecord()` a drží v RAM (`BoardRecord` v `main.cpp`, 2 ×
+171 B) — analogová EEPROM je za měření bez napájení. Kontrola verze a CRC:
+záznam vyšší verze se použije (známá pole), vadné CRC nebo nečitelný
+záznam se nepoužije (hlavička s náhradním typem `TYPE` a `$ERROR`). Layout
+z `xDOS-versions` `9593cf5` (verze 3, 150 B). Čas synchronizace RTC
+z `rtc_history[0]` digitálního záznamu, jen je-li použitelný.
 
 ## Kód
 
@@ -48,17 +52,16 @@ SPACEDOS04 (stage 22 tamtéž), konstanty a piny v `config.h`:
 
 | modul | obsah |
 |---|---|
-| `main` | `setup()`: sériové linky, I2C, piny, baterie, první rozhodnutí; dispečer režimů v `loop()`; vstupní akce měření (RTC, záznamy EEPROM, hlavička, první soubor) |
+| `main` | `setup()` celý: sériové linky, I2C, piny a napájecí větve, baterie, první rozhodnutí, vstupní akce měření (RTC, záznamy EEPROM, hlavička, první soubor); dispečer režimů v `loop()` včetně vypnutí |
+| `measurement` | časovače 1 a 3, ISR (`store`), smyčka měření a rozhodnutí na konci bloku, `$START`/`$E`/`$STOP`, plánování `$ENV`/`$BATT` |
+| `usb_mode` | USB servisní režim (čtečka SD / USB-I2C) |
+| `output` | `Out`, SD karta a soubory, `$FSEQ`, hlavička z `xDOS-lib`, `$TIME`, `$RTCCHK`, `$ENV`, `$BATT` |
+| `board` | detekce baterie a nabíječka, vstupy pro režimy, tlačítko s odpočtem, tóny a LED, vypnutí (ship mode, vybití C21), čas RTC a jeho synchronizace |
 | `modes` | režimy a pravidla přechodů (`nextMode()`, `classifyPress()`, počítadlo VBUS, pokračování po neprovedeném vypnutí) — čistá logika, nativní testy |
-| `board` | piny a napájecí větve při startu, vstupy pro režimy (GPIO, sběrnice a VBUS), tlačítko s odpočtem na LED |
-| `measurement` | časovače 1 a 3, ISR (`store`), smyčka měření a rozhodnutí na konci bloku, `$START`/`$E`/`$STOP`, plánování `$ENV`/`$BATT`, počet bloků |
-| `output` | napájení SD, zápis řádku, hledání a střídání souborů, `$FSEQ`; tóny bzučáku a LED |
-| `record` | čtení záznamů a sériových čísel z EEPROM; hlavička souboru (`githash.h`) |
-| `bms_env` | nabíječka, detekce baterie, VBUS, gauge BQ34Z100; `$ENV` (SHT31 ×2, MS5611) a `$BATT` |
-| `rtc` | RTC ve stop-watch režimu, synchronizace z EEPROM, unixový čas, `$RTCCHK`, `$TIME` |
-| `power` | ship mode, vybití C21 |
-| `usb_mode` | USB servisní režim (čtečka SD / USB-I2C); přepínač I2C sběrnice PCA9541 |
 
+Ovladače `xDOS-lib` se volají přímo (žádné obaly), včetně operací
+`bq25628::setup()`, `measureVbatMv()`, `enterShipMode()`,
+`pcf85263a::initStopwatch()`, `resetStopwatch()`, `clockOutOnInta()`.
 Stav vlastní moduly (`static`), mezi moduly žádné `extern`.
 
 ## Režimy
@@ -82,11 +85,11 @@ zaseknuté sběrnice (až 9 hodin na SCL a STOP; když zůstane dole,
 
 | obvod | ovladač | v AIRDOS |
 |---|---|---|
-| RTC PCF85263A | `pcf85263a` | `rtc.cpp`; inicializační sekvence registrů zůstaly v AIRDOS |
-| nabíječka BQ25628E | `bq25628` | `bms_env.cpp` (konfigurace, detekce baterie, VBUS), `power.cpp` (ship mode) |
-| gauge BQ34Z100 | `bq34z100` | `$BATT`; slovo se čte jedním přenosem 2 B (dřív dva přenosy po 1 B) |
-| EEPROM AT24CS64 | `at24cs` | `record.cpp` (záznam, výrobní číslo; nečitelné výrobní číslo = `ff…` jako dřív) |
-| PCA9541 | `pca9541` | `usb_mode.cpp` |
+| RTC PCF85263A | `pcf85263a` | `board.cpp` (čas, vybití C21), `main.cpp` (`initStopwatch()`), `output.cpp` (`$RTCCHK`, reset do stop-watch) |
+| nabíječka BQ25628E | `bq25628` | `board.cpp` (`setup()`, `measureVbatMv()`, VBUS, ship mode), `usb_mode.cpp` |
+| gauge BQ34Z100 | `bq34z100` | `$BATT` (`output.cpp`); slovo se čte jedním přenosem 2 B (dřív dva přenosy po 1 B) |
+| EEPROM AT24CS64 | `at24cs` | přes `xdos::readBoardRecord()` (záznam, výrobní číslo; nečitelné výrobní číslo = `ff…`) |
+| PCA9541 | `pca9541` | `main.cpp`, `board.cpp`, `usb_mode.cpp` |
 | SHT31 ×2 | `sht31` | `$ENV`: soft reset, měření s nízkou opakovatelností, nově s kontrolou CRC |
 | MS5611 | `ms5611` | `$ENV`: OSR 256, CRC PROM se zatím nevynucuje |
 | čtečka SD (0x71) | — | `usb_mode.cpp`, `i2cWriteReg()` |
@@ -96,12 +99,6 @@ SHT31 a MS5611 jako RobTillaart). Při chybě čtení: RTC drží poslední čas
 registr RTC 0xFF, nabíječka 0, VBUS jako přítomné (žádné vypnutí), gauge −1,
 SHT31 −45.0 / 0.0 a MS5611 −9.99 (jako dřívější knihovny); `NaN` přijde
 s formátem v2.1.
-
-Ovladače nabízejí i operace obvodů (`bq25628::setup()`, `measureVbatMv()`,
-`enterShipMode()`, `pcf85263a::initStopwatch()` aj.); firmware zatím
-používá vlastní sekvence registrů, operace převezme ve stage 09. Stejně
-tak čtení záznamu EEPROM (`xdos::readBoardRecord()`) a hlavičku v2.1
-(`xdos::writeHeader()`) z knihovny.
 
 Testovací firmware `HWTEST/` přečte všechny obvody přes ovladače a vypíše
 kódy výsledků a hodnoty (I2C sken, CRC PROM MS5611); na HW zatím
@@ -114,7 +111,8 @@ Ověření na kusu, která čekají na HW: [TESTY_HW.md](TESTY_HW.md).
 Nativní testy pravidel režimů (`pio test -e native` v `AIRDOS/`, 6 testů);
 ovladače mají nativní testy v `xDOS-lib`. `pio run` (`airdos04`,
 `bootloader_stk500v2`, `HWTEST`) projde bez varování. Statická RAM
-3365 B z 16 384 (z toho buffery událostí
-`event_time`/`event_channel`/`event_time2` 1500 B), flash 28 262 B
+3664 B z 16 384 (z toho buffery událostí
+`event_time`/`event_channel`/`event_time2` 1500 B, záznamy desek 342 B),
+flash 31 968 B
 ze 129 024. Halda už nedrží výstup (dřív `String` bloku měření až ~5 kB
 a hlavička), používá ji jen knihovna SD pro otevřený soubor.

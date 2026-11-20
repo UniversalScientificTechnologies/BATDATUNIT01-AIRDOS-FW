@@ -2,9 +2,17 @@
 
 #include <SD.h>
 #include <stdlib.h>
+#include <avr/wdt.h>
 
-#include "record.h"
-#include "rtc.h"
+#include <drivers/bq34z100.h>
+#include <drivers/ms5611.h>
+#include <drivers/pcf85263a.h>
+#include <drivers/sht31.h>
+#include <xdos_header.h>
+
+#include "board.h"
+
+using namespace xdos;
 
 // ---- Text output ----
 
@@ -61,6 +69,287 @@ void printFixed(Print &o, double value, uint8_t decimals)
 {
   char buf[33];
   o.print(dtostrf(value, (decimals + 2), decimals, buf));
+}
+
+// ---- Header of a log file ----
+
+// githash.h is written by the UST CI as `String githash = "<sha>,<type>";`
+// - read here as a plain C string, the firmware uses no String.
+#define String const char *
+#include "githash.h"
+#undef String
+
+#define FW_VERSION XSTR(MAJOR) "." XSTR(MINOR) "." XSTR(GHRELEASE) "-" XSTR(GHBUILD) "-" XSTR(GHBUILDTYPE)
+
+static const BoardRecord *analogBoard = NULL;
+static const BoardRecord *digitalBoard = NULL;
+
+void logSetBoards(const BoardRecord *analog, const BoardRecord *digital)
+{
+  analogBoard = analog;
+  digitalBoard = digital;
+}
+
+void printLogHeader(Print &o)
+{
+  HeaderInfo h;
+  h.sensor = analogBoard;
+  h.digital = digitalBoard;
+  h.deviceFallback = TYPE;
+  h.sensorBoardType = ADCTYPE;
+  h.digitalBoardType = DIGTYPE;
+  h.fwVersion = FW_VERSION;
+  h.gitHashAndBuild = githash;
+  h.hasBattery = true;
+  h.batteryPresent = batteryIsPresent();
+  h.batteryMv = batteryDetectedMv();
+  h.numChannels = 65536;            // 16-bit ADC
+  h.integrationPeriodS = 10;        // two Timer 1 periods of 5 s
+  h.tickS = 128e-6f;                // Timer 1 and 3: 8 MHz / 1024
+  writeHeader(o, h);
+}
+
+// ---- $TIME and $RTCCHK ----
+
+// Convert Unix timestamp to human readable format (UTC)
+static void unixToDateTime(uint32_t unix_time, uint16_t &year, uint8_t &month, uint8_t &day,
+                           uint8_t &hour, uint8_t &minute, uint8_t &second)
+{
+  second = unix_time % 60;
+  unix_time /= 60;
+  minute = unix_time % 60;
+  unix_time /= 60;
+  hour = unix_time % 24;
+  unix_time /= 24;
+  
+  uint16_t days = unix_time;
+  year = 1970;
+  
+  while (true)
+  {
+    uint16_t days_in_year = ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) ? 366 : 365;
+    if (days < days_in_year) break;
+    days -= days_in_year;
+    year++;
+  }
+  
+  uint8_t days_in_month[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  if ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) days_in_month[1] = 29;
+  
+  month = 1;
+  while (days >= days_in_month[month - 1])
+  {
+    days -= days_in_month[month - 1];
+    month++;
+  }
+  day = days + 1;
+}
+
+// Prints a number with a leading zero below 10.
+static void print2(Print &o, uint8_t value)
+{
+  if (value < 10) o.print('0');
+  o.print(value);
+}
+
+// "YYYY-MM-DD hh:mm:ss" (UTC) of a Unix timestamp.
+static void printDateTime(Print &o, uint32_t unixTime)
+{
+  uint16_t year;
+  uint8_t month, day, hour, minute, second;  
+  unixToDateTime(unixTime, year, month, day, hour, minute, second);
+
+  o.print(year);
+  o.print('-');
+  print2(o, month);
+  o.print('-');
+  print2(o, day);
+  o.print(' ');
+  print2(o, hour);
+  o.print(':');
+  print2(o, minute);
+  o.print(':');
+  print2(o, second);
+}
+
+// $TIME line from the RTC reading done before (readRTC()): when the file
+// was actually created, not when the measurement started.
+static void printTimeLine(Print &o)
+{
+  uint32_t current_unix_time = 0;
+  uint32_t sync_age = 0;
+  if (rtcSyncUnixTime() > 0)
+  {
+    current_unix_time = getCurrentUnixTime();
+    sync_age = rtcSeconds() - rtcSyncSeconds();
+  }
+
+  o.print(F("$TIME,"));
+  o.print(rtcSeconds());
+  o.print(',');
+  o.print(rtcSyncUnixTime());
+  o.print(',');
+  o.print(current_unix_time);
+  o.print(',');
+  o.print(sync_age);
+  o.print(',');
+  printDateTime(o, current_unix_time);
+  o.println();
+}
+
+// "0x" and two hex digits.
+static void printReg(Print &o, uint8_t value)
+{
+  o.print(F("0x"));
+  if (value < 16) o.print('0');
+  printHex(o, value);
+}
+
+void writeRtcCheck()
+{
+  uint8_t r07, r28;
+  pcf85263a::readModeRegisters(r07, r28, RTC_ADDR);
+  bool ok = pcf85263a::modeOk(r07, r28);
+  if (!ok) pcf85263a::resetStopwatch(RTC_ADDR);
+
+  // Log the check to SD card and UART1
+  readRTC();
+  sdOpen();
+  Out o(TO_SD | TO_USB);
+  o.print(F("$RTCCHK,"));
+  o.print(rtcSeconds());
+  o.print('.');
+  o.print(rtcHundredths());
+  o.print(ok ? F(",OK,reg07=") : F(",INIT,reg07="));
+  printReg(o, r07);
+  o.print(F(",reg28="));
+  printReg(o, r28);
+  o.println();
+  sdClose();
+}
+
+// ---- $ENV and $BATT ----
+
+// "<count>,<rtc seconds>.<hundredths>," - beginning of $ENV and $BATT,
+// from the last readRTC().
+static void printCountAndTime(Print &o, uint16_t count)
+{
+  o.print(count);
+  o.print(',');
+  o.print(rtcSeconds());
+  o.print('.');
+  o.print(rtcHundredths());
+  o.print(',');
+}
+
+// Soft reset and one low repeatability measurement. A sensor that does not
+// answer (or fails the CRC) gives -45.0 degC and 0.0 % as the former
+// library did (raw values 0) - NaN comes with format v2.1 (ROADMAP).
+static void readSht31(uint8_t addr, float &temperature, float &humidity)
+{
+  uint16_t rawT = 0, rawH = 0;
+  sht31::softReset(addr);
+  sht31::measure(addr, sht31::Repeatability::Low, rawT, rawH);
+  temperature = sht31::temperatureC(rawT);
+  humidity = sht31::humidityPercent(rawH);
+}
+
+// Reset, PROM and both conversions at OSR 256. A sensor that does not answer
+// gives -9.99 for both as the former library did; the PROM CRC is not
+// enforced yet (not verified on hardware).
+static void readMs5611(float &temperature, float &pressure)
+{
+  temperature = pressure = -9.99f;
+  if (!i2cProbe(MS5611_ADDR)) return;
+
+  ms5611::Prom prom;
+  uint32_t d1, d2;
+  ms5611::reset(MS5611_ADDR);
+  if (ms5611::readProm(prom, MS5611_ADDR) != I2cResult::Ok) return;
+  if (ms5611::convertD1(ms5611::Osr::Osr256, d1, MS5611_ADDR) != I2cResult::Ok) return;
+  if (ms5611::convertD2(ms5611::Osr::Osr256, d2, MS5611_ADDR) != I2cResult::Ok) return;
+  ms5611::compute(prom, d1, d2, temperature, pressure);
+}
+
+void writeEnv(uint16_t count)
+{
+  wdt_enable(WDTO_2S);  // watchdog for preventing I2C hanging
+
+  enableSD();
+
+  digitalWrite(POWER3V3, HIGH); // Analog power 3.3 V on 
+  digitalWrite(EXT_I2C_EN, HIGH);// Enable external I2C
+
+  readRTC();
+
+  float t1, h1, t2, h2, t3, p3;
+  readSht31(SHT31_ADDR_PRIMARY, t1, h1);
+  readSht31(SHT31_ADDR_SECONDARY, t2, h2);
+  readMs5611(t3, p3);
+  
+  digitalWrite(EXT_I2C_EN, LOW);  // Disable external I2C
+  digitalWrite(POWER3V3, LOW);  // Analog power 3.3 V off
+
+  wdt_disable();
+
+  // Written only after all sensors are read - the log file is not open
+  // while the watchdog guards the I2C bus.
+  sdOpen();
+  Out o(TO_SD | TO_DEBUG);
+  o.print(F("$ENV,"));
+  printCountAndTime(o, count);
+  printFixed(o, t1, 1);
+  o.print(',');
+  printFixed(o, h1, 1);
+  o.print(',');
+  printFixed(o, t2, 1);
+  o.print(',');
+  printFixed(o, h2, 1);
+  o.print(',');
+  printFixed(o, t3, 2);
+  o.print(',');
+  printFixed(o, p3, 2);
+  o.println();
+  sdClose();
+  disableSD();
+}
+
+// Standard command of the gauge, -1 on an error.
+static int16_t gaugeWord(uint8_t cmd)
+{
+  int16_t value;
+  if (bq34z100::readWord(cmd, value, BQ34Z100) != I2cResult::Ok) return -1;
+  return value;
+}
+
+void writeBatt(uint16_t count)
+{
+  enableSD();
+
+  readRTC();
+
+  int16_t voltage = gaugeWord(bq34z100::kCmdVoltage);              // mV
+  int16_t current = gaugeWord(bq34z100::kCmdAverageCurrent);       // mA
+  int16_t remaining = gaugeWord(bq34z100::kCmdRemainingCapacity);  // mAh
+  int16_t full = gaugeWord(bq34z100::kCmdFullChargeCapacity);      // mAh
+  double temperature = gaugeWord(bq34z100::kCmdTemperature) * 0.1 - 273.15;  // 0.1 K -> degC
+
+  sdOpen();
+  Out o(TO_SD | TO_DEBUG);
+  o.print(F("$BATT,"));
+  printCountAndTime(o, count);
+  o.print(voltage);
+  o.print(',');
+  o.print(current);
+  o.print(',');
+  o.print(remaining);
+  o.print(',');
+  o.print(full);
+  o.print(',');
+  printFixed(o, temperature, 2);
+  o.println();
+  sdClose();
+  disableSD();
 }
 
 // ---- SD card and log files ----
@@ -200,65 +489,4 @@ void logNextFile()
   fileSequence++;
   printFilename();
   writeFileHeader();
-}
-
-// ---- Buzzer tones and LEDs ----
-
-// `cycles` periods of a square wave with the half period `halfUs`.
-static void beep(uint16_t halfUs, uint16_t cycles)
-{
-  for (uint16_t n = 0; n < cycles; n++)
-  {
-    delayMicroseconds(halfUs);
-    digitalWrite(BUZZER, HIGH);
-    delayMicroseconds(halfUs);
-    digitalWrite(BUZZER, LOW);
-  }
-}
-
-// USB reader mode activated or normal mode resumed: 2 kHz, then ~2.8 kHz.
-void playUSBModeChangeTone()
-{
-  beep(250, 200);
-  beep(180, 200);
-}
-
-void playPowerOffTone()
-{
-  beep(250, 200);  // 2 kHz
-}
-
-void playPowerOnTone()
-{
-  beep(180, 200);  // ~2.8 kHz
-}
-
-void playClickChangeTone()
-{
-  pinMode(BUZZER, OUTPUT);
-  beep(150, 200);  // ~3.3 kHz
-}
-
-// Blink the chosen LEDs `count` times, then restore all three.
-void blinkLeds(bool useLed1, bool useLed2, bool useLed3, uint16_t delayMs, uint8_t count)
-{
-  uint8_t led1 = digitalRead(LED1);
-  uint8_t led2 = digitalRead(LED2);
-  uint8_t led3 = digitalRead(LED3);
-
-  for (uint8_t n = 0; n < count; n++)
-  {
-    delay(delayMs);
-    if (useLed1) digitalWrite(LED1, HIGH);
-    if (useLed2) digitalWrite(LED2, HIGH);
-    if (useLed3) digitalWrite(LED3, HIGH);
-    delay(delayMs);
-    if (useLed1) digitalWrite(LED1, LOW);
-    if (useLed2) digitalWrite(LED2, LOW);
-    if (useLed3) digitalWrite(LED3, LOW);
-  }
-
-  digitalWrite(LED1, led1);
-  digitalWrite(LED2, led2);
-  digitalWrite(LED3, led3);
 }
