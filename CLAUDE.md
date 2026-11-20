@@ -19,7 +19,7 @@ Tamní vlastní kopie firmwaru tím zaniknou.
 ### Odkud firmware pochází
 
 Kód vznikl z `AIRDOS04/fw/AIRDOS04` a je **rozpracovaný refaktor**. Kód se zatím
-hlásí jako `AIRDOS04C` / `BATDATUNIT01B` / `USTSIPIN03A`, data ve formátu 2.0.
+hlásí jako `AIRDOS04C` / `BATDATUNIT01B` / `USTSIPIN03A`, data ve formátu xDOS v2.1.
 
 Související repozitáře (GitHub `UniversalScientificTechnologies`, pokud není
 uvedeno jinak):
@@ -60,7 +60,7 @@ AIRDOS/                 PlatformIO projekt firmwaru
   src/*.h, src/*.cpp    moduly, přehled ve STATE.md
   src/githash.h         generuje CI
   nextversion           verze vede CI
-  OUTPUT_FORMAT.md      popis dnešního výstupního formátu (2.0)
+  OUTPUT_FORMAT.md      výstup AIRDOS ve formátu xDOS v2.1 (co je specifické)
 boards/batdatunit01c.json   definice desky pro PlatformIO
 scripts/upload_bootloader.py  vypálení bootloaderu a fuses (STK500v2)
 HWTEST/                 testovací firmware ovladačů pro HW (samostatný PlatformIO

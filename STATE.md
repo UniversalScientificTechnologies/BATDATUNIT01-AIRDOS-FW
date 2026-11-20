@@ -48,14 +48,17 @@ a `Serial1`, zotavení `#RP2040_OK`. `fw_rp` z dat čte jen `$E` a `$STOP`.
 
 ## Výstup
 
-**Hlavička souboru ve formátu v2.1** z `xDOS-lib` (`writeHeader()`):
-`$DATAFORMAT,VERSION_2.1`, `$DOS`, `$DIG`/`$DIG_NAME` (digitální deska),
-`$ADC`/`$ADC_NAME`, `$BATP`, `$CHAN`/`$DIODE`/`$ERNG` (záznam verze 2+),
-`$CALIB`, `$ITIME,10`, `$TICK,0.000128`, `$ERROR` pro nepoužitelný
-záznam; za ní `$TIME` a `$FSEQ`. **Zbytek ve formátu 2.0** (popis
-v [AIRDOS/OUTPUT_FORMAT.md](AIRDOS/OUTPUT_FORMAT.md)) do stage 12: bloky po
-10 s (`$START`/`$E`/`$STOP`), `$ENV` po 5 min, `$BATT` po 30 min,
-`$RTCCHK`. Text jde přes `Print` (třída `Out` v `output.h`), řádky se
+Formát **xDOS v2.1** (`MAJOR`.`MINOR` = 2.1), co je specifické pro AIRDOS
+v [AIRDOS/OUTPUT_FORMAT.md](AIRDOS/OUTPUT_FORMAT.md). Začátek každého
+souboru: hlavička z `xDOS-lib` (`writeHeader()`: `$DATAFORMAT`, `$DOS`,
+`$DIG`/`$DIG_NAME`, `$ADC`/`$ADC_NAME`, `$BATP`, `$CHAN`/`$DIODE`/`$ERNG`
+ze záznamu verze 2+, `$CALIB`, `$ITIME,10`, `$TICK,0.000128`, `$ERROR`),
+`$FSEQ` (rozšíření AIRDOS), `#HW_CAPS`, `$TIME` a `$RTCCHK` (obojí i na
+`Serial1`). `$TIME`: epocha = Unix čas při nule stop-watch, bez platné
+synchronizace 0 a prázdné stáří; `$RTCCHK` `INIT`, když se RTC při startu
+resetovalo. Bloky po 10 s (`$START`/`$E`/`$STOP`), `$ENV` po 5 min s `NaN`
+za neosazený nebo selhavší senzor, `$BATT` po 30 min — vynechaný, když
+gauge nejde přečíst. Text jde přes `Print` (třída `Out` v `output.h`), řádky se
 nesestavují v paměti. Zápis na SD: `sdOpen()` (`SD.begin()` a otevření
 souboru pro každou skupinu řádků), výpis přes buffer `SD_BUFFER_SIZE` (64 B,
 `config.h`; každé `File::write()` má pevnou režii, bez bufferu by ji platilo

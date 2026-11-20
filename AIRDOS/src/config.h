@@ -10,7 +10,7 @@
 #define ADCTYPE "USTSIPIN03A"
 
 #define MAJOR 2   // Data format
-#define MINOR 0   // Features
+#define MINOR 1   // Features
 
 #define DEBUG
 

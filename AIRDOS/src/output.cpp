@@ -180,27 +180,24 @@ static void printDateTime(Print &o, uint32_t unixTime)
 }
 
 // $TIME line from the RTC reading done before (readRTC()): when the file
-// was actually created, not when the measurement started.
+// was actually created, not when the measurement started. Unix time =
+// epoch (Unix time at stop-watch 0, 0 without a valid synchronization) +
+// RTC seconds; the sync age is empty without a valid synchronization.
 static void printTimeLine(Print &o)
 {
-  uint32_t current_unix_time = 0;
-  uint32_t sync_age = 0;
-  if (rtcSyncUnixTime() > 0)
-  {
-    current_unix_time = getCurrentUnixTime();
-    sync_age = rtcSeconds() - rtcSyncSeconds();
-  }
+  uint32_t epoch = rtcEpoch();
+  uint32_t now = epoch + rtcSeconds();
 
   o.print(F("$TIME,"));
   o.print(rtcSeconds());
   o.print(',');
-  o.print(rtcSyncUnixTime());
+  o.print(epoch);
   o.print(',');
-  o.print(current_unix_time);
+  o.print(now);
   o.print(',');
-  o.print(sync_age);
+  if (rtcSyncValid()) o.print(rtcSeconds() - rtcSyncSeconds());
   o.print(',');
-  printDateTime(o, current_unix_time);
+  printDateTime(o, now);
   o.println();
 }
 
@@ -212,27 +209,21 @@ static void printReg(Print &o, uint8_t value)
   printHex(o, value);
 }
 
-void writeRtcCheck()
+// $RTCCHK from the last readRTC() and the check at start-up
+// (rtcCheckMode()): INIT when the RTC was reset then, OK otherwise.
+static void printRtcCheck(Print &o)
 {
   uint8_t r07, r28;
-  pcf85263a::readModeRegisters(r07, r28, RTC_ADDR);
-  bool ok = pcf85263a::modeOk(r07, r28);
-  if (!ok) pcf85263a::resetStopwatch(RTC_ADDR);
-
-  // Log the check to SD card and UART1
-  readRTC();
-  sdOpen();
-  Out o(TO_SD | TO_USB);
+  rtcModeRegisters(r07, r28);
   o.print(F("$RTCCHK,"));
   o.print(rtcSeconds());
   o.print('.');
   o.print(rtcHundredths());
-  o.print(ok ? F(",OK,reg07=") : F(",INIT,reg07="));
+  o.print(rtcModeWasOk() ? F(",OK,reg07=") : F(",INIT,reg07="));
   printReg(o, r07);
   o.print(F(",reg28="));
   printReg(o, r28);
   o.println();
-  sdClose();
 }
 
 // ---- $ENV and $BATT ----
@@ -249,24 +240,26 @@ static void printCountAndTime(Print &o, uint16_t count)
   o.print(',');
 }
 
-// Soft reset and one low repeatability measurement. A sensor that does not
-// answer (or fails the CRC) gives -45.0 degC and 0.0 % as the former
-// library did (raw values 0) - NaN comes with format v2.1 (ROADMAP).
+// Soft reset and one low repeatability measurement; NaN when the sensor
+// does not answer or fails the CRC.
 static void readSht31(uint8_t addr, float &temperature, float &humidity)
 {
-  uint16_t rawT = 0, rawH = 0;
+  uint16_t rawT, rawH;
   sht31::softReset(addr);
-  sht31::measure(addr, sht31::Repeatability::Low, rawT, rawH);
+  if (sht31::measure(addr, sht31::Repeatability::Low, rawT, rawH) != I2cResult::Ok)
+  {
+    temperature = humidity = NAN;
+    return;
+  }
   temperature = sht31::temperatureC(rawT);
   humidity = sht31::humidityPercent(rawH);
 }
 
-// Reset, PROM and both conversions at OSR 256. A sensor that does not answer
-// gives -9.99 for both as the former library did; the PROM CRC is not
-// enforced yet (not verified on hardware).
+// Reset, PROM and both conversions at OSR 256; NaN when the sensor does
+// not answer. The PROM CRC is not enforced yet (not verified on hardware).
 static void readMs5611(float &temperature, float &pressure)
 {
-  temperature = pressure = -9.99f;
+  temperature = pressure = NAN;
   if (!i2cProbe(MS5611_ADDR)) return;
 
   ms5611::Prom prom;
@@ -322,37 +315,38 @@ void writeEnv(uint16_t count)
   disableSD();
 }
 
-// Standard command of the gauge, -1 on an error.
-static int16_t gaugeWord(uint8_t cmd)
-{
-  int16_t value;
-  if (bq34z100::readWord(cmd, value, BQ34Z100) != I2cResult::Ok) return -1;
-  return value;
-}
-
 void writeBatt(uint16_t count)
 {
   enableSD();
 
   readRTC();
 
-  int16_t voltage = gaugeWord(bq34z100::kCmdVoltage);              // mV
-  int16_t current = gaugeWord(bq34z100::kCmdAverageCurrent);       // mA
-  int16_t remaining = gaugeWord(bq34z100::kCmdRemainingCapacity);  // mAh
-  int16_t full = gaugeWord(bq34z100::kCmdFullChargeCapacity);      // mAh
-  double temperature = gaugeWord(bq34z100::kCmdTemperature) * 0.1 - 273.15;  // 0.1 K -> degC
+  // All five values or no $BATT: its integer fields cannot be NaN (v2.1).
+  int16_t voltage, current, remaining, full, t;
+  bool ok = bq34z100::readWord(bq34z100::kCmdVoltage, voltage, BQ34Z100) == I2cResult::Ok &&
+            bq34z100::readWord(bq34z100::kCmdAverageCurrent, current, BQ34Z100) == I2cResult::Ok &&
+            bq34z100::readWord(bq34z100::kCmdRemainingCapacity, remaining, BQ34Z100) == I2cResult::Ok &&
+            bq34z100::readWord(bq34z100::kCmdFullChargeCapacity, full, BQ34Z100) == I2cResult::Ok &&
+            bq34z100::readWord(bq34z100::kCmdTemperature, t, BQ34Z100) == I2cResult::Ok;
+  if (!ok)
+  {
+    Serial1.println(F("#BATT not readable"));
+    disableSD();
+    return;
+  }
+  double temperature = t * 0.1 - 273.15;  // 0.1 K -> degC
 
   sdOpen();
   Out o(TO_SD | TO_DEBUG);
   o.print(F("$BATT,"));
   printCountAndTime(o, count);
-  o.print(voltage);
+  o.print((uint16_t)voltage);    // mV
   o.print(',');
-  o.print(current);
+  o.print(current);              // mA, negative when discharging
   o.print(',');
-  o.print(remaining);
+  o.print((uint16_t)remaining);  // mAh
   o.print(',');
-  o.print(full);
+  o.print((uint16_t)full);       // mAh
   o.print(',');
   printFixed(o, temperature, 2);
   o.println();
@@ -514,18 +508,22 @@ void sdClose()
   digitalWrite(LED3, LOW);
 }
 
-// Header of a log file: identification, $TIME, $FSEQ.
+// Start of a log file: the header, $FSEQ, #HW_CAPS, then $TIME and
+// $RTCCHK (in every file, v2.1). The time lines go to Serial1 too.
 static void writeFileHeader()
 {
   readRTC();
   sdOpen();
   Out o(TO_SD);
   printLogHeader(o);
-  printTimeLine(o);
   o.print(F("$FSEQ,"));
   o.print(fileSequence);
   o.print(',');
   o.println(sessionStartUnix);
+  printHwCaps(o);
+  Out both(TO_SD | TO_USB);
+  printTimeLine(both);
+  printRtcCheck(both);
   sdClose();
 }
 

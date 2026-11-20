@@ -110,6 +110,9 @@ void setup()
   digitalWrite(DRESET, HIGH);
 
   pcf85263a::initStopwatch(RTC_ADDR);
+  // Stop-watch mode? If not, the RTC is reset to it (INIT in $RTCCHK of
+  // every file) - before any time is taken.
+  rtcCheckMode();
 
   wdt_enable(WDTO_8S);  // watchdog for preventing I2C hanging
 
@@ -135,7 +138,7 @@ void setup()
   logSetBoards(&analogBoard, &digitalBoard);
 
   hwDetect(analogBoard);
-  printHwCaps();
+  printHwCaps(Serial1);
 
   enableSD();
   {
@@ -143,11 +146,7 @@ void setup()
     printLogHeader(usb);
   }
 
-  logStart(getCurrentUnixTime());
-
-  // Check RTC registers and initialize to stopwatch mode if necessary.
-  // The log file is chosen by now, so the check goes to the card too.
-  writeRtcCheck();
+  logStart(getCurrentUnixTime());  // first file: header, $TIME, $RTCCHK
 
   disableSD();
 

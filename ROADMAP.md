@@ -38,16 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 12 — Formát xDOS v2.1
-
-Hlavička je z knihovny od stage 09; zbytek výstupu: `$TIME` a `$RTCCHK`
-v každém souboru, `$ENV` s `NaN` i za osazený senzor, jehož čtení selže (viz
-[HW_VARIANTY.md](HW_VARIANTY.md#selhání-za-běhu)), maska `hw_caps`
-v hlavičce, `$ERROR` při chybách,
-pole `$START`/`$E`/`$STOP` podle spec. `MAJOR`/`MINOR` = 2.1.
-`OUTPUT_FORMAT.md` přepsat na v2.1 (rozdíly proti spec, např. `$FSEQ`,
-vyznačit). Ověřit parser `$STOP` v `AIRDOS05/fw_rp` a načtení v dosview.
-
 ### 13 — CI a dokumentace
 
 `build_matrix.yaml` i pro `airdos05`, `TYPE`/`DIGTYPE`/`ADCTYPE` podle

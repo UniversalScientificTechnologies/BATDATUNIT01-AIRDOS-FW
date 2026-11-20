@@ -91,10 +91,6 @@ void rpLinkEnd();
 
 // ---- Status messages ----
 
-// RTC in the stop-watch mode? If not, reset it to it; $RTCCHK (OK / INIT
-// with the mode registers) to the card and Serial1.
-void writeRtcCheck();
-
 // $ENV (SHT31 x2, MS5611) and $BATT (gauge) of block `count`.
 void writeEnv(uint16_t count);
 void writeBatt(uint16_t count);

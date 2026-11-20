@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 12 — Formát xDOS v2.1 (2026-11-21)
+
+Celý výstup ve v2.1 (verze 2.1): `$TIME` a `$RTCCHK` v každém souboru,
+`$TIME` s epochou a prázdným stářím bez platné synchronizace (reset RTC
+synchronizaci zneplatní), `NaN` v `$ENV` za selhavší senzor, `$BATT`
+vynechaný při chybě gauge, `#HW_CAPS` v hlavičce. Kontrola RTC před prvním
+časem. Nový `OUTPUT_FORMAT.md`. Neověřeno na HW ani v dosview.
+
 ## Stage 11 — AIRDOS05: předávání dat do RP2040 (2026-11-21)
 
 Blok jde do RP2040 jako ve FW AIRDOS05 (start RP2040 souběžně se zápisem

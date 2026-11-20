@@ -35,8 +35,9 @@ enum HwCap : uint16_t
 void hwDetect(const xdos::BoardRecord &analog);
 bool hw(uint16_t cap);
 uint16_t hwCaps();
-// "#HW_CAPS,0x<mask>,<eeprom|default>,<bits>" on Serial1.
-void printHwCaps();
+// "#HW_CAPS,0x<mask>,<eeprom|default>,<bits>" - on Serial1 at start-up
+// and in the header of every log file.
+void printHwCaps(Print &o);
 
 // ---- Analog power POWER3V3 ----
 
@@ -102,8 +103,21 @@ uint8_t rtcHundredths();
 // The last synchronization from the EEPROM record (rtc_history[0]): Unix
 // time and the stop-watch seconds at that moment; 0, 0 = not synchronized.
 void rtcSetSync(uint32_t unixTime, uint32_t rtcSecondsAtSync);
-uint32_t rtcSyncUnixTime();
 uint32_t rtcSyncSeconds();
 
-// Unix time from the last readRTC() and the synchronization.
+// Once at start-up: RTC in the stop-watch mode (registers 0x07, 0x28)? If
+// not, it is reset to it - the time is then relative only (INIT).
+void rtcCheckMode();
+bool rtcModeWasOk();                 // OK / INIT of $RTCCHK
+void rtcModeRegisters(uint8_t &reg07, uint8_t &reg28);  // as read by rtcCheckMode()
+
+// The synchronization applies: a sync record, the RTC not reset at
+// start-up and its counter not below the one at the synchronization.
+bool rtcSyncValid();
+
+// Unix time at which the stop-watch counter was 0 (0 without a valid
+// synchronization): Unix time = rtcEpoch() + rtcSeconds().
+uint32_t rtcEpoch();
+
+// Unix time from the last readRTC(): rtcEpoch() + rtcSeconds().
 uint32_t getCurrentUnixTime();

@@ -60,17 +60,17 @@ void hwDetect(const BoardRecord &analog)
   }
 }
 
-void printHwCaps()
+void printHwCaps(Print &o)
 {
-  Serial1.print(F("#HW_CAPS,0x"));
-  Serial1.print(hw_caps, HEX);
-  Serial1.print(hw(HW_CAPS_FROM_EEPROM) ? F(",eeprom") : F(",default"));
-  if (hw(HW_RP2040)) Serial1.print(F(",RP2040"));
-  if (hw(HW_BATTERY)) Serial1.print(F(",BATTERY"));
-  if (hw(HW_SHT31_A)) Serial1.print(F(",SHT31_A"));
-  if (hw(HW_SHT31_B)) Serial1.print(F(",SHT31_B"));
-  if (hw(HW_MS5611)) Serial1.print(F(",MS5611"));
-  Serial1.println();
+  o.print(F("#HW_CAPS,0x"));
+  o.print(hw_caps, HEX);
+  o.print(hw(HW_CAPS_FROM_EEPROM) ? F(",eeprom") : F(",default"));
+  if (hw(HW_RP2040)) o.print(F(",RP2040"));
+  if (hw(HW_BATTERY)) o.print(F(",BATTERY"));
+  if (hw(HW_SHT31_A)) o.print(F(",SHT31_A"));
+  if (hw(HW_SHT31_B)) o.print(F(",SHT31_B"));
+  if (hw(HW_MS5611)) o.print(F(",MS5611"));
+  o.println();
 }
 
 // ---- Analog power POWER3V3 ----
@@ -300,17 +300,44 @@ void rtcSetSync(uint32_t unixTime, uint32_t rtcSecondsAtSync)
   eeprom_sync_rtc_seconds = rtcSecondsAtSync;
 }
 
-uint32_t rtcSyncUnixTime()
-{
-  return eeprom_sync_time;
-}
-
 uint32_t rtcSyncSeconds()
 {
   return eeprom_sync_rtc_seconds;
 }
 
+static bool rtcOk = true;
+static uint8_t rtcReg07 = 0xFF;
+static uint8_t rtcReg28 = 0xFF;
+
+void rtcCheckMode()
+{
+  pcf85263a::readModeRegisters(rtcReg07, rtcReg28, RTC_ADDR);
+  rtcOk = pcf85263a::modeOk(rtcReg07, rtcReg28);
+  if (!rtcOk) pcf85263a::resetStopwatch(RTC_ADDR);
+}
+
+bool rtcModeWasOk()
+{
+  return rtcOk;
+}
+
+void rtcModeRegisters(uint8_t &reg07, uint8_t &reg28)
+{
+  reg07 = rtcReg07;
+  reg28 = rtcReg28;
+}
+
+bool rtcSyncValid()
+{
+  return eeprom_sync_time > 0 && rtcOk && rtc_current_time_s >= eeprom_sync_rtc_seconds;
+}
+
+uint32_t rtcEpoch()
+{
+  return rtcSyncValid() ? eeprom_sync_time - eeprom_sync_rtc_seconds : 0;
+}
+
 uint32_t getCurrentUnixTime()
 {
-  return rtc_current_time_s+eeprom_sync_time-eeprom_sync_rtc_seconds;
+  return rtcEpoch() + rtc_current_time_s;
 }
