@@ -1,5 +1,7 @@
-// AIRDOS on BATDATUNIT01 - start-up. The measurement itself runs in
-// measurementRun() (measurement.cpp), see STATE.md for the modules.
+// AIRDOS on BATDATUNIT01: start-up and the dispatcher of the modes.
+// Every mode has a function that runs until the mode is left and returns
+// the next one (ARCHITEKTURA.md, "Režimy a stavový automat"); the rules
+// are in modes.cpp.
 
 #include "wiring_private.h"
 #include <avr/wdt.h>
@@ -8,12 +10,17 @@
 
 #include "config.h"
 #include "bms_env.h"
+#include "board.h"
 #include "measurement.h"
+#include "modes.h"
 #include "output.h"
 #include "power.h"
 #include "record.h"
 #include "rtc.h"
 #include "usb_mode.h"
+
+static Mode mode = Mode::Start;
+static Mode previous = Mode::Start;
 
 void setup()
 {
@@ -39,62 +46,18 @@ void setup()
   Serial1.print("#I2C Force Bus Owner:");
   Serial1.println(i2c_switch_forceTakeBus(),BIN);
 
-  pinMode(ACONNECT, INPUT);      // detection of analog frontend
-  pinMode(ENUM_FTDI_USB, INPUT); // detection of USB
-  pinMode(RTS, INPUT);           // UART handshake
+  boardInit();
 
-  pinMode(BTN_USER_A, INPUT);   // Button st the front panel
+  batteryDetect();  // and the charger accordingly
 
-  pinMode(DRESET, OUTPUT);   // peak detetor
-  pinMode(DSET, OUTPUT);
-  pinMode(CONV, INPUT);
+  mode = nextMode(Mode::Start, boardReadPins());
+  previous = mode;
+}
 
-  pinMode(BUZZER, OUTPUT); // Set the buzzer pin as an output
-  pinMode(LED1, OUTPUT);
-  pinMode(LED2, OUTPUT);
-  pinMode(LED3, OUTPUT);
-
-  pinMode(SPI_MUX_SEL, OUTPUT);   // SDcard/ADC
-  digitalWrite(SPI_MUX_SEL, HIGH); // ADC
-
-  pinMode(EXT_I2C_EN, OUTPUT); 
-
-  pinMode(POWER3V3, OUTPUT);    // Analog power 3.3 V
-  digitalWrite(POWER3V3, HIGH); // on
-  pinMode(POWER5V, OUTPUT);     // Analog power 5 V
-  digitalWrite(POWER5V, HIGH);  // on
-
-  pinMode(SDpower, OUTPUT);  // SDcard interface
-  pinMode(SDmode, OUTPUT);
-  pinMode(SS, OUTPUT);
-  pinMode(MOSI, INPUT);
-  pinMode(MISO, INPUT);
-  pinMode(SCK, OUTPUT);
-
-  digitalWrite(SDpower, HIGH);   // SD card power on
-  digitalWrite(SS, HIGH);        // Disable SD card
-  digitalWrite(SCK, LOW);        
-  delay(100); 
-
-  digitalWrite(SDmode, LOW);     // SD card reader oscilator off
-
-  pinMode(EXT_I2C_EN, OUTPUT);    // Disable external I2C
-  digitalWrite(EXT_I2C_EN, LOW);
-
-  // Detect battery presence and configure charger accordingly
-  configCharger(false);
-  delay(100);
-  batteryPresent = detectBatteryPresence(detectedBatteryMv);
-  configCharger(batteryPresent);
-  
-  if (digitalRead(ACONNECT) || !digitalRead(BTN_USER_A) )  // Analog board disconnected, or button for usbServiceMode
-  {
-    usbServiceMode();    
-    powerOffWithDischarge();        
-    while(true); // Waiting for reset
-
-  }
-
+// Entry action of the measurement (once): RTC, EEPROM records, header,
+// first log file, timers.
+static void measureEnter()
+{
   digitalWrite(EXT_I2C_EN, HIGH); // Enable external I2C
 
   blinkLeds(true,false,false,80,5);
@@ -108,7 +71,6 @@ void setup()
   digitalWrite(DSET, LOW);       // Disable ADC
   digitalWrite(DRESET, HIGH);
 
-
   rtcInit();
   
   wdt_disable();
@@ -118,33 +80,27 @@ void setup()
   // Read current RTC time
   readRTC();
   Serial1.print("#RTC_TIME,");
-  Serial1.println(rtc_current_time_s);
+  Serial1.println(rtcSeconds());
 
-  // Read sync_time and device name from internal EEPROM (digital cfg)
+  // Sync time from the digital board record, names, serial numbers and
+  // calibration for the header from both records.
   DosimeterEeprom eeprom_record = {};
   if (readEEPROMRecord(EEPROM_DIGITAL_CFG_ADDR, eeprom_record))
   {
-    eeprom_sync_time = eeprom_record.rtc_history[0].reference_timestamp;
-    eeprom_sync_rtc_seconds = eeprom_record.rtc_history[0].rtc_value_at_reference_timestamp;
+    rtcSetSync(eeprom_record.rtc_history[0].reference_timestamp,
+               eeprom_record.rtc_history[0].rtc_value_at_reference_timestamp);
   }
   else
   {
     Serial1.println("#EEPROM read failed");
-    eeprom_sync_time = 0;
-    eeprom_sync_rtc_seconds = 0;
+    rtcSetSync(0, 0);
   }
 
-  // Read device name from analog cfg EEPROM
   DosimeterEeprom eeprom_adc_record = {};
-  if (readEEPROMRecord(EEPROM_ANALOG_CFG_ADDR, eeprom_adc_record))
-  {
-
-  }
-  else
+  if (!readEEPROMRecord(EEPROM_ANALOG_CFG_ADDR, eeprom_adc_record))
   {
     Serial1.println("#EEPROM analog read failed");
   }
-
 
   enableSD();
   initLogHeader(eeprom_record, eeprom_adc_record);
@@ -161,8 +117,7 @@ void setup()
   CheckRTCconfig();
 
   disableSD();
-  
-   
+
   digitalWrite(EXT_I2C_EN, LOW); // Disable external I2C
   blinkLeds(false,false,true,80,5);
   digitalWrite(LED1, LOW);
@@ -175,7 +130,42 @@ void setup()
   measurementTimersInit();
 }
 
+static Mode runMeasure()
+{
+  static bool entered = false;
+  if (!entered)
+  {
+    entered = true;
+    measureEnter();
+  }
+  return measurementRun();
+}
+
+static Mode runPowerOff(Mode from)
+{
+  powerOff();  // returns only if the power-off did not happen
+  return afterIgnoredPowerOff(from, false);
+}
+
+static Mode runDischargeOff(Mode from)
+{
+  powerOffWithDischarge();  // returns only if the power-off did not happen
+  return afterIgnoredPowerOff(from, true);
+}
+
 void loop()
 {
-  measurementRun();
+  Mode next = mode;
+  switch (mode)
+  {
+    case Mode::Measure:      next = runMeasure(); break;
+    case Mode::UsbSdReader:
+    case Mode::UsbI2c:       next = usbServiceRun(mode); break;
+    case Mode::PowerOff:     next = runPowerOff(previous); break;
+    case Mode::DischargeOff: next = runDischargeOff(previous); break;
+    case Mode::Halt:         while (true) {}  // waiting for the watchdog reset
+    case Mode::Start:        break;
+  }
+  previous = mode;
+  mode = next;
 }

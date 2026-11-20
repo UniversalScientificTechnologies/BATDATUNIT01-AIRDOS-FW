@@ -85,7 +85,7 @@ TX1/INT1 (D 11) PD3 17|        |24 PC2 (D 18) TCK
 #define RTS         29   // PA5
 #define BTN_USER_A  30   // PA6
 //#define BTN_USER_B  31   // PA7
-#define ENUM_FTDI_USB 21 // PC5 = LOW = USB connected
+#define ENUM_FT260_USB 21 // PC5, #ENUM_FTDI_USB in the schematic: FT260 DIO7, LOW = enumerated by a USB host
 
 #define RTC_ADDR 0x51
 #define CHARGER_ADDR 0x6A

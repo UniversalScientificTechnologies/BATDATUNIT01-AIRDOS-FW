@@ -8,10 +8,31 @@
 
 using namespace xdos;
 
-uint8_t rtc_current_time_s100; //.00 part of RTC time
-uint32_t rtc_current_time_s;  // Current RTC time in seconds
-uint32_t eeprom_sync_time;  // Last sync time from EEPROM
-uint32_t eeprom_sync_rtc_seconds; //how many second was on rtc timer when eeprom sync was done
+static uint8_t rtc_current_time_s100; //.00 part of RTC time
+static uint32_t rtc_current_time_s;  // Current RTC time in seconds
+static uint32_t eeprom_sync_time;  // Last sync time from EEPROM
+static uint32_t eeprom_sync_rtc_seconds; //how many second was on rtc timer when eeprom sync was done
+
+uint32_t rtcSeconds()
+{
+  return rtc_current_time_s;
+}
+
+uint8_t rtcHundredths()
+{
+  return rtc_current_time_s100;
+}
+
+void rtcSetSync(uint32_t unixTime, uint32_t rtcSecondsAtSync)
+{
+  eeprom_sync_time = unixTime;
+  eeprom_sync_rtc_seconds = rtcSecondsAtSync;
+}
+
+uint32_t getCurrentUnixTime()
+{
+  return rtc_current_time_s+eeprom_sync_time-eeprom_sync_rtc_seconds;
+}
 
 // Stop-watch time of the RTC; the last values stay when it cannot be read.
 void readRTC()

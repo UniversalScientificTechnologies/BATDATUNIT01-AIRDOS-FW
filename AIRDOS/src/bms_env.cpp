@@ -15,8 +15,8 @@ using namespace xdos;
 
 // ---- Charger and battery gauge ----
 
-bool batteryPresent = true;
-uint16_t detectedBatteryMv = 0;
+static bool batteryPresent = true;
+static uint16_t detectedBatteryMv = 0;
 
 // Charger register, 0 on an error.
 uint8_t readChargerReg(uint8_t regaddr)
@@ -134,17 +134,35 @@ int16_t readBat(int8_t regaddr)
   return value;
 }
 
+void batteryDetect()
+{
+  configCharger(false);
+  delay(100);
+  batteryPresent = detectBatteryPresence(detectedBatteryMv);
+  configCharger(batteryPresent);
+}
+
+bool batteryIsPresent()
+{
+  return batteryPresent;
+}
+
+uint16_t batteryDetectedMv()
+{
+  return detectedBatteryMv;
+}
+
 // ---- Status messages $ENV and $BATT ----
 
 // "<count>,<rtc seconds>.<hundredths>," - beginning of $ENV and $BATT,
 // from the last readRTC().
 static void printCountAndTime(Print &o)
 {
-  o.print(count);
+  o.print(blockCount());
   o.print(',');
-  o.print(rtc_current_time_s);
+  o.print(rtcSeconds());
   o.print('.');
-  o.print(rtc_current_time_s100);
+  o.print(rtcHundredths());
   o.print(',');
 }
 

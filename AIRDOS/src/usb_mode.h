@@ -4,6 +4,7 @@
 #pragma once
 
 #include "config.h"
+#include "modes.h"
 
 // ---- I2C bus switch PCA9541 ----
 
@@ -12,4 +13,7 @@ bool i2c_switch_isBusMine();
 
 // ---- USB service mode ----
 
-void usbServiceMode();
+// Runs UsbSdReader or UsbI2c (entry action, then the loop) and returns the
+// next mode: the other USB mode (button), PowerOff (long press) or
+// DischargeOff (VBUS missing).
+Mode usbServiceRun(Mode mode);

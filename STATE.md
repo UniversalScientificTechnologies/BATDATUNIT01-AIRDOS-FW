@@ -48,14 +48,29 @@ SPACEDOS04 (stage 22 tamtéž), konstanty a piny v `config.h`:
 
 | modul | obsah |
 |---|---|
-| `main` | `setup()`: piny, napájení, baterie, USB režim, RTC, záznamy EEPROM, hlavička, první soubor; `loop()` volá `measurementRun()` |
-| `measurement` | časovače 1 a 3, ISR (`store`), smyčka měření, `$START`/`$E`/`$STOP`, plánování `$ENV`/`$BATT`, `count` |
+| `main` | `setup()`: sériové linky, I2C, piny, baterie, první rozhodnutí; dispečer režimů v `loop()`; vstupní akce měření (RTC, záznamy EEPROM, hlavička, první soubor) |
+| `modes` | režimy a pravidla přechodů (`nextMode()`, `classifyPress()`, počítadlo VBUS, pokračování po neprovedeném vypnutí) — čistá logika, nativní testy |
+| `board` | piny a napájecí větve při startu, vstupy pro režimy (GPIO, sběrnice a VBUS), tlačítko s odpočtem na LED |
+| `measurement` | časovače 1 a 3, ISR (`store`), smyčka měření a rozhodnutí na konci bloku, `$START`/`$E`/`$STOP`, plánování `$ENV`/`$BATT`, počet bloků |
 | `output` | napájení SD, zápis řádku, hledání a střídání souborů, `$FSEQ`; tóny bzučáku a LED |
-| `record` | čtení záznamů a sériových čísel z EEPROM; hlavička souboru (`logHeader`, `githash.h`) |
+| `record` | čtení záznamů a sériových čísel z EEPROM; hlavička souboru (`githash.h`) |
 | `bms_env` | nabíječka, detekce baterie, VBUS, gauge BQ34Z100; `$ENV` (SHT31 ×2, MS5611) a `$BATT` |
-| `rtc` | RTC ve stop-watch režimu, unixový čas, `$RTCCHK`, `$TIME` |
-| `power` | vypnutí tlačítkem, s vybitím C21, ship mode |
+| `rtc` | RTC ve stop-watch režimu, synchronizace z EEPROM, unixový čas, `$RTCCHK`, `$TIME` |
+| `power` | ship mode, vybití C21 |
 | `usb_mode` | USB servisní režim (čtečka SD / USB-I2C); přepínač I2C sběrnice PCA9541 |
+
+Stav vlastní moduly (`static`), mezi moduly žádné `extern`.
+
+## Režimy
+
+Stavový automat podle [ARCHITEKTURA.md](ARCHITEKTURA.md#režimy-a-stavový-automat)
+(1:1 s chováním před stage 06): `Start` → `Measure` nebo `UsbSdReader`;
+`Measure` rozhoduje na konci bloku (tlačítko, analogová část), USB režimy
+v každém průchodu smyčkou (tlačítko, VBUS); `PowerOff` / `DischargeOff`
+po neprovedeném vypnutí (externí napájení) pokračují podle
+`afterIgnoredPowerOff()`, z konce USB režimu `Halt` (restart watchdogem).
+Tlačítko: pod 3 s krátký, 3–15 s dlouhý, přes 15 s zaseknuté. Zvláštnosti
+dnešního chování k rozhodnutí jsou v ARCHITEKTURA.md.
 
 ## I2C a ovladače
 
@@ -90,10 +105,10 @@ neověřený.
 
 Ověření na kusu, která čekají na HW: [TESTY_HW.md](TESTY_HW.md).
 
-Testy v tomto repu nejsou (ovladače mají nativní testy v `xDOS-lib`).
-`pio run` (`airdos04`, `bootloader_stk500v2`, `HWTEST`) projde bez
-varování. Statická RAM
-3358 B z 16 384 (`.data` 518, `.bss` 2840; z toho buffery událostí
-`event_time`/`event_channel`/`event_time2` 1500 B), flash 27 702 B
+Nativní testy pravidel režimů (`pio test -e native` v `AIRDOS/`, 6 testů);
+ovladače mají nativní testy v `xDOS-lib`. `pio run` (`airdos04`,
+`bootloader_stk500v2`, `HWTEST`) projde bez varování. Statická RAM
+3365 B z 16 384 (z toho buffery událostí
+`event_time`/`event_channel`/`event_time2` 1500 B), flash 28 262 B
 ze 129 024. Halda už nedrží výstup (dřív `String` bloku měření až ~5 kB
 a hlavička), používá ji jen knihovna SD pro otevřený soubor.

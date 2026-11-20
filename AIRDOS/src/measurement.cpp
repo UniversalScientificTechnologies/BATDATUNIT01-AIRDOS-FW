@@ -4,23 +4,29 @@
 #include <avr/wdt.h>
 
 #include "bms_env.h"
+#include "board.h"
 #include "output.h"
 #include "power.h"
 #include "rtc.h"
 
-uint16_t count = 0;
-uint16_t histogram[CHANNELS];
-uint16_t event_time[MAX_EVENTS];
-uint8_t event_time2[MAX_EVENTS];
-uint16_t event_channel[MAX_EVENTS];
-uint16_t events_counter;
-boolean clicks = false;
+static uint16_t count = 0;
+static uint16_t histogram[CHANNELS];
+static uint16_t event_time[MAX_EVENTS];
+static uint8_t event_time2[MAX_EVENTS];
+static uint16_t event_channel[MAX_EVENTS];
+static uint16_t events_counter;
+static boolean clicks = false;
 
 // Number of 5 s periods in the running integration block; changed by the
 // Timer 1 ISR, hence volatile.
-volatile uint8_t store = 0;
-uint8_t batt = 0;
-uint8_t env = 0;
+static volatile uint8_t store = 0;
+static uint8_t batt = 0;
+static uint8_t env = 0;
+
+uint16_t blockCount()
+{
+  return count;
+}
 
 // Timer 1 interrupt service routine (ISR)
 ISR(TIMER1_COMPA_vect)
@@ -46,12 +52,10 @@ static void printBlock(Print &o, uint16_t systime)
      uint32_t long_event_time;
      if (0 == event_time2[n])  
      {
-       //long_event_time =  2 * _5S - event_time[n];
        long_event_time =  event_time[n];
      }
      else
      {
-       //long_event_time =  _5S - event_time[n];
        long_event_time =  _5S + event_time[n];
      };
      
@@ -65,9 +69,9 @@ static void printBlock(Print &o, uint16_t systime)
   o.print(F("$STOP,"));
   o.print(count);
   o.print(',');
-  o.print(rtc_current_time_s);
+  o.print(rtcSeconds());
   o.print('.');
-  o.print(rtc_current_time_s100);
+  o.print(rtcHundredths());
   o.print(',');
   o.print(systime);
   o.print(',');
@@ -145,19 +149,30 @@ void measurementTimersInit()
   sei(); // re-enable interrupts
 }
 
-inline void PostIntegration() __attribute__((always_inline));
+// Decision at the end of a block (measurement stopped): the button with
+// the reaction of the measurement (clicks, before the countdown as
+// before), then the analog board - and nextMode().
+static Mode blockEndDecision()
+{
+  Button button = Button::None;
+  if (digitalRead(BTN_USER_A) == LOW)
+  {
+    playClickChangeTone();
+    clicks = !clicks;
+    button = waitButtonRelease();
+  }
+  Inputs in = boardReadPins();
+  in.button = button;
+  digitalWrite(LED2, !in.analogConnected);  // red LED: analog part disconnected
+  return nextMode(Mode::Measure, in);
+}
 
-inline void PostIntegration()
+// Rest of the end of a block: data out, $ENV / $BATT, next block.
+static void finishBlock()
 {
   store = 0;
   batt++;
   env++;
-
-  digitalWrite(LED2, digitalRead(ACONNECT));
-  if (digitalRead(ACONNECT))  // Analog part is disconnected?
-  {
-    powerOffWithDischarge();
-  }
 
   digitalWrite(DRESET, HIGH);
   digitalWrite(DSET, LOW);
@@ -198,7 +213,13 @@ inline void PostIntegration()
   event_time[0] = systime;
 }
 
-void measurementRun()
+// The end of a block was left for another mode (power-off that did not
+// happen): measurementRun() finishes it first when called again.
+static bool blockEndPending = false;
+static bool started = false;
+
+// First block: empty histogram, a dummy conversion, timers from zero.
+static void measurementBegin()
 {
   for(int n=0; n<CHANNELS; n++) // reset histogram
   {
@@ -222,6 +243,21 @@ void measurementRun()
   store = 0;
   batt = 0;
   env = 0;
+}
+
+Mode measurementRun()
+{
+  if (!started)
+  {
+    started = true;
+    measurementBegin();
+  }
+  else if (blockEndPending)
+  {
+    blockEndPending = false;
+    finishBlock();
+  }
+
   // dosimeter integration
   while(true)
   {
@@ -229,14 +265,13 @@ void measurementRun()
     {
       if (store >= 2) // Data out every 10 s
       {
-        if (!digitalRead(BTN_USER_A))
+        Mode next = blockEndDecision();
+        if (next != Mode::Measure)
         {
-          playClickChangeTone();
-          clicks = !clicks;
-          powerOffByButton();
-        };
-
-        PostIntegration();
+          blockEndPending = true;
+          return next;
+        }
+        finishBlock();
       }
     };
     // Signal is going down, we can run ADC
@@ -246,9 +281,7 @@ void measurementRun()
 
     if (clicks)
     {
-      //if (adcVal>=CHANNELS) PORTD ^= 0x80; // digitalWrite(BUZZER, !digitalRead(BUZZER)); // buzzer click
-      if (adcVal>=CHANNELS) PORTD ^= 0x20; // LED2 blick
-      //if (adcVal>=CHANNELS) PORTD ^= 0xA0; // LED2 blick & BUZZER click
+      if (adcVal>=CHANNELS) PORTD ^= 0x20; // LED2 blinks with every event above threshold
     };
     
     if (adcVal<CHANNELS)  // Record single event if energy is above threshold
@@ -257,11 +290,9 @@ void measurementRun()
     }
     else
     {
-//adcVal = 65535;
       if (events_counter<MAX_EVENTS) 
       {
-        uint16_t reltime = TCNT1; //uint16_t reltime = TCNT1L; reltime |= TCNT1H<<8;
-//reltime = 40000;
+        uint16_t reltime = TCNT1;
         event_time[events_counter] = reltime;
         event_time2[events_counter] = store;
         event_channel[events_counter] = adcVal;

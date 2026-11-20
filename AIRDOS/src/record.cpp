@@ -117,7 +117,7 @@ void printLogHeader(Print &o)
   o.println(calibration_version);
 
   o.print(F("$BATP,"));
-  o.print(batteryPresent ? '1' : '0');
+  o.print(batteryIsPresent() ? '1' : '0');
   o.print(',');
-  o.println(detectedBatteryMv); // measured once at start-up
+  o.println(batteryDetectedMv()); // measured once at start-up
 }

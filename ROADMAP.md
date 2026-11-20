@@ -34,31 +34,9 @@ maskou schopností.
 
 ## Stages
 
-Stages 06–07 jsou úklid a testovatelnost podle
-[ARCHITEKTURA.md](ARCHITEKTURA.md); v každém se uklidí moduly, na které
-sahá (sdílené globální proměnné → stav vlastněný modulem, pojmenování,
-komentáře v kódu anglicky, mrtvý a zakomentovaný kód, `const` a typy
-argumentů), zbytek ve stage 06. Pro všechny platí:
-
-- **Pozor na cenu volání:** měřicí smyčka (`measurementRun()`) a ISR
-  Timer1 se nesmí zpomalit — v nich žádná volání přes moduly navíc,
-  proměnné sdílené s ISR `volatile`. Ověřit disassemblerem smyčky měření
-  (před/po) a porovnáním RAM a flash; mimo smyčku (start, konec bloku)
-  na volání tolik nezáleží.
-- Výstup beze změny, pokud stage neříká jinak.
-- Zjištěné konvence zapsat do `CLAUDE.md` (platí i pro úpravy
-  v SPACEDOS04).
-
-### 06 — Deska a stavový automat
-
-Vrstva desky BATDATUNIT01 (piny, napájecí větve, multiplexer SPI,
-vypínání, vybití C21, tlačítko, LED, bzučák) a režimy jako stavový automat
-podle [ARCHITEKTURA.md](ARCHITEKTURA.md#režimy-a-stavový-automat):
-refaktor 1:1, hybridní tvar (`nextMode()`, `classifyPress()` čisté
-s nativními testy v tomto repu, měřicí smyčka beze změny), vstupy čte
-vrstva desky. Úklid zbylého sdíleného stavu.
-Chybová politika: watchdogy kolem I2C (2 s / 8 s) zjednodušit, když
-zaseknutou sběrnici řeší timeout Wire (stage 04); po ověření na HW.
+Pro stage 07 a další platí z úklidu (konvence v `CLAUDE.md`): měřicí
+smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
+pokud stage neříká jinak.
 
 ### 07 — Testy v simavr
 
@@ -139,6 +117,11 @@ env nebo ze záznamu. Opravit `README.md` a `PLATFORMIO.md`.
 
 ## Otevřené otázky
 
+- **Chybová politika:** watchdogy kolem I2C (2 s / 8 s) zjednodušit, když
+  zaseknutou sběrnici řeší timeout Wire; po ověření na HW (PWR-09).
+- **Změny chování režimů** — zvláštnosti dnešního chování v
+  [ARCHITEKTURA.md](ARCHITEKTURA.md#zvláštnosti-k-pozdějšímu-rozhodnutí),
+  každá jako samostatné rozhodnutí.
 - **Nabíječka, registr 0x02:** `configCharger()` zapisuje 0x60 s komentářem
   „input current limit 440 mA“ (`(440/40) << 5`, jen dolní bajt), ale 0x02
   je u BQ25628E nabíjecí proud ICHG [10:5] (vstupní limit IINDPM je 0x06).

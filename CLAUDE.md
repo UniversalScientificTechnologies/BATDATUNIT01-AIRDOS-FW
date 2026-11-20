@@ -106,9 +106,10 @@ pio run -t upload --upload-port /dev/ttyUSB0          # nahrání přes bootload
 pio run -e bootloader_stk500v2 -t upload --upload-port /dev/ttyUSB0  # bootloader + fuses
 ```
 
-Testy v tomto repu zatím nejsou; minimum je čistý překlad (`AIRDOS` i
-`HWTEST`). Čistá logika a ovladače v `xDOS-lib` se testují tam
-(`pio test -e native`, ovladače nad falešným I2C). Ovladače na kusu:
+Testy: `cd AIRDOS && pio test -e native` (čistá logika tohoto repa,
+dnes pravidla režimů `modes.cpp`) a čistý překlad `airdos04`,
+`bootloader_stk500v2` a `HWTEST`. Čistá logika a ovladače v `xDOS-lib` se
+testují tam (`pio test -e native`, ovladače nad falešným I2C). Ovladače na kusu:
 `cd HWTEST && pio run -t upload --upload-port /dev/serial/by-id/…`, výpis
 na `Serial1`. Build `airdos04` je čistý, bez varování
 (ověřeno lokálně s PlatformIO Core 6.1.19); varování překladu se nenechávají.
@@ -132,6 +133,13 @@ na `Serial1`. Build `airdos04` je čistý, bez varování
   Pole se v layoutu jen přidávají a CRC pokrývá délku danou `format_version`.
   Firmware proto musí počítat se záznamem vyšší verze, než zná.
 - Logika, která nepotřebuje hardware, patří spíš do `xDOS-lib` než sem.
+  Čistá logika specifická pro AIRDOS (např. `modes.cpp`) je bez Arduino
+  hlaviček a testuje se v prostředí `native` (`build_src_filter` jen na ni).
+- Stav patří modulu (`static`), ven jen funkce; žádné `extern` mezi
+  moduly. Měřicí smyčka a ISR se nesmí zpomalit — po změně v
+  `measurement.cpp` porovnat disassembler cesty signál → ADC → histogram.
+- Režimy: každý má funkci, která vrací další režim; pravidla přechodů jen
+  v `nextMode()` (ARCHITEKTURA.md).
 
 ## Otevřené otázky
 

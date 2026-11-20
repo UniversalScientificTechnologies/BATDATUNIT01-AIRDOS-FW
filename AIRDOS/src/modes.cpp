@@ -1,0 +1,66 @@
+#include "modes.h"
+
+Button classifyPress(uint32_t heldMs)
+{
+  if (heldMs > kButtonStuckMs) return Button::Stuck;
+  if (heldMs > kButtonLongMs) return Button::Long;
+  return Button::Short;
+}
+
+static Mode otherUsbMode(Mode m)
+{
+  return m == Mode::UsbSdReader ? Mode::UsbI2c : Mode::UsbSdReader;
+}
+
+Mode nextMode(Mode current, const Inputs &in, bool vbusGone)
+{
+  switch (current)
+  {
+    case Mode::Start:
+      // Analog board disconnected, or the button held at start-up.
+      if (!in.analogConnected || in.buttonDown) return Mode::UsbSdReader;
+      return Mode::Measure;
+
+    case Mode::Measure:
+      if (in.button == Button::Long) return Mode::PowerOff;
+      if (!in.analogConnected) return Mode::DischargeOff;
+      return Mode::Measure;
+
+    case Mode::UsbSdReader:
+    case Mode::UsbI2c:
+      if (vbusGone) return Mode::DischargeOff;
+      if (in.button == Button::Long) return Mode::PowerOff;
+      if (in.button != Button::None) return otherUsbMode(current);
+      return current;
+
+    default:
+      return current;
+  }
+}
+
+bool usbVbusGone(uint8_t &count, const Inputs &in)
+{
+  // Never while a host is connected or the USB master owns the bus.
+  if (in.usbHost || !in.busMine) return false;
+  if (in.externalPower == Tristate::No)
+  {
+    if (count < 255) count++;
+  }
+  else
+  {
+    count = 0;
+  }
+  return count > 10;
+}
+
+Mode afterIgnoredPowerOff(Mode from, bool discharged)
+{
+  switch (from)
+  {
+    case Mode::UsbSdReader:
+    case Mode::UsbI2c:
+      return discharged ? Mode::Halt : otherUsbMode(from);
+    default:
+      return from;
+  }
+}

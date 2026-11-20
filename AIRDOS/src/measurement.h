@@ -3,8 +3,14 @@
 #pragma once
 
 #include "config.h"
+#include "modes.h"
 
-extern uint16_t count;    // number of the integration block
+// Number of the integration block ($START, $STOP, $ENV, $BATT).
+uint16_t blockCount();
 
 void measurementTimersInit();
-void measurementRun();    // never returns
+// Runs the measurement; decides at the end of every block (nextMode()) and
+// returns the next mode when the measurement is to be left. Called again
+// (a power-off that did not happen) it finishes that end of block and
+// continues with the same block count.
+Mode measurementRun();

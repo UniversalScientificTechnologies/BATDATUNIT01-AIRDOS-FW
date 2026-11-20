@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 06 — Deska a stavový automat (2026-11-20)
+
+Režimy jako stavový automat 1:1 s dosavadním chováním: funkce na režim,
+dispečer v `loop()`, pravidla v čisté `nextMode()` s prvními nativními
+testy v tomto repu (`pio test -e native`); vrstva desky `board` (piny,
+vstupy, tlačítko). Žádné `extern` mezi moduly, pin `ENUM_FT260_USB`.
+Cesta signálu v měřicí smyčce beze změny (disassembler), neověřeno na HW.
+
 ## Stage 05 — Výstup (2026-11-20)
 
 Bez karty jde blok na FT260 bez koncového bajtu 0 a na `Serial1` jen

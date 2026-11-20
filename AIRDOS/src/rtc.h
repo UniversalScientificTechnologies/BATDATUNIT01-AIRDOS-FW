@@ -3,15 +3,17 @@
 
 #include "config.h"
 
-extern uint8_t rtc_current_time_s100; //.00 part of RTC time
-extern uint32_t rtc_current_time_s;  // Current RTC time in seconds
-extern uint32_t eeprom_sync_time;  // Last sync time from EEPROM
-extern uint32_t eeprom_sync_rtc_seconds; //how many second was on rtc timer when eeprom sync was done
+// Stop-watch time of the last readRTC(): seconds and hundredths.
+uint32_t rtcSeconds();
+uint8_t rtcHundredths();
 
-inline uint32_t getCurrentUnixTime()
-{
-  return rtc_current_time_s+eeprom_sync_time-eeprom_sync_rtc_seconds;
-}
+// The last synchronization of the RTC from the EEPROM record
+// (rtc_history[0]): Unix time and the stop-watch seconds at that moment;
+// 0, 0 = not synchronized.
+void rtcSetSync(uint32_t unixTime, uint32_t rtcSecondsAtSync);
+
+// Unix time from the last readRTC() and the synchronization.
+uint32_t getCurrentUnixTime();
 
 void rtcInit();
 void readRTC();

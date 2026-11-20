@@ -6,8 +6,11 @@
 
 // ---- Charger and battery gauge ----
 
-extern bool batteryPresent;
-extern uint16_t detectedBatteryMv;
+// At start-up: charging off, battery presence from its voltage, then the
+// charger configured for it (charging only with a battery).
+void batteryDetect();
+bool batteryIsPresent();
+uint16_t batteryDetectedMv();  // voltage measured by batteryDetect()
 
 uint8_t readChargerReg(uint8_t regaddr);
 uint16_t readChargerReg16(uint8_t regaddr);

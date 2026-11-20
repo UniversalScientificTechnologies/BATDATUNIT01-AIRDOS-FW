@@ -1,9 +1,9 @@
 # Architektura firmwaru
 
 Stav: **rozpracovaný návrh** — dohodnuté body jsou označené, zbytek je
-otevřený (viz [Otevřené](#otevřené)). Vrstvy 1 a 2 (ovladače, I2C) jsou
-realizované (stage 04, [STATE.md](STATE.md#i2c-a-ovladače)) kromě modelů
-pro simavr (stage 07). Podklad pro stages 04–07
+otevřený (viz [Otevřené](#otevřené)). Realizováno: vrstvy 1 a 2 (ovladače,
+I2C; stage 04, [STATE.md](STATE.md#i2c-a-ovladače)) kromě modelů pro simavr
+(stage 07), vrstva 3 a 4 (deska, režimy; stage 06). Podklad pro stages 04–07
 v [ROADMAP.md](ROADMAP.md).
 
 Cíl: čitelný firmware rozdělený na vrstvy, ovladače obvodů použitelné
@@ -135,6 +135,14 @@ se netýkají.
 
 ## Režimy a stavový automat
 
+Realizováno ve stage 06 (`modes.*`, `board.*`, dispečer v `main.cpp`,
+[STATE.md](STATE.md#režimy)). Odchylky od 1:1, všechny jen v okrajových
+případech: LED po odpočtu tlačítka se obnoví už před vypnutím (dřív až po
+neprovedeném vypnutí); dlouhý stisk a odpojená analogová část na konci
+téhož bloku s externím napájením — vybití C21 proběhne až o blok později
+(po neprovedeném vypnutí se rozpracovaný konec bloku jen dokončí); v USB
+režimu proběhne vstupní akce před první kontrolou VBUS.
+
 Dohodnuto pro stage 06: **refaktor 1:1** (dnešní chování včetně
 zvláštností, změny chování až jako samostatná rozhodnutí) a **hybridní
 tvar**:
@@ -178,7 +186,7 @@ AIRDOS05 nový stav nepřidá — přenos do RP2040 je akce na konci bloku.
 | vstup | zdroj | čtení |
 |---|---|---|
 | `analogConnected` | `ACONNECT` (PA3, `EXT_DETECTION_MCU`) | GPIO |
-| `usbHost` | `#ENUM_FTDI_USB` (PC5) — podle netlistu z **FT260** (DIO7), ne z FTDI: LOW = FT260 enumerovaný hostitelem; nabíječku či powerbanku nepozná. Ve vrstvě desky přejmenovat (např. `ENUM_FT260_USB`). | GPIO |
+| `usbHost` | `#ENUM_FTDI_USB` (PC5) — podle netlistu z **FT260** (DIO7), ne z FTDI: LOW = FT260 enumerovaný hostitelem; nabíječku či powerbanku nepozná. Ve firmwaru `ENUM_FT260_USB`. | GPIO |
 | `button` | `BTN_USER_A` (PA6) → událost `Short` / `Long` / `Stuck` (níže) | GPIO |
 | `busMine` | PCA9541 (`isBusMine()`) | I2C (strana ATmegy, dostupná vždy) |
 | `externalPower` | VBUS z ADC nabíječky: **ano / ne / neznámo**; neznámo, když sběrnice není naše (drží ji FT260) — pravidla s ním zacházejí jako s „ano“ (jako dnes) | I2C |
