@@ -2,6 +2,13 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 07 — Ovladače s funkcemi s účelem (2026-11-20)
+
+V `xDOS-lib` operace nabíječky (nastavení, měření VBAT, VBUS, ship mode) a
+RTC (inicializace a reset stop-watch, hodiny na INTA, kontrola režimu)
+s hodnotami firmwaru rozluštěnými podle datasheetu a nativními testy, že
+zapíší stejné bajty. Firmware beze změny (použije je stage 09).
+
 ## Stage 06 — Deska a stavový automat (2026-11-20)
 
 Režimy jako stavový automat 1:1 s dosavadním chováním: funkce na režim,

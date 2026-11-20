@@ -38,24 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 07 — Ovladače s funkcemi s účelem
-
-Práce v `../xDOS-lib`: ovladače nabídnou operace obvodu s pojmenovanými
-hodnotami, aby firmware nepsal čísla registrů
-([ARCHITEKTURA.md](ARCHITEKTURA.md#ovladače-obvodů)):
-
-- `bq25628`: nastavení nabíjení (dnešní `configCharger()`: zápis do
-  0x02, blok 0x14–0x19, NTC 0x1A, ADC 0x26) a měření VBAT s vybíjecím
-  pulzem (dnešní `detectBatteryPresence()`), VBUS;
-- `pcf85263a`: inicializace a reset stop-watch (dnešní `rtcInit()`,
-  `ResetRTC()`), výstup 1024 Hz na INTA a jeho vypnutí (vybití C21),
-  kontrola režimu (`CheckRTCconfig()`: reg 0x07, 0x28);
-- dnešní magické bajty rozluštit podle datasheetu; **nativní testy, že
-  nové funkce s dnešními hodnotami zapíší přesně stejné bajty** —
-  chování se nemění. Registr 0x02 nabíječky jen popsat (otevřená otázka).
-
-Firmware se v tomto stage nemění.
-
 ### 08 — `xDOS-lib`: záznam EEPROM a hlavička v2.1 přes `Print`
 
 Práce v `../xDOS-lib`:
@@ -83,7 +65,9 @@ Nový tvar souborů podle
 `usb_mode`, `output`, `board`, `modes`, `config.h`, `githash.h` —
 `bms_env`, `record`, `rtc`, `power` zaniknou. `setup()` celý v `main.cpp`
 (čte se shora dolů), funkce volané jednou se vrátí na místo volání;
-**žádné obaly ovladačů** — volají se přímo, s funkcemi ze stage 07, a
+**žádné obaly ovladačů** — volají se přímo, s operacemi `bq25628::setup()`,
+`measureVbatMv()`, `vbusAdcHigh()`, `enterShipMode()` a `pcf85263a::initStopwatch()`,
+`resetStopwatch()`, `clockOutOnInta()`, `readModeRegisters()`, a
 náhradní hodnoty při chybě se ošetří tam, kde se hodnota použije.
 
 Záznamy EEPROM (0x50 digitální, 0x53 analogový) čte a kontroluje knihovna
@@ -150,10 +134,16 @@ jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalov
 - **Změny chování režimů** — zvláštnosti dnešního chování v
   [ARCHITEKTURA.md](ARCHITEKTURA.md#zvláštnosti-k-pozdějšímu-rozhodnutí),
   každá jako samostatné rozhodnutí.
-- **Nabíječka, registr 0x02:** `configCharger()` zapisuje 0x60 s komentářem
-  „input current limit 440 mA“ (`(440/40) << 5`, jen dolní bajt), ale 0x02
-  je u BQ25628E nabíjecí proud ICHG [10:5] (vstupní limit IINDPM je 0x06).
-  Ponecháno beze změny, ověřit záměr a hodnotu na HW.
+- **Nabíječka, registr 0x02:** zapisuje se 0x60 (jen dolní bajt) s dřívějším
+  komentářem „input current limit 440 mA“. 0x02 je ale nabíjecí proud ICHG
+  (vstupní limit IINDPM je 0x06); s horními bity ICHG z resetu vyjde
+  ICHG = 11 = 440 mA, tedy nabíjecí proud 440 mA — jen dokud je horní bajt
+  v resetovém stavu (a watchdog nabíječky je vypnutý, jinak by ICHG
+  půlil). Rozhodnout: zapisovat celé 16bitové ICHG, a jestli 440 mA jako
+  nabíjecí proud sedí na článek. Popis v `xDOS-lib/src/drivers/bq25628.cpp`.
+- **Nabíječka, vyhrazené hodnoty:** nastavení zapisuje IBAT_PK = 00 v 0x19
+  (datasheet: vyhrazeno) a měření VBAT nastavuje bit 1 v 0x26 jako
+  „ADC_AVG_INIT“, který je ale bit 2 (bit 1 vyhrazený). Ponecháno 1:1.
 - **Testy na HW** čekají na kus, seznam v [TESTY_HW.md](TESTY_HW.md)
   (mj. `HWTEST/`, CRC PROM MS5611 — do potvrzení se nevynucuje). Chybí datasheety PCF85263A,
   PCA9541A a MS5611 (weby výrobců odmítají skriptované stažení) — doplnit

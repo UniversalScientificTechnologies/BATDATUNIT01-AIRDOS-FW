@@ -49,7 +49,7 @@ Firmware: `AIRDOS` = měřicí firmware (`AIRDOS/`), `HWTEST` = test ovladačů
 | PWR-05 | USB režim: čtečka SD a přepnutí na USB-I2C tlačítkem | `AIRDOS` | karta jako disk / I2C přes FT260 | — |
 | PWR-06 | USB režim: odpojení VBUS | `AIRDOS` | vypnutí po 10 kontrolách | — |
 | PWR-07 | kus s baterií a bez baterie | `AIRDOS` | `$BATP` podle detekce, nabíječka podle toho | — |
-| PWR-08 | nabíječka, zápis 0x60 do registru 0x02 | `HWTEST` / `AIRDOS` | zjistit skutečný účinek (ICHG, ne vstupní limit) | — |
+| PWR-08 | nabíječka, zápis 0x60 do registru 0x02 | `HWTEST` / `AIRDOS` | ICHG po nastavení = 440 mA (horní bajt 0x03 z resetu), nabíjecí proud odpovídá | — |
 | PWR-09 | watchdogy kolem I2C po zavedení timeoutu Wire | `AIRDOS` | podklad pro zjednodušení (stage 06) | — |
 | PWR-10 | bezbateriový kus: gauge osazený? co vrací `$BATT` | `HWTEST`, `AIRDOS` | rozhodnout, zda `$BATT` zapisovat | — |
 | PWR-11 | sběrnice u FT260 (USB-I2C z PC) za měření | `AIRDOS` | jak se chová konec bloku (RTC, senzory, vstupy) | — |
