@@ -33,8 +33,7 @@ void writeRTCreg(uint8_t reg, uint8_t value)
   pcf85263a::writeRegs(reg, &value, 1, RTC_ADDR);
 }
 
-// Reset RTC into stopwatch mode using the provided initialization sequence
-// and append a log entry to SD card (assumes SD is already initialized and `filename` is set).
+// Reset RTC into stopwatch mode using the provided initialization sequence.
 void ResetRTC()
 {
   // Use the exact sequence provided in AIRDOS04X for initialization

@@ -20,7 +20,7 @@ Abstrakce jen tam, kde čitelnost neklesne.
 | 4 | Režimy a hlavní smyčka | start → měření / USB servisní režim (čtečka SD, USB-I2C); vypnutí tlačítkem, odpojením analogové části, ztrátou VBUS; pokračování, když vypnutí ignoruje externí napájení | toto repo |
 | 5 | Měření | časovače, ISR, smyčka nad ADC, histogram, buffer událostí, bloky; určuje, co smí běžet mezi bloky | toto repo |
 | 6 | Výstup — formát | zprávy xDOS v2.1, hlavička ze záznamu EEPROM | `xDOS-lib` (stage 08) |
-| 7 | Výstup — cíle | `Out : Print`, soubory na SD (číslování, střídání, hlavička v souboru), `Serial1` (FTDI nebo RP2040), FT260 (`TO_HID`), protokol R/D s RP2040 | `Out` a správa souborů spíš `xDOS-lib`, linka do RP2040 toto repo |
+| 7 | Výstup — cíle | `Out : Print`, soubory na SD (číslování, střídání, hlavička v souboru), `Serial1` (FTDI nebo RP2040), FT260 (`TO_HID`), protokol R/D s RP2040 | toto repo (stage 05: `Out` a správa souborů jsou specifické pro AIRDOS — cíle `Serial1`/FT260, číslování souborů; do `xDOS-lib` až s druhým firmwarem, který je použije) |
 
 Průřezově:
 

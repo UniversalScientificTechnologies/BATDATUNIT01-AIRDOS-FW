@@ -44,29 +44,28 @@ void printFixed(Print &o, double value, uint8_t decimals);
 
 // ---- SD card and log files ----
 
-extern char filename[];
-extern uint16_t fn;
-extern boolean SDinserted;
-extern uint32_t measurement_start_unix_time; // Unix timestamp of measurement start (for $FSEQ)
-extern uint16_t file_seq;              // File sequence number within one measurement (0 = first file)
-
-void enableSD();
-void disableSD();
+void enableSD();   // SD card power on, SPI to the card
+void disableSD();  // SPI back to the ADC, SD card power off
 
 // Opens the log file for TO_SD (SD.begin() and open, LED3 on); false if
-// there is no card (SDinserted is then false). Every sdOpen() is closed with
-// sdClose(), which also reports a failure of the card on Serial1.
+// there is no card. Every sdOpen() is closed with sdClose(), which writes
+// the rest of the buffer and reports a failure of the card on Serial1.
 bool sdOpen();
 void sdClose();
 
-void updateUsedFile();
-void nextLogFile();
+// false once the card failed (no card, cannot be opened) - until a restart.
+bool sdCardPresent();
+
+// Start of a measurement session: the first free file and its header
+// ($FSEQ with sequence 0 and startUnixTime).
+void logStart(uint32_t startUnixTime);
+// Continue the session in the next file, with its own header.
+void logNextFile();
 
 // ---- Buzzer tones and LEDs ----
 
 void playUSBModeChangeTone();
 void playPowerOffTone();
-void playErrorTone();
 void playPowerOnTone();
 void playClickChangeTone();
-void blinkLeds(bool useLed1, bool useLed2,bool useLed3,uint16_t delayMs, uint8_t count);
+void blinkLeds(bool useLed1, bool useLed2, bool useLed3, uint16_t delayMs, uint8_t count);

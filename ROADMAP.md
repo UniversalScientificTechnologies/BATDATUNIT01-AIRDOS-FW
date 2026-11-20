@@ -34,7 +34,7 @@ maskou schopností.
 
 ## Stages
 
-Stages 05–07 jsou úklid a testovatelnost podle
+Stages 06–07 jsou úklid a testovatelnost podle
 [ARCHITEKTURA.md](ARCHITEKTURA.md); v každém se uklidí moduly, na které
 sahá (sdílené globální proměnné → stav vlastněný modulem, pojmenování,
 komentáře v kódu anglicky, mrtvý a zakomentovaný kód, `const` a typy
@@ -48,17 +48,6 @@ argumentů), zbytek ve stage 06. Pro všechny platí:
 - Výstup beze změny, pokud stage neříká jinak.
 - Zjištěné konvence zapsat do `CLAUDE.md` (platí i pro úpravy
   v SPACEDOS04).
-
-### 05 — Výstup
-
-- Pozůstatky ze stage 03: blok měření na `Serial` bez karty končí bajtem 0
-  (přeneseno ze `String`), dvojí výpis bloku na `Serial1` bez karty,
-  `SD.begin()` při každém zápisu — rozhodnout a upravit.
-- Změřit dobu zápisu bloku na SD (mrtvá doba mezi bloky) proti stavu před
-  stage 03 a pro `SD_BUFFER_SIZE` 64 / 128 / 512 B; podle toho velikost
-  bufferu. Potřebuje HW.
-- `Out` a správa souborů na SD (číslování, střídání, hlavička v souboru)
-  do `xDOS-lib`, pokud nevyjdou specifické pro AIRDOS.
 
 ### 06 — Deska a stavový automat
 
@@ -156,11 +145,13 @@ env nebo ze záznamu. Opravit `README.md` a `PLATFORMIO.md`.
   (mj. `HWTEST/`, CRC PROM MS5611 — do potvrzení se nevynucuje). Chybí datasheety PCF85263A,
   PCA9541A a MS5611 (weby výrobců odmítají skriptované stažení) — doplnit
   ručně do `xDOS-lib/docs/datasheets/`.
+- **Velikost bufferu pro SD** (`SD_BUFFER_SIZE`, dnes 64 B) podle měření
+  doby zápisu bloku (SD-01 v [TESTY_HW.md](TESTY_HW.md)).
 - **Soubor otevřený mezi bloky** místo `SD.begin()` a `open()` při každé
   skupině řádků — v SPACEDOS04 (stage 23 tam) zkrátil zápis bloku
   čtyřikrát. Pozor na výměnu a vytažení karty (`flush()` místo `close()`,
   detekce výměny podle CID). Možná pozdější optimalizace, rozhodne se po
-  měření ve stage 05. Zarovnání zápisů na sektory 512 B se nevyplácí
+  měření (SD-01). Zarovnání zápisů na sektory 512 B se nevyplácí
   (zbytek v RAM = ztráta při výpadku, nebo výplň).
 - Varianty hardwaru — viz [HW_VARIANTY.md, otevřené](HW_VARIANTY.md#otevřené).
 - Doplnit AIRDOS05 do `known_devices` v `xDOS-versions`.

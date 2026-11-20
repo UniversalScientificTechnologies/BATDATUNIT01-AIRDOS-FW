@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 05 — Výstup (2026-11-20)
+
+Bez karty jde blok na FT260 bez koncového bajtu 0 a na `Serial1` jen
+jednou; stav souborů (jméno, číslo, `$FSEQ`, karta) vlastní `output.cpp`
+(`logStart()`, `logNextFile()`, `sdCardPresent()`). `Out` a správa souborů
+zůstávají v AIRDOS, `SD.begin()` při každém zápisu zatím zůstává; měření
+zápisu na SD čeká na HW (SD-01).
+
 ## Stage 04 — I2C a ovladače obvodů (2026-11-20)
 
 Ovladače PCF85263A, BQ25628E, BQ34Z100, AT24CS64, PCA9541, SHT31 a MS5611

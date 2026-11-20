@@ -65,16 +65,27 @@ void printFixed(Print &o, double value, uint8_t decimals)
 
 // ---- SD card and log files ----
 
-char filename[13] = "";   // "<fn>.TXT"
-uint16_t fn;
-boolean SDinserted = true;
-uint32_t measurement_start_unix_time = 0; // Unix timestamp of measurement start (for $FSEQ)
-uint16_t file_seq = 0;              // File sequence number within one measurement (0 = first file)
+// Log files "<n>.TXT"; a measurement session starts in the lowest number
+// not used yet and continues in the following ones (logNextFile()).
+static char filename[13] = "";
+static uint16_t fileNumber;
+static uint16_t fileSequence = 0;      // file within the session, 0 = first ($FSEQ)
+static uint32_t sessionStartUnix = 0;  // Unix time of the session start ($FSEQ)
+
+// false after the card failed once; nothing is written to it any more
+// until a restart.
+static bool cardPresent = true;
 
 static void setFilename(uint16_t n)
 {
+  fileNumber = n;
   utoa(n, filename, 10);
   strcat(filename, ".TXT");
+}
+
+bool sdCardPresent()
+{
+  return cardPresent;
 }
 
 void enableSD()
@@ -95,27 +106,25 @@ static const __FlashStringHelper *sdError = NULL;  // reported by sdClose()
 
 bool sdOpen()
 {
-  sdActive = SDinserted;
+  sdActive = cardPresent;
   sdError = NULL;
-  if (!SDinserted) return false;
+  if (!cardPresent) return false;
 
   digitalWrite(LED3, HIGH);
-  // make sure that the default chip select pin is set to output
-  // see if the card is present and can be initialized:
-  if (!SD.begin(SS))//, SPI_HALF_SPEED))
+  // The card is initialized for every write (SD.begin()); opening the file
+  // once for the whole session would be faster - see ROADMAP.
+  if (!SD.begin(SS))
   {
     sdError = F("#SD init false");
-    SDinserted = false;
+    cardPresent = false;
   }
   else
   {
-    // open the file. note that only one file can be open at a time,
-    // so you have to close this one before opening another.
-    logFile = SD.open(filename, FILE_WRITE);
+    logFile = SD.open(filename, FILE_WRITE);  // appends
     if (!logFile)
     {
       sdError = F("#SD false");
-      SDinserted = false;
+      cardPresent = false;
     }
   }
   return logFile;
@@ -142,157 +151,114 @@ static void writeFileHeader()
   printLogHeader(o);
   printTimeLine(o);
   o.print(F("$FSEQ,"));
-  o.print(file_seq);
+  o.print(fileSequence);
   o.print(',');
-  o.println(measurement_start_unix_time);
+  o.println(sessionStartUnix);
   sdClose();
 }
 
-//file log rotation logic.
-//filename,fn <>
-//logHeader >
-void updateUsedFile()
+static void printFilename()
 {
+  Serial1.print(F("#Filename,"));
+  Serial1.println(filename);
+}
 
-  // make sure that the default chip select pin is set to output
-  // see if the card is present and can be initialized:
-  if (!SD.begin(SS))//, SPI_HALF_SPEED))
+void logStart(uint32_t startUnixTime)
+{
+  sessionStartUnix = startUnixTime;
+  fileSequence = 0;
+
+  if (!SD.begin(SS))
   {
     Serial1.println(F("#SD init false"));
-    SDinserted = false;
+    cardPresent = false;
   }
-  for (fn = 1; fn<MAXFILES; fn++) // find last file -- tohle najde nenižší neexistující, trochu riskantní
+  // The lowest number not on the card yet - a gap left by a deleted file
+  // is reused, the files of the session may then not be in a row.
+  uint16_t n;
+  for (n = 1; n < MAXFILES; n++)
   {
-     setFilename(fn);
-     if (SD.exists(filename) == 0) break;
+    setFilename(n);
+    if (SD.exists(filename) == 0) break;
   }
-  
-  if(fn==MAXFILES)
+  if (n == MAXFILES)
   {
+    // The last name (MAXFILES - 1) is appended to.
     Serial1.println(F("#No available File, MAXFILES reached"));
-    //fatal error...
   }
 
   blinkLeds(false,true,false,80,5);
   digitalWrite(LED2, HIGH);
 
-  Serial1.print(F("#Filename,"));
-  Serial1.println(filename);
-  //SD.end()
-
-  // The first file: file sequence 0, measurement start unix time
+  printFilename();
   writeFileHeader();
 }
 
-// Continue in the next file (fn + 1) and write the header to it, so each
-// rotated file can be identified on its own.
-void nextLogFile()
+void logNextFile()
 {
-  fn++;
-  setFilename(fn);
-  file_seq++;
-  Serial1.print(F("#Filename,"));
-  Serial1.println(filename);
-
+  setFilename(fileNumber + 1);
+  fileSequence++;
+  printFilename();
   writeFileHeader();
 }
 
 // ---- Buzzer tones and LEDs ----
 
-void playUSBModeChangeTone()
+// `cycles` periods of a square wave with the half period `halfUs`.
+static void beep(uint16_t halfUs, uint16_t cycles)
 {
-  // Signal: USB reader mode activated or normal mode resumed
-  // First tone sequence: 2 kHz (high pitched)
-  for( uint16_t n=0; n<200; n++)
+  for (uint16_t n = 0; n < cycles; n++)
   {
-    delayMicroseconds(250);
+    delayMicroseconds(halfUs);
     digitalWrite(BUZZER, HIGH);
-    delayMicroseconds(250);
-    digitalWrite(BUZZER, LOW);
-  }
-  // Second tone sequence: ~2.8 kHz (higher pitch)
-  for( uint16_t n=0; n<200; n++)
-  {
-    delayMicroseconds(180);
-    digitalWrite(BUZZER, HIGH);
-    delayMicroseconds(180);
+    delayMicroseconds(halfUs);
     digitalWrite(BUZZER, LOW);
   }
 }
 
+// USB reader mode activated or normal mode resumed: 2 kHz, then ~2.8 kHz.
+void playUSBModeChangeTone()
+{
+  beep(250, 200);
+  beep(180, 200);
+}
 
 void playPowerOffTone()
 {
-  for( uint16_t n=0; n<200; n++)
-  {
-    delayMicroseconds(250);
-    digitalWrite(BUZZER, HIGH);
-    delayMicroseconds(250);
-    digitalWrite(BUZZER, LOW);
-  }
-}
-
-void playErrorTone()
-{
-  for( uint16_t n=0; n<200; n++)
-  {
-    delayMicroseconds(250);
-    digitalWrite(BUZZER, HIGH);
-    delayMicroseconds(250);
-    digitalWrite(BUZZER, LOW);
-  }
+  beep(250, 200);  // 2 kHz
 }
 
 void playPowerOnTone()
 {
-  for( uint16_t n=0; n<200; n++)
-  {
-    delayMicroseconds(180);
-    digitalWrite(BUZZER, HIGH);
-    delayMicroseconds(180);
-    digitalWrite(BUZZER, LOW);
-  }
+  beep(180, 200);  // ~2.8 kHz
 }
 
 void playClickChangeTone()
 {
-   for( uint16_t n=0; n<200; n++)
-    {
-      delayMicroseconds(150);
-      pinMode(BUZZER, OUTPUT);
-      digitalWrite(BUZZER, HIGH);
-      delayMicroseconds(150);
-      pinMode(BUZZER, OUTPUT);
-      digitalWrite(BUZZER, LOW);
-    }
+  pinMode(BUZZER, OUTPUT);
+  beep(150, 200);  // ~3.3 kHz
 }
 
-void blinkLeds(bool useLed1, bool useLed2,bool useLed3,uint16_t delayMs, uint8_t count)
+// Blink the chosen LEDs `count` times, then restore all three.
+void blinkLeds(bool useLed1, bool useLed2, bool useLed3, uint16_t delayMs, uint8_t count)
 {
-  uint8_t led1=digitalRead(LED1);
-  uint8_t led2=digitalRead(LED2);
-  uint8_t led3=digitalRead(LED3); 
+  uint8_t led1 = digitalRead(LED1);
+  uint8_t led2 = digitalRead(LED2);
+  uint8_t led3 = digitalRead(LED3);
 
-  for( uint8_t n=0; n<count; n++)
+  for (uint8_t n = 0; n < count; n++)
   {
     delay(delayMs);
-    if(useLed1)
-      digitalWrite(LED1, HIGH);
-    if(useLed2)
-      digitalWrite(LED2, HIGH);
-    if(useLed3)
-      digitalWrite(LED3, HIGH);
+    if (useLed1) digitalWrite(LED1, HIGH);
+    if (useLed2) digitalWrite(LED2, HIGH);
+    if (useLed3) digitalWrite(LED3, HIGH);
     delay(delayMs);
-    if(useLed1)
-      digitalWrite(LED1, LOW);
-    if(useLed2)
-      digitalWrite(LED2, LOW);
-    if(useLed3)
-      digitalWrite(LED3, LOW);
+    if (useLed1) digitalWrite(LED1, LOW);
+    if (useLed2) digitalWrite(LED2, LOW);
+    if (useLed3) digitalWrite(LED3, LOW);
   }
 
   digitalWrite(LED1, led1);
   digitalWrite(LED2, led2);
   digitalWrite(LED3, led3);
-
 }

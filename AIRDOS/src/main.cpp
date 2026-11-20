@@ -154,12 +154,10 @@ void setup()
     printLogHeader(usb);  // print header
   }
 
-  measurement_start_unix_time = getCurrentUnixTime();
-  file_seq = 0;
-  updateUsedFile();
+  logStart(getCurrentUnixTime());
 
   // Check RTC registers and initialize to stopwatch mode if necessary.
-  // SD is already initialized here and `filename` set, so logging is possible.
+  // The log file is chosen by now, so the check goes to the card too.
   CheckRTCconfig();
 
   disableSD();

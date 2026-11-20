@@ -22,9 +22,14 @@ hlavička `$DOS`, `$DIG`/`$DIG_NAME`, `$ADC`/`$ADC_NAME`, `$CALIB`, `$BATP`,
 nesestavují v paměti. Zápis na SD: `sdOpen()` (`SD.begin()` a otevření
 souboru pro každou skupinu řádků), výpis přes buffer `SD_BUFFER_SIZE` (64 B,
 `config.h`; každé `File::write()` má pevnou režii, bez bufferu by ji platilo
-každé číslo), `sdClose()` zapíše zbytek a zavře soubor. Bez karty jde blok
-měření na `Serial` (po bajtech s handshake RTS, zakončený bajtem 0 a `\r\n`)
-a znovu na `Serial1`. Data hlavičky (sériová čísla, první bajty záznamů,
+každé číslo), `sdClose()` zapíše zbytek a zavře soubor. Karta, která
+jednou selže (`SD.begin()` nebo otevření), se do restartu nepoužívá
+(`sdCardPresent()`). Bez karty jde blok měření na FT260 (`Serial`, po
+bajtech s handshake RTS) a na `Serial1` — tam jen jednou (s `DEBUG` už jako
+ladicí kopie). Soubory `<n>.TXT`: sezení začne nejnižším volným číslem
+(mezera po smazaném souboru se použije), po `MAX_MEASUREMENTS` blocích
+pokračuje dalším číslem s vlastní hlavičkou a `$FSEQ` +1; stav souborů drží
+jen `output.cpp` (`logStart()`, `logNextFile()`). Data hlavičky (sériová čísla, první bajty záznamů,
 jména, kalibrace) se při startu uloží do RAM (`record.cpp`), analogová
 EEPROM je za měření nedostupná.
 
@@ -89,6 +94,6 @@ Testy v tomto repu nejsou (ovladače mají nativní testy v `xDOS-lib`).
 `pio run` (`airdos04`, `bootloader_stk500v2`, `HWTEST`) projde bez
 varování. Statická RAM
 3358 B z 16 384 (`.data` 518, `.bss` 2840; z toho buffery událostí
-`event_time`/`event_channel`/`event_time2` 1500 B), flash 27 954 B
+`event_time`/`event_channel`/`event_time2` 1500 B), flash 27 702 B
 ze 129 024. Halda už nedrží výstup (dřív `String` bloku měření až ~5 kB
 a hlavička), používá ji jen knihovna SD pro otevřený soubor.

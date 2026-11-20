@@ -20,9 +20,7 @@
 #define CHANNELS 4 // number of channels in the buffer for histogram
 #define MAX_EVENTS 300 // number of events per integration time
 
-#define MAXFILESIZE MAX_MEASUREMENTS * BYTES_MEASUREMENT // in bytes, 4 MB per day, 28 MB per week, 122 MB per month
-#define MAX_MEASUREMENTS 11000ul // in measurement cycles, 5 500 per day
-#define BYTES_MEASUREMENT 400ul // number of bytes per one measurement
+#define MAX_MEASUREMENTS 11000ul // blocks per log file (~1.3 days at 10 s, ~4 MB at ~400 B per block)
 #define MAXFILES 200 // maximal number of files on the SD card
 #define _5S 39063  // ticks of timer during 5 s
 

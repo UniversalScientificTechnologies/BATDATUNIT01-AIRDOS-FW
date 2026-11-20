@@ -99,22 +99,14 @@ static void DataOut()
   }
   sdClose();
 
-  if(!SDinserted)
+  if (!sdCardPresent())
   {
+    // No card: the block goes to the FT260 (HID, with the RTS handshake)
+    // and to the debug terminal - unless the debug copy went there already.
     digitalWrite(LED2, HIGH);
-    // Debug output if SD card is not inserted: to HID (with the RTS
-    // handshake), then to the debug terminal.
-    {
-      Out hid(TO_HID);
-      printBlock(hid, systime);
-      hid.write((uint8_t)0);  // as the former String output: its terminating 0 went out too
-    }
-    Serial.println();             // print to HID
-    {
-      Out usb(TO_USB);
-      printBlock(usb, systime);  // print to debug terminal
-      usb.println();
-    }
+    Out o(TO_HID | (TO_USB & ~TO_DEBUG));
+    printBlock(o, systime);
+    o.println();
   }
   digitalWrite(LED3, LOW);
   digitalWrite(LED2, LOW);
@@ -123,7 +115,7 @@ static void DataOut()
   if (count > MAX_MEASUREMENTS)
   {
     count = 0;
-    nextLogFile();
+    logNextFile();
   }
 
   disableSD();

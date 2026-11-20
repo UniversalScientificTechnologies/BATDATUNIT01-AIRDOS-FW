@@ -29,13 +29,13 @@ Firmware: `AIRDOS` = měřicí firmware (`AIRDOS/`), `HWTEST` = test ovladačů
 | OUT-01 | start, hlavička, bloky, `$ENV`, `$BATT` | `AIRDOS` | běží jako dřív, soubory na kartě | — |
 | OUT-02 | výstup proti dřívějšímu firmwaru (stejný kus a karta) | `AIRDOS`, `starý` | soubor a `Serial1` shodné až na časové hodnoty a `$DOS` | — |
 | OUT-03 | střídání souborů (`count > MAX_MEASUREMENTS`) | `AIRDOS` | nový soubor s hlavičkou, `$FSEQ` +1 | — |
-| OUT-04 | bez karty | `AIRDOS` | blok na FT260 (čte se HID knihovnou) a na `Serial1` | — |
+| OUT-04 | bez karty | `AIRDOS` | blok na FT260 (čte se HID knihovnou, bez bajtu 0) a na `Serial1` jednou | — |
 
-## Zápis na SD (stage 05)
+## Zápis na SD
 
 | ID | Co ověřuje | Firmware | Očekává se | Stav |
 |---|---|---|---|---|
-| SD-01 | doba zápisu bloku (mrtvá doba mezi bloky) pro `SD_BUFFER_SIZE` 64 / 128 / 512 B a pro `starý` | `AIRDOS` | podklad pro volbu bufferu | — |
+| SD-01 | doba zápisu bloku (mrtvá doba mezi bloky) pro `SD_BUFFER_SIZE` 64 / 128 / 512 B a pro `starý` | `AIRDOS` | podklad pro volbu bufferu a pro soubor otevřený mezi bloky | — |
 | SD-02 | vytažení a vrácení karty za běhu | `AIRDOS` | definované chování (dnes `SDinserted = false` do restartu) | — |
 
 ## Napájení a režimy
