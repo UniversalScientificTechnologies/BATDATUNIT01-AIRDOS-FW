@@ -5,6 +5,46 @@
 #include "config.h"
 #include "modes.h"
 
+#include <xdos_eeprom.h>
+
+// ---- Hardware capabilities (HW_VARIANTY.md) ----
+
+enum HwCap : uint16_t
+{
+  // from the device type in the analog record, or HW_CAPS_DEFAULT
+  HW_RP2040 = 1 << 0,             // RP2040 on the analog board (AIRDOS05)
+  // detected at start-up
+  HW_BATTERY = 1 << 1,            // main battery present (batteryDetect())
+  HW_SHT31_A = 1 << 2,            // SHT31 answers on 0x44
+  HW_SHT31_B = 1 << 3,            // SHT31 answers on 0x45
+  HW_MS5611 = 1 << 4,             // MS5611 answers on 0x77
+  // source flag
+  HW_CAPS_FROM_EEPROM = 1u << 15,  // HW_RP2040 from a valid record, not the build default
+};
+
+// What a unit has without a valid analog record - set by the build env
+// (platformio.ini: airdos04 0, airdos05 HW_RP2040).
+#ifndef HW_CAPS_DEFAULT
+#define HW_CAPS_DEFAULT 0
+#endif
+
+// Once at the start of the measurement, after batteryDetect() and with the
+// external I2C and the analog power on: fills the capabilities. With an
+// RP2040 the analog power goes off (as the FW AIRDOS05: the RP2040 runs
+// only while a block is handed over).
+void hwDetect(const xdos::BoardRecord &analog);
+bool hw(uint16_t cap);
+uint16_t hwCaps();
+// "#HW_CAPS,0x<mask>,<eeprom|default>,<bits>" on Serial1.
+void printHwCaps();
+
+// ---- Analog power POWER3V3 ----
+
+// The analog board power (on AIRDOS05 it powers the RP2040 too) with a use
+// count: on with the first user, off after the last one.
+void analogPowerAcquire();
+void analogPowerRelease();
+
 // ---- Battery ----
 
 // At start-up: charging off, battery presence from its voltage (with a

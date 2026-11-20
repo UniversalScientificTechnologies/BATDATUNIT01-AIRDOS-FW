@@ -1,6 +1,10 @@
 # Varianty hardwaru
 
-Stav: **dohodnutý návrh**, realizuje stage 10 v [ROADMAP.md](ROADMAP.md).
+Stav: **realizováno** (stage 10, [STATE.md](STATE.md#varianty-hardwaru)).
+Odchylky od návrhu: `hwDetect()` běží ve vstupní akci měření (po načtení
+záznamů, s externím I2C), ne na začátku `setup()` — USB režim masku
+nepotřebuje; `HW_BATTERY` bere výsledek `batteryDetect()`; `POWER3V3`
+drží počítadlo (`analogPowerAcquire()` / `analogPowerRelease()`).
 Jak firmware rozliší varianty hardwaru, na kterých běží, a jak podle nich
 upraví chování.
 

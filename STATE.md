@@ -10,8 +10,27 @@ fakta a konvence v [CLAUDE.md](CLAUDE.md). Změny se sem promítají na místo.
 - **AIRDOS05:** nepodporovaný. Většina změn z `AIRDOS05/fw/AIRDOS05`
   (watchdog, `MCUSR`, `rtc_history`, `EXT_I2C_EN` a PCA9541 v USB režimu)
   už v kódu je; chybí napájení a handshake RP2040 a odeslání bloku.
-- Varianty hardwaru se nerozlišují; dohodnutý návrh v [HW_VARIANTY.md](HW_VARIANTY.md)
-  (stage 10).
+- Varianty hardwaru: maska `hw_caps` (`hwDetect()`, `hw()` v `board`),
+  viz [Varianty hardwaru](#varianty-hardwaru).
+
+## Varianty hardwaru
+
+Maska schopností podle [HW_VARIANTY.md](HW_VARIANTY.md), plní ji
+`hwDetect()` jednou ve vstupní akci měření (po načtení záznamů, externí
+I2C zapnuté), za běhu jen `hw(HW_…)`; při startu `#HW_CAPS,0x…` na
+`Serial1`:
+
+- `HW_RP2040` z analogového záznamu (AIRDOS, `device_version` 5), bez
+  použitelného záznamu z `HW_CAPS_DEFAULT` buildu (env `airdos04` 0,
+  `airdos05` `HW_RP2040`); `HW_CAPS_FROM_EEPROM` podle toho;
+- `HW_BATTERY` z `batteryDetect()` (hlavička `$BATP`);
+- `HW_SHT31_A`, `HW_SHT31_B`, `HW_MS5611` podle ACK — neosazený senzor
+  se nečte, v `$ENV` `NaN`.
+
+Napájení analogové části `POWER3V3` s počítadlem uživatelů
+(`analogPowerAcquire()` / `Release()`): start, `writeEnv()`. S RP2040 se
+při `hwDetect()` analogová část na 1 s vypne (5 V zpět, 3,3 V zůstane
+vypnuté) jako ve FW AIRDOS05.
 
 ## Výstup
 

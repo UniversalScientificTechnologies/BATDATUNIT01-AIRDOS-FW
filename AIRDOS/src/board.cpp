@@ -5,8 +5,88 @@
 #include <drivers/bq25628.h>
 #include <drivers/pca9541.h>
 #include <drivers/pcf85263a.h>
+#include <drivers/xdos_i2c.h>
 
 using namespace xdos;
+
+// ---- Hardware capabilities ----
+
+static uint16_t hw_caps = 0;
+
+bool hw(uint16_t cap)
+{
+  return (hw_caps & cap) != 0;
+}
+
+uint16_t hwCaps()
+{
+  return hw_caps;
+}
+
+void hwDetect(const BoardRecord &analog)
+{
+  uint16_t caps = 0;
+
+  // The only place that knows what each device has.
+  if (recordUsable(analog.status))
+  {
+    caps |= HW_CAPS_FROM_EEPROM;
+    const DosimeterEeprom &r = analog.record;
+    if (r.device_type == DEVICE_TYPE_AIRDOS && r.hardware_version.device_version == 5)
+      caps |= HW_RP2040;
+  }
+  else
+  {
+    caps |= HW_CAPS_DEFAULT & HW_RP2040;
+  }
+
+  if (batteryIsPresent()) caps |= HW_BATTERY;
+  if (i2cProbe(SHT31_ADDR_PRIMARY)) caps |= HW_SHT31_A;
+  if (i2cProbe(SHT31_ADDR_SECONDARY)) caps |= HW_SHT31_B;
+  if (i2cProbe(MS5611_ADDR)) caps |= HW_MS5611;
+
+  hw_caps = caps;
+
+  if (hw(HW_RP2040))
+  {
+    // As the FW AIRDOS05: the analog part off for 1 s (the RP2040 starts
+    // from reset at the first block), 5 V back on, 3.3 V stays off.
+    Serial1.println("#Analog part off");
+    analogPowerRelease();
+    digitalWrite(POWER5V, LOW);
+    delay(1000);
+    digitalWrite(POWER5V, HIGH);
+    Serial1.println("#Analog part on");
+  }
+}
+
+void printHwCaps()
+{
+  Serial1.print(F("#HW_CAPS,0x"));
+  Serial1.print(hw_caps, HEX);
+  Serial1.print(hw(HW_CAPS_FROM_EEPROM) ? F(",eeprom") : F(",default"));
+  if (hw(HW_RP2040)) Serial1.print(F(",RP2040"));
+  if (hw(HW_BATTERY)) Serial1.print(F(",BATTERY"));
+  if (hw(HW_SHT31_A)) Serial1.print(F(",SHT31_A"));
+  if (hw(HW_SHT31_B)) Serial1.print(F(",SHT31_B"));
+  if (hw(HW_MS5611)) Serial1.print(F(",MS5611"));
+  Serial1.println();
+}
+
+// ---- Analog power POWER3V3 ----
+
+static uint8_t analogPowerUsers = 0;
+
+void analogPowerAcquire()
+{
+  if (analogPowerUsers++ == 0) digitalWrite(POWER3V3, HIGH);
+}
+
+void analogPowerRelease()
+{
+  if (analogPowerUsers == 0) return;
+  if (--analogPowerUsers == 0) digitalWrite(POWER3V3, LOW);
+}
 
 // ---- Battery ----
 

@@ -44,6 +44,8 @@ private:
 void printHex(Print &o, uint8_t value);
 // The same text as String(value, decimals) (dtostrf).
 void printFixed(Print &o, double value, uint8_t decimals);
+// printFixed(), "NaN" for a value that is not known.
+void printValue(Print &o, double value, uint8_t decimals);
 
 // ---- SD card and log files ----
 

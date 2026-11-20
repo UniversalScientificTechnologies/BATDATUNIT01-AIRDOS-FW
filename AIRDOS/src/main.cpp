@@ -70,7 +70,7 @@ void setup()
   digitalWrite(SPI_MUX_SEL, HIGH); // ADC
 
   pinMode(POWER3V3, OUTPUT);    // Analog power 3.3 V
-  digitalWrite(POWER3V3, HIGH); // on
+  analogPowerAcquire();         // on until the end of the start-up
   pinMode(POWER5V, OUTPUT);     // Analog power 5 V
   digitalWrite(POWER5V, HIGH);  // on
 
@@ -134,6 +134,9 @@ void setup()
   if (!recordUsable(analogBoard.status)) Serial1.println("#EEPROM analog read failed");
   logSetBoards(&analogBoard, &digitalBoard);
 
+  hwDetect(analogBoard);
+  printHwCaps();
+
   enableSD();
   {
     Out usb(TO_USB);
@@ -153,7 +156,7 @@ void setup()
   digitalWrite(LED1, LOW);
   digitalWrite(LED2, LOW);
 
-  digitalWrite(POWER3V3, LOW); // Analog power 3.3 V off
+  analogPowerRelease(); // Analog power 3.3 V off (already off with an RP2040)
 
   wdt_disable();
 

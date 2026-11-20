@@ -53,7 +53,8 @@ Rozpad do stages je v `ROADMAP.md`, aktuální stav ve `STATE.md`.
 
 ```
 AIRDOS/                 PlatformIO projekt firmwaru
-  platformio.ini        prostředí airdos04, bootloader_stk500v2
+  platformio.ini        prostředí airdos04, airdos05 (default HW_RP2040),
+                        bootloader_stk500v2, native (testy)
   src/config.h          typ zařízení, verze formátu, piny, I2C adresy
   src/main.cpp          setup(): start, detekce, hlavička, spuštění měření
   src/*.h, src/*.cpp    moduly, přehled ve STATE.md

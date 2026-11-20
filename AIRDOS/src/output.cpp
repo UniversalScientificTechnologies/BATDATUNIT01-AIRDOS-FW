@@ -1,6 +1,7 @@
 #include "output.h"
 
 #include <SD.h>
+#include <math.h>
 #include <stdlib.h>
 #include <avr/wdt.h>
 
@@ -71,6 +72,12 @@ void printFixed(Print &o, double value, uint8_t decimals)
   o.print(dtostrf(value, (decimals + 2), decimals, buf));
 }
 
+void printValue(Print &o, double value, uint8_t decimals)
+{
+  if (isnan(value)) o.print(F("NaN"));
+  else printFixed(o, value, decimals);
+}
+
 // ---- Header of a log file ----
 
 // githash.h is written by the UST CI as `String githash = "<sha>,<type>";`
@@ -101,7 +108,7 @@ void printLogHeader(Print &o)
   h.fwVersion = FW_VERSION;
   h.gitHashAndBuild = githash;
   h.hasBattery = true;
-  h.batteryPresent = batteryIsPresent();
+  h.batteryPresent = hw(HW_BATTERY);
   h.batteryMv = batteryDetectedMv();
   h.numChannels = 65536;            // 16-bit ADC
   h.integrationPeriodS = 10;        // two Timer 1 periods of 5 s
@@ -277,18 +284,19 @@ void writeEnv(uint16_t count)
 
   enableSD();
 
-  digitalWrite(POWER3V3, HIGH); // Analog power 3.3 V on 
+  analogPowerAcquire();           // Analog power 3.3 V on
   digitalWrite(EXT_I2C_EN, HIGH);// Enable external I2C
 
   readRTC();
 
-  float t1, h1, t2, h2, t3, p3;
-  readSht31(SHT31_ADDR_PRIMARY, t1, h1);
-  readSht31(SHT31_ADDR_SECONDARY, t2, h2);
-  readMs5611(t3, p3);
+  // A sensor that is not fitted (hwDetect()) is not read: NaN.
+  float t1 = NAN, h1 = NAN, t2 = NAN, h2 = NAN, t3 = NAN, p3 = NAN;
+  if (hw(HW_SHT31_A)) readSht31(SHT31_ADDR_PRIMARY, t1, h1);
+  if (hw(HW_SHT31_B)) readSht31(SHT31_ADDR_SECONDARY, t2, h2);
+  if (hw(HW_MS5611)) readMs5611(t3, p3);
   
   digitalWrite(EXT_I2C_EN, LOW);  // Disable external I2C
-  digitalWrite(POWER3V3, LOW);  // Analog power 3.3 V off
+  analogPowerRelease();           // Analog power 3.3 V off
 
   wdt_disable();
 
@@ -298,17 +306,17 @@ void writeEnv(uint16_t count)
   Out o(TO_SD | TO_DEBUG);
   o.print(F("$ENV,"));
   printCountAndTime(o, count);
-  printFixed(o, t1, 1);
+  printValue(o, t1, 1);
   o.print(',');
-  printFixed(o, h1, 1);
+  printValue(o, h1, 1);
   o.print(',');
-  printFixed(o, t2, 1);
+  printValue(o, t2, 1);
   o.print(',');
-  printFixed(o, h2, 1);
+  printValue(o, h2, 1);
   o.print(',');
-  printFixed(o, t3, 2);
+  printValue(o, t3, 2);
   o.print(',');
-  printFixed(o, p3, 2);
+  printValue(o, p3, 2);
   o.println();
   sdClose();
   disableSD();

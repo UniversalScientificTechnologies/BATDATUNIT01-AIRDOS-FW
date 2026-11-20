@@ -2,6 +2,13 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 10 — Varianty hardwaru `hw_caps` (2026-11-21)
+
+Maska schopností (`hwDetect()`, `hw()`): RP2040 z typu zařízení nebo
+z defaultu buildu (nové env `airdos05`), baterie, senzory podle ACK —
+neosazený senzor se nečte a v `$ENV` dá `NaN`. `POWER3V3` s počítadlem,
+s RP2040 vypnutí analogové části při startu jako FW AIRDOS05.
+
 ## Stage 09 — Přeuspořádání firmwaru (2026-11-21)
 
 13 souborů místo 21 (`bms_env`, `record`, `rtc`, `power` zanikly):
