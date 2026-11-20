@@ -6,8 +6,8 @@ Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
 Veškerý text jde přes třídu `Out : Print` (SD, `Serial1`, `Serial`), bez
 `String` a bez skládání řádků v paměti; formát 2.0 beze změny bajtů
-(hexa a desetinná čísla stejně jako dřív `String`). RAM 3436 → 3268 B
-statické a bez haldy pro výstup, flash 31 252 → 28 560 B. Timer 3 pro
+(hexa a desetinná čísla stejně jako dřív `String`); na SD přes buffer 64 B.
+RAM 3436 → 3334 B statické a bez haldy pro výstup, flash 31 252 → 28 740 B. Timer 3 pro
 `$STOP` se čte před výpisem bloku, ne po jeho sestavení. Neověřeno na HW.
 
 ## Stage 02 — Refaktor: rozdělení do modulů (2026-11-20)

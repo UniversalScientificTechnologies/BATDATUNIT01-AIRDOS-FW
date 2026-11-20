@@ -10,10 +10,34 @@
 
 static File logFile;  // open between sdOpen() and sdClose()
 
+// Text staged for logFile, written in SD_BUFFER_SIZE chunks and by sdClose().
+static uint8_t sdBuffer[SD_BUFFER_SIZE];
+static uint16_t sdBufferLen = 0;
+
+static void sdFlush()
+{
+  if (sdBufferLen > 0 && logFile) logFile.write(sdBuffer, sdBufferLen);
+  sdBufferLen = 0;
+}
+
+static void sdStage(const uint8_t *buf, size_t n)
+{
+  while (n > 0)
+  {
+    if (sdBufferLen == SD_BUFFER_SIZE) sdFlush();
+    size_t k = SD_BUFFER_SIZE - sdBufferLen;
+    if (k > n) k = n;
+    memcpy(sdBuffer + sdBufferLen, buf, k);
+    sdBufferLen += k;
+    buf += k;
+    n -= k;
+  }
+}
+
 size_t Out::write(const uint8_t *buf, size_t n)
 {
   if (to & TO_USB) Serial1.write(buf, n);
-  if ((to & TO_SD) && logFile) logFile.write(buf, n);
+  if ((to & TO_SD) && logFile) sdStage(buf, n);
   if (to & TO_HID)
   {
     for (size_t i = 0; i < n; i++)
@@ -101,6 +125,7 @@ void sdClose()
 {
   if (!sdActive) return;
   sdActive = false;
+  sdFlush();
   if (logFile) logFile.close();
   if (sdError) Serial1.println(sdError);
 

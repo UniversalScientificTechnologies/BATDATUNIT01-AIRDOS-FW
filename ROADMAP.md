@@ -54,7 +54,14 @@ Revize celého `AIRDOS/src` po stages 02–03, beze změny chování:
 - Pozůstatky ze stage 03 k rozhodnutí: blok měření na `Serial` bez karty
   končí bajtem 0 (přeneseno ze `String`), `SD.begin()` při každém zápisu,
   dvojí výpis bloku na `Serial1` bez karty. Změřit dobu zápisu bloku na SD
-  po malých kusech (mrtvá doba mezi bloky) proti stavu před stage 03.
+  (mrtvá doba mezi bloky) proti stavu před stage 03 a pro `SD_BUFFER_SIZE`
+  64 / 128 / 512 B.
+- **Soubor otevřený mezi bloky** místo `SD.begin()` a `open()` při každé
+  skupině řádků — v SPACEDOS04 (stage 23 tam) zkrátil zápis bloku
+  čtyřikrát. Pozor na výměnu a vytažení karty (`flush()` místo `close()`,
+  detekce výměny podle CID), rozhodnout po měření na HW. Zarovnání zápisů
+  na sektory 512 B se nevyplácí (zbytek v RAM = ztráta při výpadku, nebo
+  výplň).
 - Čitelnost podle `CLAUDE.md`; zjištěné konvence zapsat tam, aby platily
   i pro další stages (a pro úpravy v SPACEDOS04).
 
@@ -103,10 +110,17 @@ nepoužívá, jen bit a napájení.
 ### 08 — AIRDOS05: předávání dat do RP2040
 
 Modul `rp_link` podle principu `nrf_link` ze SPACEDOS04: zapnutí
-`POWER3V3`, čekání na `R` s timeoutem, blok `$START`…`$STOP` přes cíl
-`TO_RP`, čekání na `D` s timeoutem, vypnutí. Jen při `hw(HW_RP2040)`;
+`POWER3V3`, čekání na `R` s timeoutem, blok `$START`…`$STOP` na `Serial1`,
+čekání na `D` s timeoutem, vypnutí. Jen při `hw(HW_RP2040)`;
 RP2040, který neodpoví, měření nezastaví (v hlavičce/`#` hlášení).
 Ověřit s `AIRDOS05/fw_rp` na HW.
+
+RP2040 sedí na stejné lince jako FTDI a bootloader (`Serial1`, viz
+`CLAUDE.md`), samostatný cíl `TO_RP` proto není: při `hw(HW_RP2040)` se
+ladicí kopie bloku na `Serial1` neposílá hned, ale až v okně R → D, aby
+blok šel na linku jen jednou. Ostatní výpis na `Serial1` (`#…`, `$ENV`,
+hlavička) RP2040 slyší taky — ověřit, že ho `fw_rp` mimo okno ignoruje.
+RP2040 je při startu bez napájení, aby nerušil bootloader.
 
 ### 09 — Formát xDOS v2.1
 

@@ -20,7 +20,9 @@ bloky po 10 s (`$START`/`$E`/`$STOP`), `$ENV` po 5 min, `$BATT` po 30 min,
 hlavička `$DOS`, `$DIG`/`$DIG_NAME`, `$ADC`/`$ADC_NAME`, `$CALIB`, `$BATP`,
 `$TIME`, `$FSEQ`. Text jde přes `Print` (třída `Out` v `output.h`), řádky se
 nesestavují v paměti. Zápis na SD: `sdOpen()` (`SD.begin()` a otevření
-souboru pro každou skupinu řádků), výpis, `sdClose()`. Bez karty jde blok
+souboru pro každou skupinu řádků), výpis přes buffer `SD_BUFFER_SIZE` (64 B,
+`config.h`; každé `File::write()` má pevnou režii, bez bufferu by ji platilo
+každé číslo), `sdClose()` zapíše zbytek a zavře soubor. Bez karty jde blok
 měření na `Serial` (po bajtech s handshake RTS, zakončený bajtem 0 a `\r\n`)
 a znovu na `Serial1`. Data hlavičky (sériová čísla, první bajty záznamů,
 jména, kalibrace) se při startu uloží do RAM (`record.cpp`), analogová
@@ -54,7 +56,7 @@ SPACEDOS04 (stage 22 tamtéž), konstanty a piny v `config.h`:
 
 Testy nejsou. `pio run` (`airdos04` i `bootloader_stk500v2`) projde bez
 varování. Statická RAM
-3268 B z 16 384 (`.data` 498, `.bss` 2770; z toho buffery událostí
-`event_time`/`event_channel`/`event_time2` 1500 B), flash 28 560 B
+3334 B z 16 384 (`.data` 498, `.bss` 2836; z toho buffery událostí
+`event_time`/`event_channel`/`event_time2` 1500 B), flash 28 740 B
 ze 129 024. Halda už nedrží výstup (dřív `String` bloku měření až ~5 kB
 a hlavička), používá ji jen knihovna SD pro otevřený soubor.

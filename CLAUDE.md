@@ -73,6 +73,18 @@ build_matrix.yaml       co CI staví
 - MCU ATmega1284P, externí krystal 8 MHz (128 kB flash, 16 kB RAM).
 - Core MightyCore 3.0.2 (`framework-arduino-avr-mightycore`), platforma `atmelavr`.
 - Bootloader Urboot na UART1, upload 57600 Bd. Debug výstup na Serial1 115200 Bd.
+- Sériové linky:
+  - **UART1 (`Serial1`)** — jedna linka pro tři věci: programování
+    (bootloader), výpis přes USB převodník FTDI (FT231X) a u AIRDOS05
+    linka do RP2040. RP2040 tedy slyší všechno, co jde na `Serial1`.
+    Šuplík BATDATUNIT01 je buď v analogové části AIRDOS05 (na `Serial1`
+    je RP2040, ten může data poslat dál na své USB), nebo v přípravku
+    (na `Serial1` je sériová linka přes FTDI) — nikdy obojí, o RX1 se
+    nepřetahují.
+  - **UART0 (`Serial`)** — do FT260 (USB-HID most, umí i USB-I2C pro
+    servisní režim), handshake přes RTS (PA5). Z PC se čte jen přes
+    knihovnu pro FT260 (HID), ne jako běžný sériový port. Ve firmwaru cíl
+    `TO_HID`.
 - Knihovny: SHT31 0.5.0 a MS5611 0.4.0 (RobTillaart) z git tagů na GitHubu —
   tyto verze v registru PlatformIO nejsou.
 - Na I2C: gauge BQ34Z100, digitální EEPROM (záznam 0x50, SN 0x58),

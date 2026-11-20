@@ -26,6 +26,12 @@
 #define MAXFILES 200 // maximal number of files on the SD card
 #define _5S 39063  // ticks of timer during 5 s
 
+// Text for the SD card is collected in a buffer of this size and written to
+// the log file in chunks: every File::write() has a fixed cost (library
+// checks, position, cache lookup), small writes from Print would pay it for
+// every number. See STATE.md, "Výstup".
+#define SD_BUFFER_SIZE 64
+
 /*
 ISP
 ---
