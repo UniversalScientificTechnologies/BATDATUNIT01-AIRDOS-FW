@@ -9,6 +9,24 @@ běží zvlášť a sem nepatří.
 Firmware: `AIRDOS` = měřicí firmware (`AIRDOS/`), `HWTEST` = test ovladačů
 (`HWTEST/`), `starý` = stav před stage 01 (`51bd620`).
 
+## Postup
+
+Od nejmenšího celku k celku, aby šlo poznat, jestli chyba je v ovladači,
+nebo v logice firmwaru:
+
+1. **`HWTEST` v samotném šuplíku** (bez analogové desky): I2C-01 jen
+   s interními adresami, I2C-02, I2C-07, příkazy CMD-xx.
+2. **`HWTEST` v AIRDOS04:** I2C-01 až I2C-04, příkazy CMD-xx s článkem
+   (nabíjení).
+3. **`AIRDOS` proti `starý`** na stejném kusu a kartě (OUT-02, ručně), pak
+   OUT-xx, SD-xx.
+4. **Režimy a napájení:** PWR-xx.
+
+Nahrávat vždy přes `/dev/serial/by-id/…` toho kusu (CLAUDE.md, lokální
+prostředí). `HWTEST` vypisuje na `Serial1` (115200 Bd) každé 2 s celý
+přehled; příkazy jsou jeden znak na `Serial1` (`?` nápověda), popis
+v hlavičce `HWTEST/src/main.cpp`.
+
 ## Ovladače a I2C (stage 04)
 
 | ID | Co ověřuje | Firmware | Očekává se | Stav |
@@ -21,6 +39,20 @@ Firmware: `AIRDOS` = měřicí firmware (`AIRDOS/`), `HWTEST` = test ovladačů
 | I2C-06 | start se zaseknutou sběrnicí | `AIRDOS` | `#I2C bus stuck` nebo obnova a normální start | — |
 | I2C-07 | odpojená analogová deska (externí I2C za TCA4307) | `HWTEST` | interní obvody `OK`, externí `NACK_ADDR`, nic nezamrzne | — |
 | I2C-08 | umístění TCA4307 | — (schéma) | potvrdit, že odděluje externí I2C s `EXT_I2C_EN` na EN | — |
+
+## Příkazy `HWTEST` (stage 14)
+
+Stejné operace ovladačů a hodnoty jako firmware `AIRDOS`, bez stavového
+automatu.
+
+| ID | Co ověřuje | Příkaz | Očekává se | Stav |
+|---|---|---|---|---|
+| CMD-01 | nastavení nabíječky s nabíjením | `c` | `#CMD_SETUP_CHARGING,OK`; v `#CHG_REGS` `ichg_ma=440`, `0x02=0x160`, `0x14=0x26`, `0x15=0x19`, `0x16=0xA0`, `0x17=0x56`, `0x18=0x00`, `0x19=0x01`, `0x1A=0xBF`, `0x26=0x8C` (čte se zpět — vyhrazené bity mohou vyjít jinak) | — |
+| CMD-02 | nastavení nabíječky bez nabíjení | `d` | totéž s `0x15=0x99`, `0x16=0x00` | — |
+| CMD-03 | detekce baterie | `v` | s článkem `vbat_mv` jako napětí článku a `battery=1`; bez článku pod 1500 mV a `battery=0`; `external_power` podle USB | — |
+| CMD-04 | nabíjení | `c`, pak `n` | s USB a nevybitým článkem `chg_stat=1` nebo `2`, `ibat_ma` kladný a nejvýš ~440, `fault=0x00`; gauge proud se stejným znaménkem; po `d` `chg_stat=0`, `ibat_ma=0` | — |
+| CMD-05 | nastavení RTC | `t` | `#CMD_RTC_INIT,OK`, `mode=OK`; čas v přehledu běží dál (bez resetu) | — |
+| CMD-06 | ship mode | `s` | na baterii se kus vypne; s USB napájením `,still running` | — |
 
 ## Výstup (stages 02–04)
 
@@ -49,7 +81,7 @@ Firmware: `AIRDOS` = měřicí firmware (`AIRDOS/`), `HWTEST` = test ovladačů
 | PWR-05 | USB režim: čtečka SD a přepnutí na USB-I2C tlačítkem | `AIRDOS` | karta jako disk / I2C přes FT260 | — |
 | PWR-06 | USB režim: odpojení VBUS | `AIRDOS` | vypnutí po 10 kontrolách | — |
 | PWR-07 | kus s baterií a bez baterie | `AIRDOS` | `$BATP` podle detekce, nabíječka podle toho | — |
-| PWR-08 | nabíječka, zápis 0x60 do registru 0x02 | `HWTEST` / `AIRDOS` | ICHG po nastavení = 440 mA (horní bajt 0x03 z resetu), nabíjecí proud odpovídá | — |
+| PWR-08 | nabíječka, zápis 0x60 do registru 0x02 | `HWTEST` (CMD-01, CMD-04) / `AIRDOS` | ICHG po nastavení = 440 mA (horní bajt 0x01 z resetu, datasheet: reset 0x0100), nabíjecí proud odpovídá | — |
 | PWR-09 | watchdogy kolem I2C po zavedení timeoutu Wire | `AIRDOS` | podklad pro zjednodušení (stage 06) | — |
 | PWR-10 | bezbateriový kus: gauge osazený? co vrací `$BATT` | `HWTEST`, `AIRDOS` | rozhodnout, zda `$BATT` zapisovat | — |
 | PWR-11 | sběrnice u FT260 (USB-I2C z PC) za měření | `AIRDOS` | jak se chová konec bloku (RTC, senzory, vstupy) | — |

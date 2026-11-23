@@ -2,6 +2,13 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 14 — Příkazy v HWTEST (2026-11-23)
+
+`HWTEST` umí na povel nastavit nabíječku (s nabíjením i bez), změřit
+baterii, sledovat nabíjení, nastavit RTC a vypnout kus; ovladač nabíječky
+v `xDOS-lib` (`19a7fdd`) má stavové registry a převod IBAT a ICHG. Postup
+testování na HW a testy CMD-xx v `TESTY_HW.md`. Neověřeno na HW.
+
 ## Stage 13 — Verze, CI a dokumentace (2026-11-23)
 
 Verze firmwaru 3.0 (`MAJOR.MINOR.RELEASE-{User,CIBuild,Beta<n>,Release}`)

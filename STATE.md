@@ -137,9 +137,13 @@ registr RTC 0xFF, nabíječka 0, VBUS jako přítomné (žádné vypnutí), gaug
 SHT31 −45.0 / 0.0 a MS5611 −9.99 (jako dřívější knihovny); `NaN` přijde
 s formátem v2.1.
 
-Testovací firmware `HWTEST/` přečte všechny obvody přes ovladače a vypíše
-kódy výsledků a hodnoty (I2C sken, CRC PROM MS5611); na HW zatím
-neověřený.
+Testovací firmware `HWTEST/` přečte každé 2 s všechny obvody přes ovladače
+a vypíše kódy výsledků a hodnoty (I2C sken, CRC PROM MS5611). Jednoznakové
+příkazy na `Serial1` volají stejné operace jako firmware: nastavení
+nabíječky s nabíjením a bez (`c`, `d`, registry zpět včetně ICHG),
+detekce baterie (`v`), řádek nabíjení místo přehledu (`n`: `CHG_STAT`,
+proud IBAT, chyby, gauge), nastavení RTC (`t`), ship mode (`s`). Postup
+a očekávané výsledky v [TESTY_HW.md](TESTY_HW.md); na HW zatím neověřený.
 
 ## Verze a CI
 
