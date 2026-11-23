@@ -1,4 +1,11 @@
-- name: AIRDOS04
-  type: AIRDOS04
+# What the CI builds (.github/workflows/build_fw.yml): PlatformIO project,
+# its env and the name of the hex in build/ (<name>.hex).
+- name: airdos04
+  project: AIRDOS
   env: airdos04
-  versioned: "true"
+- name: airdos05
+  project: AIRDOS
+  env: airdos05
+- name: hwtest
+  project: HWTEST
+  env: hwtest

@@ -80,13 +80,10 @@ void printValue(Print &o, double value, uint8_t decimals)
 
 // ---- Header of a log file ----
 
-// githash.h is written by the UST CI as `String githash = "<sha>,<type>";`
-// - read here as a plain C string, the firmware uses no String.
-#define String const char *
-#include "githash.h"
-#undef String
-
-#define FW_VERSION XSTR(MAJOR) "." XSTR(MINOR) "." XSTR(GHRELEASE) "-" XSTR(GHBUILD) "-" XSTR(GHBUILDTYPE)
+// FW_VERSION ("3.0.2-User"), FW_GIT_HASH and FW_BUILD from scripts/version.py
+#if !defined(FW_VERSION) || !defined(FW_BUILD) || !defined(FW_GIT_HASH)
+#error "FW_VERSION, FW_BUILD, FW_GIT_HASH: build with PlatformIO (scripts/version.py)"
+#endif
 
 static const BoardRecord *analogBoard = NULL;
 static const BoardRecord *digitalBoard = NULL;
@@ -106,7 +103,7 @@ void printLogHeader(Print &o)
   h.sensorBoardType = ADCTYPE;
   h.digitalBoardType = DIGTYPE;
   h.fwVersion = FW_VERSION;
-  h.gitHashAndBuild = githash;
+  h.gitHashAndBuild = FW_GIT_HASH "," FW_BUILD;
   h.hasBattery = true;
   h.batteryPresent = hw(HW_BATTERY);
   h.batteryMv = batteryDetectedMv();

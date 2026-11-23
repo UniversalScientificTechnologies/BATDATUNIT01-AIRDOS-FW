@@ -82,7 +82,7 @@ ovladačů.
 | `output.cpp/.h` | `Out`, SD karta a soubory, hlavička souboru (z `xDOS-lib`), `$TIME`, `$RTCCHK`, `$ENV`, `$BATT` |
 | `board.cpp/.h` | chování desky: `batteryDetect()` a nabíječka, VBUS, vstupy pro režimy, tlačítko s odpočtem, tóny a LED, vypnutí (ship mode, vybití C21), RTC (stop-watch na sekundy, inicializace, synchronizace a unixový čas) |
 | `modes.cpp/.h` | čistá pravidla přechodů (nativní testy) |
-| `config.h`, `githash.h` | piny a konstanty; píše CI |
+| `config.h` | piny a konstanty, typy zařízení podle env (verzi předá `scripts/version.py`) |
 
 ## Ovladače obvodů
 

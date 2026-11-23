@@ -34,7 +34,7 @@ blocks; every file starts with its own header. Lines end with `\r\n`.
 
 ```
 $DATAFORMAT,VERSION_2.1
-$DOS,AIRDOS04C,2.1.2-0-User,0,<git hash>,<build type>,<analog board serial>
+$DOS,AIRDOS04C,3.0.1-User,0,<git hash>,<build type>,<analog board serial>
 $DIG,BATDATUNIT01B,<digital board serial>,<first two bytes of its record>
 $DIG_NAME,<device_identifier of the digital board>
 $ADC,USTSIPIN03A,<analog board serial>,<first two bytes of its record>
@@ -56,7 +56,10 @@ $RTCCHK,<tm>.<tm_s100>,<OK|INIT>,reg07=0x..,reg28=0x..
 - The header up to `$TICK`/`$ERROR` is written by xDOS-lib
   (`writeHeader()`) from the two board records read at start-up. `$DOS`
   `<TYPE>` comes from the analog record (e.g. `AIRDOS04C`), `TYPE` of the
-  firmware when it cannot be used.
+  firmware when it cannot be used (`AIRDOS05A` in the env `airdos05`).
+  `<FWversion>` is the firmware version `MAJOR.MINOR.RELEASE-<type>`, not
+  the format version; `<git hash>` and `<build type>` (`User`, `CIBuild`,
+  `Beta`, `Release`) as in README.md, "Versions and CI".
 - **`$FSEQ`** (AIRDOS extension, readers ignore it): the index of the file
   within the session (0 for the first) and the Unix time of the session
   start — the same in all files of a session.

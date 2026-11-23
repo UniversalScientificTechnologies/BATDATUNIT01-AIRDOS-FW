@@ -38,11 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 13 — CI a dokumentace
-
-`build_matrix.yaml` i pro `airdos05`, `TYPE`/`DIGTYPE`/`ADCTYPE` podle
-env nebo ze záznamu. Opravit `README.md` a `PLATFORMIO.md`.
-
 ### 14 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý

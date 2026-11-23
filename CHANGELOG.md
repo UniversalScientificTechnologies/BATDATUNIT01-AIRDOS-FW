@@ -2,6 +2,15 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 13 — Verze, CI a dokumentace (2026-11-23)
+
+Verze firmwaru 3.0 (`MAJOR.MINOR.RELEASE-{User,CIBuild,Beta<n>,Release}`)
+z jednoho souboru `AIRDOS/version` přes build skript `version.py` s git
+hashem posledního commitu firmwaru; `githash.h`, `nextversion` a `BUILD`
+zanikly. Tři workflow (CI build, Beta, Release) s hexy `airdos04`,
+`airdos05`, `hwtest`, typy podle env, napevno verze platforem, nový
+`README.md` (sloučený `PLATFORMIO.md`). Workflow zatím neběžely na GitHubu.
+
 ## Stage 12 — Formát xDOS v2.1 (2026-11-21)
 
 Celý výstup ve v2.1 (verze 2.1): `$TIME` a `$RTCCHK` v každém souboru,

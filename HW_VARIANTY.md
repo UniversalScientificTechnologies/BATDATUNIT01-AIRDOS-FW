@@ -99,17 +99,15 @@ chybějícím nebo neplatném analogovém záznamu. Platný záznam má vždy
 přednost; bity detekované při startu default neovlivňuje.
 
 ```cpp
-#ifndef HW_CAPS_DEFAULT
-#define HW_CAPS_DEFAULT (0)   // AIRDOS04
+// config.h
+#ifdef AIRDOS05               // env airdos05: build_flags -DAIRDOS05
+#define HW_CAPS_DEFAULT HW_RP2040
 #endif
-```
 
-```ini
-[env:airdos04]
-; HW_CAPS_DEFAULT = 0
-
-[env:airdos05]
-build_flags = ${env.build_flags} -DHW_CAPS_DEFAULT=HW_RP2040
+// board.h
+#ifndef HW_CAPS_DEFAULT
+#define HW_CAPS_DEFAULT 0     // AIRDOS04
+#endif
 ```
 
 Hlavička dat přizná, zda se použil default (bit `HW_CAPS_FROM_EEPROM`;

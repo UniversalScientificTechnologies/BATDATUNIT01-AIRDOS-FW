@@ -5,17 +5,25 @@
 // constants, the macros below would break those declarations.
 #include <Arduino.h>
 
+// Device and board types for the header when a board record cannot name
+// them, by the build env (platformio.ini: -DAIRDOS05). AIRDOS05 is also
+// taken as a unit with the RP2040 without a valid analog record
+// (HW_CAPS_DEFAULT, HW_VARIANTY.md).
+#ifdef AIRDOS05
+#define TYPE "AIRDOS05A"
+#define DIGTYPE "BATDATUNIT01C"
+#define ADCTYPE "USTSIPIN03C"
+#define HW_CAPS_DEFAULT HW_RP2040
+#else
 #define TYPE "AIRDOS04C"
 #define DIGTYPE "BATDATUNIT01B"
 #define ADCTYPE "USTSIPIN03A"
+#endif
 
-#define MAJOR 2   // Data format
-#define MINOR 1   // Features
+// The firmware version (FW_VERSION, FW_BUILD, FW_GIT_HASH) is passed by
+// scripts/version.py from the file AIRDOS/version.
 
 #define DEBUG
-
-#define XSTR(s) STR(s)
-#define STR(s) #s
 
 #define CHANNELS 4 // number of channels in the buffer for histogram
 #define MAX_EVENTS 300 // number of events per integration time

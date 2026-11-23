@@ -22,8 +22,8 @@ enum HwCap : uint16_t
   HW_CAPS_FROM_EEPROM = 1u << 15,  // HW_RP2040 from a valid record, not the build default
 };
 
-// What a unit has without a valid analog record - set by the build env
-// (platformio.ini: airdos04 0, airdos05 HW_RP2040).
+// What a unit has without a valid analog record - by the build env
+// (config.h: AIRDOS05 HW_RP2040, otherwise 0).
 #ifndef HW_CAPS_DEFAULT
 #define HW_CAPS_DEFAULT 0
 #endif

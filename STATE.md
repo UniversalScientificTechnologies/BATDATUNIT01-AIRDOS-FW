@@ -5,9 +5,10 @@ fakta a konvence v [CLAUDE.md](CLAUDE.md). Změny se sem promítají na místo.
 
 ## Zařízení
 
-- **AIRDOS04:** podporovaný; kód se hlásí jako `AIRDOS04C` /
-  `BATDATUNIT01B` / `USTSIPIN03A` (napevno v `main.cpp`).
-- **AIRDOS05:** podporovaný (env `airdos05`, `hw(HW_RP2040)`), předávání
+- **AIRDOS04:** podporovaný (env `airdos04`); bez použitelného záznamu
+  se hlásí jako `AIRDOS04C` / `BATDATUNIT01B` / `USTSIPIN03A` (`config.h`).
+- **AIRDOS05:** podporovaný (env `airdos05`, `-DAIRDOS05`: náhradní typy
+  `AIRDOS05A` / `BATDATUNIT01C` / `USTSIPIN03C`, `hw(HW_RP2040)`), předávání
   bloku do RP2040 viz [Linka do RP2040](#linka-do-rp2040); na HW
   neověřené.
 - Varianty hardwaru: maska `hw_caps` (`hwDetect()`, `hw()` v `board`),
@@ -21,8 +22,8 @@ I2C zapnuté), za běhu jen `hw(HW_…)`; při startu `#HW_CAPS,0x…` na
 `Serial1`:
 
 - `HW_RP2040` z analogového záznamu (AIRDOS, `device_version` 5), bez
-  použitelného záznamu z `HW_CAPS_DEFAULT` buildu (env `airdos04` 0,
-  `airdos05` `HW_RP2040`); `HW_CAPS_FROM_EEPROM` podle toho;
+  použitelného záznamu z `HW_CAPS_DEFAULT` buildu (`config.h`: env
+  `airdos04` 0, `airdos05` `HW_RP2040`); `HW_CAPS_FROM_EEPROM` podle toho;
 - `HW_BATTERY` z `batteryDetect()` (hlavička `$BATP`);
 - `HW_SHT31_A`, `HW_SHT31_B`, `HW_MS5611` podle ACK — neosazený senzor
   se nečte, v `$ENV` `NaN`.
@@ -48,7 +49,7 @@ a `Serial1`, zotavení `#RP2040_OK`. `fw_rp` z dat čte jen `$E` a `$STOP`.
 
 ## Výstup
 
-Formát **xDOS v2.1** (`MAJOR`.`MINOR` = 2.1), co je specifické pro AIRDOS
+Formát **xDOS v2.1**, co je specifické pro AIRDOS
 v [AIRDOS/OUTPUT_FORMAT.md](AIRDOS/OUTPUT_FORMAT.md). Začátek každého
 souboru: hlavička z `xDOS-lib` (`writeHeader()`: `$DATAFORMAT`, `$DOS`,
 `$DIG`/`$DIG_NAME`, `$ADC`/`$ADC_NAME`, `$BATP`, `$CHAN`/`$DIODE`/`$ERNG`
@@ -140,15 +141,26 @@ Testovací firmware `HWTEST/` přečte všechny obvody přes ovladače a vypíš
 kódy výsledků a hodnoty (I2C sken, CRC PROM MS5611); na HW zatím
 neověřený.
 
+## Verze a CI
+
+Verze firmwaru **3.0** (`MAJOR.MINOR.RELEASE-<typ>`, v `$DOS`
+`3.0.1-User,0,<hash>,User`), čísla v `AIRDOS/version`, do buildu je předá
+`AIRDOS/scripts/version.py` (`FW_VERSION`, `FW_BUILD`, `FW_GIT_HASH`); bez
+nich se `output.cpp` nepřeloží. Tři workflow (CI build, Beta, Release),
+matice `build_matrix.yaml` (`airdos04`, `airdos05`, `hwtest`), hexy
+`build/<name>.hex`. Popis v [README.md](README.md#versions-and-ci).
+Workflow prošly `actionlint`, na GitHubu ještě neběžely (potřebují
+pushnutou větev `drivers` v `xDOS-lib`, secrets `pat` a `SIGNING_KEY`).
+
 ## Build a testy
 
 Ověření na kusu, která čekají na HW: [TESTY_HW.md](TESTY_HW.md).
 
 Nativní testy pravidel režimů (`pio test -e native` v `AIRDOS/`, 6 testů);
-ovladače mají nativní testy v `xDOS-lib`. `pio run` (`airdos04`,
+ovladače mají nativní testy v `xDOS-lib`. `pio run` (`airdos04`, `airdos05`,
 `bootloader_stk500v2`, `HWTEST`) projde bez varování. Statická RAM
-3664 B z 16 384 (z toho buffery událostí
+3714 B z 16 384 (z toho buffery událostí
 `event_time`/`event_channel`/`event_time2` 1500 B, záznamy desek 342 B),
-flash 31 968 B
+flash 33 296 B
 ze 129 024. Halda už nedrží výstup (dřív `String` bloku měření až ~5 kB
 a hlavička), používá ji jen knihovna SD pro otevřený soubor.

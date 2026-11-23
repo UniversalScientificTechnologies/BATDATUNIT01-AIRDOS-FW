@@ -18,8 +18,10 @@ Tamní vlastní kopie firmwaru tím zaniknou.
 
 ### Odkud firmware pochází
 
-Kód vznikl z `AIRDOS04/fw/AIRDOS04` a je **rozpracovaný refaktor**. Kód se zatím
-hlásí jako `AIRDOS04C` / `BATDATUNIT01B` / `USTSIPIN03A`, data ve formátu xDOS v2.1.
+Kód vznikl z `AIRDOS04/fw/AIRDOS04` a je **rozpracovaný refaktor**. Bez
+použitelného záznamu EEPROM se kód hlásí jako `AIRDOS04C` / `BATDATUNIT01B` /
+`USTSIPIN03A` (env `airdos05`: `AIRDOS05A` / `BATDATUNIT01C` /
+`USTSIPIN03C`), data ve formátu xDOS v2.1.
 
 Související repozitáře (GitHub `UniversalScientificTechnologies`, pokud není
 uvedeno jinak):
@@ -53,13 +55,13 @@ Rozpad do stages je v `ROADMAP.md`, aktuální stav ve `STATE.md`.
 
 ```
 AIRDOS/                 PlatformIO projekt firmwaru
-  platformio.ini        prostředí airdos04, airdos05 (default HW_RP2040),
+  platformio.ini        prostředí airdos04, airdos05 (-DAIRDOS05),
                         bootloader_stk500v2, native (testy)
-  src/config.h          typ zařízení, verze formátu, piny, I2C adresy
+  version               verze firmwaru: MAJOR/MINOR programátor, čítače CI
+  scripts/version.py    předá verzi, typ buildu a git hash do buildu
+  src/config.h          typy zařízení podle env, piny, I2C adresy
   src/main.cpp          setup(): start, detekce, hlavička, spuštění měření
   src/*.h, src/*.cpp    moduly, přehled ve STATE.md
-  src/githash.h         generuje CI
-  nextversion           verze vede CI
   OUTPUT_FORMAT.md      výstup AIRDOS ve formátu xDOS v2.1 (co je specifické)
 boards/batdatunit01c.json   definice desky pro PlatformIO
 scripts/upload_bootloader.py  vypálení bootloaderu a fuses (STK500v2)
@@ -68,15 +70,16 @@ HWTEST/                 testovací firmware ovladačů pro HW (samostatný Platf
 xDOS-lib/               submodul: ovladače obvodů (src/drivers/), později
                         záznam EEPROM a hlavička v2.1
 xDOS-versions/          submodul: layout záznamu EEPROM (eeprom_layout.h)
-build/                  .hex z CI (commituje bot)
-build_matrix.yaml       co CI staví
-.github/workflows/      build, prerelease, release
+build/                  .hex z CI, <name>.hex (commituje bot)
+build_matrix.yaml       co CI staví (projekt, env, jméno hexu)
+.github/workflows/      build, prerelease (Beta), release
 ```
 
 ## Hardware a toolchain
 
 - MCU ATmega1284P, externí krystal 8 MHz (128 kB flash, 16 kB RAM).
-- Core MightyCore 3.0.2 (`framework-arduino-avr-mightycore`), platforma `atmelavr`.
+- Core MightyCore 3.0.2 (`framework-arduino-avr-mightycore`), platforma
+  `atmelavr` 5.1.0 (verze napevno v `platformio.ini`).
 - Bootloader Urboot na UART1, upload 57600 Bd. Debug výstup na Serial1 115200 Bd.
 - Sériové linky:
   - **UART1 (`Serial1`)** — jedna linka pro tři věci: programování
@@ -108,8 +111,9 @@ pio run -e bootloader_stk500v2 -t upload --upload-port /dev/ttyUSB0  # bootloade
 ```
 
 Testy: `cd AIRDOS && pio test -e native` (čistá logika tohoto repa,
-dnes pravidla režimů `modes.cpp`) a čistý překlad `airdos04`,
-`bootloader_stk500v2` a `HWTEST`. Čistá logika a ovladače v `xDOS-lib` se
+dnes pravidla režimů `modes.cpp`) a čistý překlad `airdos04`, `airdos05`,
+`bootloader_stk500v2` a `HWTEST`; workflow lint `actionlint`
+(`pip3 install actionlint-py`). Čistá logika a ovladače v `xDOS-lib` se
 testují tam (`pio test -e native`, ovladače nad falešným I2C). Ovladače na kusu:
 `cd HWTEST && pio run -t upload --upload-port /dev/serial/by-id/…`, výpis
 na `Serial1`. Build `airdos04` je čistý, bez varování
@@ -117,10 +121,18 @@ na `Serial1`. Build `airdos04` je čistý, bez varování
 
 ## CI a verze
 
-- GitHub Actions staví podle `build_matrix.yaml`, zapisuje `githash.h`,
-  vede `AIRDOS/nextversion` a commituje `.hex` do `build/`. Commity
+- Verze firmwaru `MAJOR.MINOR.RELEASE-{User,CIBuild,Beta<n>,Release}`
+  (od 3.0) **nesouvisí** s verzí datového formátu (v2.1). Vše
+  v `AIRDOS/version`: `MAJOR`/`MINOR` mění programátor, `RELEASE` (číslo
+  příštího releasu), `BETA` a `COUNTED_FOR` vede CI. Popis v `README.md`
+  („Versions and CI“) a ve `scripts/version.py`.
+- Git hash v `$DOS` je poslední commit, který měnil firmware (ne
+  dokumentace, skripty, `version`), `-dirty`, bez gitu `nogit`. Lokální
+  build nepotřebuje tagy.
+- Workflow: `build_fw.yml` (push, PR; na výchozí větvi commitne hexy, jen
+  když se změnily), ručně `create_prerelease.yml` (Beta) a
+  `create_release.yml` (Release) — čítače, tag, GitHub release. Commity
   `ustbot` „…, extended build“ jsou od CI.
-- `MAJOR`/`MINOR` v `main.cpp` je verze **datového formátu**, ne firmwaru.
 - Submoduly mají **relativní URL** (`../xDOS-versions`, plánovaně
   `../xDOS-lib`), řídí se tedy tím, odkud je naklonované toto repo.
 
@@ -151,8 +163,6 @@ na `Serial1`. Build `airdos04` je čistý, bez varování
   bateriová/bezbateriová): dohodnutá maska schopností (zatím jen
   `HW_RP2040`, default podle buildu) a otevřené body (revize A/B/C,
   AIRDOS05 v `known_devices`) v [HW_VARIANTY.md](HW_VARIANTY.md).
-- **`README.md` a `PLATFORMIO.md`** jsou zastaralé (arduino-cli, `AIRDOS04`,
-  `fw/AIRDOS04X`). Opravit je.
 
 ## Lokální prostředí (jen tento počítač)
 
