@@ -38,7 +38,30 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 17 — Testy v simavr
+### 17 — Nastavení gauge BQ34Z100 (HWTEST) a jeho kontrola ve firmwaru
+
+Gauge hlásí plnou kapacitu 939 mAh, zbývající 0, článek má 15 Wh. Nastavení
+je jednorázové na kus (data flash gauge), dělá se v přípravku přes HWTEST.
+
+- **`xDOS-lib` `bq34z100`:** přístup k data flash (unseal/seal, čtení
+  a zápis bloku, kontrolní součet, reset) a operace pro jeden Li-ion
+  článek podle SPACEDOS04 `fw/atmega/lib/bms_bq/bq34z100.cpp` (`set1s`,
+  `cap`, `gcfg`, `iten`), s nativními testy nad falešným I2C (zapsané
+  bajty proti SPACEDOS04). Hodnoty (kapacita mAh/mWh, chemie, napětí)
+  rozhodnout při implementaci — chybí typ článku a odpor snímacího
+  rezistoru na BATDATUNIT01 (schéma).
+- **HWTEST:** příkazy pro výpis konfigurace gauge, zadání kapacity, zápis
+  konfigurace (destruktivní, s potvrzením) a Impedance Track. Zároveň:
+  - interval přehledu 5 s (dnes 2 s), řádek nápovědy (nebo připomínka
+    `?`) v každém přehledu;
+  - odpověď příkazu jasně oddělená od pravidelného přehledu (řádek
+    podtržítek před a za ní).
+- **Firmware `AIRDOS`:** při startu přečíst z gauge jmenovitou kapacitu
+  (případně chemii); nesedí-li s očekávaným nastavením, `$ERROR,battery
+  gauge not configured` v hlavičce a `#` řádek — kapacita v `$BATT` pak
+  neplatí. Gauge firmware sám nenastavuje.
+
+### 18 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý
 firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
