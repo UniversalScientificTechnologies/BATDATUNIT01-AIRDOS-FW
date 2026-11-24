@@ -52,13 +52,6 @@ jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalov
 - **Změny chování režimů** — zvláštnosti dnešního chování v
   [ARCHITEKTURA.md](ARCHITEKTURA.md#zvláštnosti-k-pozdějšímu-rozhodnutí),
   každá jako samostatné rozhodnutí.
-- **Nabíječka, registr 0x02:** zapisuje se 0x60 (jen dolní bajt) s dřívějším
-  komentářem „input current limit 440 mA“. 0x02 je ale nabíjecí proud ICHG
-  (vstupní limit IINDPM je 0x06); s horními bity ICHG z resetu vyjde
-  ICHG = 11 = 440 mA, tedy nabíjecí proud 440 mA — jen dokud je horní bajt
-  v resetovém stavu (a watchdog nabíječky je vypnutý, jinak by ICHG
-  půlil). Rozhodnout: zapisovat celé 16bitové ICHG, a jestli 440 mA jako
-  nabíjecí proud sedí na článek. Popis v `xDOS-lib/src/drivers/bq25628.cpp`.
 - **Nabíječka, vyhrazené hodnoty:** nastavení zapisuje IBAT_PK = 00 v 0x19
   (datasheet: vyhrazeno) a měření VBAT nastavuje bit 1 v 0x26 jako
   „ADC_AVG_INIT“, který je ale bit 2 (bit 1 vyhrazený). Ponecháno 1:1.

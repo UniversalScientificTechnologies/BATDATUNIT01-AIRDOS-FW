@@ -236,6 +236,12 @@ static void chargerRegisters()
   Serial1.print(iindpm, HEX);
   Serial1.print(F(",0x08=0x"));
   Serial1.print(vindpm, HEX);
+  uint16_t iprechg = 0;
+  bq25628::readReg16(bq25628::kRegPrechargeCurrent, iprechg, CHARGER_ADDR);
+  Serial1.print(F(",iprechg_ma="));
+  Serial1.print(((iprechg >> 3) & 0x1F) * 10);
+  Serial1.print(F(",0x10=0x"));
+  Serial1.print(iprechg, HEX);
   // 0x14 .. 0x1A as setup() writes them, and the ADC control
   for (uint8_t reg = bq25628::kRegChargeCtrl; reg <= bq25628::kRegNtcCtrl0; reg++)
   {
@@ -314,7 +320,7 @@ static void charging()
   field(i);
   field(rem);
   field(full);
-  field(soc);
+  field(soc & 0xFF);  // StateOfCharge is one byte (0x03 is MaxError)
   Serial1.println();
 }
 

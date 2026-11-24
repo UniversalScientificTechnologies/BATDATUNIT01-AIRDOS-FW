@@ -162,7 +162,9 @@ s formátem v2.1.
 Testovací firmware `HWTEST/` přečte každé 5 s všechny obvody přes ovladače
 a vypíše kódy výsledků a hodnoty (I2C sken, CRC PROM MS5611). Jednoznakové
 příkazy na `Serial1` volají stejné operace jako firmware: nastavení
-nabíječky s nabíjením a bez (`c`, `d`, registry zpět včetně ICHG),
+nabíječky s nabíjením a bez (`c`, `d`, registry zpět včetně ICHG;
+nabíjecí proud 440 mA a předběžné nabíjení pod 3,0 V 150 mA (5 × 30 mA)
+zapsané 16bitově, bezpečnostní časovače vypnuté),
 detekce baterie (`v`), řádek nabíjení místo přehledu (`n`: `CHG_STAT`,
 proud IBAT, chyby, gauge), nastavení RTC (`t`), ship mode (`s`), gauge:
 konfigurace (`g`, odemkne ho), kapacita (`k<mAh>`), zápis konfigurace pro

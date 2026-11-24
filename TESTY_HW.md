@@ -47,7 +47,7 @@ automatu.
 
 | ID | Co ověřuje | Příkaz | Očekává se | Stav |
 |---|---|---|---|---|
-| CMD-01 | nastavení nabíječky s nabíjením | `c` | `#CMD_SETUP_CHARGING,OK`; v `#CHG_REGS` `ichg_ma=440`, `0x02=0x160`, `0x14=0x26`, `0x15=0x19`, `0x16=0xA0`, `0x17=0x56`, `0x18=0x00`, `0x19=0x01`, `0x1A=0xBF`, `0x26=0x8C` (čte se zpět — vyhrazené bity mohou vyjít jinak) | — |
+| CMD-01 | nastavení nabíječky s nabíjením | `c` | `#CMD_SETUP_CHARGING,OK`; v `#CHG_REGS` `ichg_ma=440`, `0x02=0x160`, `iprechg_ma=150`, `0x10=0x78`, `0x14=0x26`, `0x15=0x19`, `0x16=0xA0`, `0x17=0x56`, `0x18=0x00`, `0x19=0x01`, `0x1A=0xBF`, `0x26=0x8C` | OK (šuplík, 5 článků, 2026-11-25): vše podle očekávání; pack na 2,64 V nabíjí předběžně 144 mA (`ibat_ma`), bez chyb |
 | CMD-02 | nastavení nabíječky bez nabíjení | `d` | totéž s `0x15=0x99`, `0x16=0x00` | — |
 | CMD-03 | detekce baterie | `v` | s článkem `vbat_mv` jako napětí článku a `battery=1`; bez článku pod 1500 mV a `battery=0`; `external_power` podle USB | — |
 | CMD-04 | nabíjení | `c`, pak `n` | s USB a nevybitým článkem `chg_stat=1` nebo `2`, `ibat_ma` kladný a nejvýš ~440, `fault=0x00`; gauge proud se stejným znaménkem; po `d` `chg_stat=0`, `ibat_ma=0` | — |
@@ -85,7 +85,7 @@ automatu.
 | PWR-05 | USB režim: čtečka SD a přepnutí na USB-I2C tlačítkem | `AIRDOS` | karta jako disk / I2C přes FT260 | — |
 | PWR-06 | USB režim: odpojení VBUS | `AIRDOS` | vypnutí po 10 kontrolách | — |
 | PWR-07 | kus s baterií a bez baterie | `AIRDOS` | `$BATP` podle detekce, nabíječka podle toho | — |
-| PWR-08 | nabíječka, zápis 0x60 do registru 0x02 | `HWTEST` (CMD-01, CMD-04) / `AIRDOS` | ICHG po nastavení = 440 mA (horní bajt 0x01 z resetu, datasheet: reset 0x0100), nabíjecí proud odpovídá | — |
+| PWR-08 | nabíječka, nabíjecí proud ICHG | `HWTEST` (CMD-01, CMD-04) / `AIRDOS` | ICHG po nastavení = 440 mA (`0x02=0x160`) | dřív chyba (šuplík, 2026-11-25): zápis jen dolního bajtu 0x60 čip ignoroval, ICHG zůstal 320 mA; po opravě (16bitový zápis) OK: `ichg_ma=440`, `0x02=0x160` |
 | PWR-09 | watchdogy kolem I2C po zavedení timeoutu Wire | `AIRDOS` | podklad pro zjednodušení (stage 06) | — |
 | PWR-10 | bezbateriový kus: gauge osazený? co vrací `$BATT` | `HWTEST`, `AIRDOS` | rozhodnout, zda `$BATT` zapisovat | — |
 | PWR-12 | start z článku bez USB (i hluboce vybitého, pod 2,8 V), USB připojit později | `AIRDOS` | `#BATTERY,…,1,…` a `$BATP,1` i bez změřeného napětí; po připojení USB nabíjí (`CHG_STAT` v HWTEST `n` po restartu, nebo proud v `$BATT`) | OK (šuplík v AIRDOS05, 2026-11-24): `#BATTERY,0,1,5,…,vbus_stat=0`, po připojení USB nabíjí |
