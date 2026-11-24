@@ -199,12 +199,14 @@ static void finishBlock()
     writeEnv(count);
   };
 
-  if (batt >= 30*6) // Battery status every 30 minutes
+  // Battery status every 30 minutes; near the low limit (no USB, below
+  // VBAT_WATCH_MV) in every block - the discharge curve on the card and the
+  // power-off check
+  if (batt >= 30*6 || batteryWatchNeeded())
   {
     batt = 0;
     writeBatt(count);
   };
-  batteryWatch();  // near the low limit: every block
 
   if (rp) rpLinkEnd();
   

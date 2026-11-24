@@ -88,6 +88,7 @@ automatu.
 | PWR-13 | start s USB: s článkem a bez článku | `AIRDOS` | s článkem `#BATTERY,<mV>,1,0,…`, nabíjí; bez článku `…,0,0,…`, nenabíjí | — |
 | PWR-14 | vypnutí při vybitém článku (stage 15; tehdy mez 2,7 V, dnes 2,5 V) | `AIRDOS` | bez USB s článkem pod mezí (gauge): po startu `$ERROR,battery low …` na kartě, `#PowerOff low battery`, po 1. bloku vypnuto; s USB se nevypne; dočasně vyšší `VBAT_LOW_MV` pro test s nabitým článkem | OK (šuplík v AIRDOS05, 2026-11-24): článek 2439 mV, soubor s hlavičkou a `$ERROR,battery low 2439 mV …`, bez bloku, kus vypnutý; s USB neověřeno |
 | PWR-15 | mez 2,5 V a kontrola v každém bloku pod 2,8 V; `$BATP` z gauge bez USB | `AIRDOS` | bez USB s článkem 2,5–2,8 V: `$BATP,1,<mV gauge>`, měří, vypne se při poklesu pod 2,5 V do ~10 s; po vypnutí naběhne znovu z článku (nad 2,4 V) | OK (šuplík v AIRDOS05, 2026-11-24): `#BATTERY,2537,1,5,…`, `$BATP,1,2537`, 28 bloků, `$ERROR,battery low 2499 mV …`, vypnuto; nový start z článku po vypnutí neověřen |
+| PWR-16 | `$BATT` v každém bloku bez USB pod 2,8 V | `AIRDOS` | bez USB s článkem 2,5–2,8 V: `$BATT` za každým blokem (napětí klesá), s USB zpět po 30 min | OK (šuplík v AIRDOS05, 2026-11-24): 30× `$BATT` 2548 → 2499 mV, −51 až −57 mA, pak `$ERROR` a vypnutí; návrat na 30 min s USB neověřen |
 | PWR-11 | sběrnice u FT260 (USB-I2C z PC) za měření | `AIRDOS` | jak se chová konec bloku (RTC, senzory, vstupy) | — |
 
 ## Později

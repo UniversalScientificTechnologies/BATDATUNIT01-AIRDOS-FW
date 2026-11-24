@@ -28,7 +28,7 @@ blocks; every file starts with its own header. Lines end with `\r\n`.
 | Histogram in `$STOP` | channels 0–3 (`CHANNELS`), events from channel 4 on are `$E` lines |
 | `$E` lines per block | at most 299 (`MAX_EVENTS`); `<events_count>` in `$STOP` counts all |
 | `$ENV` | every 5 min (30 blocks), after the `$STOP` of the block |
-| `$BATT` | every 30 min (180 blocks), after `$ENV` |
+| `$BATT` | every 30 min (180 blocks), after `$ENV`; without USB and below 2800 mV (gauge) in every block |
 
 ## Start of every file
 
@@ -99,7 +99,7 @@ spec). `<systime>` in `$STOP` is read before the block is written.
   stops responding (AIRDOS05, once per change), `$ERROR,battery low <mV> mV
   without USB - powering off` (running from the cell, gauge voltage below
   `VBAT_LOW_MV` = 2500 mV at `$BATT`, at the start of the measurement
-  and, below 2800 mV, in every block; the unit switches off at the end of
+  and, below 2800 mV, in every block (with `$BATT`); the unit switches off at the end of
   the next block).
 - `$BATP,<present>,<mV>`: from the battery detection at start-up; without
   USB the cell is always present and, when the charger cannot measure it

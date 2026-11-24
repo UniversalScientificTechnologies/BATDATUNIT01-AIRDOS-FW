@@ -66,7 +66,7 @@ ze záznamu verze 2+, `$CALIB`, `$ITIME,10`, `$TICK,0.000128`, `$ERROR`),
 `Serial1`). `$TIME`: epocha = Unix čas při nule stop-watch, bez platné
 synchronizace 0 a prázdné stáří; `$RTCCHK` `INIT`, když se RTC při startu
 resetovalo. Bloky po 10 s (`$START`/`$E`/`$STOP`), `$ENV` po 5 min s `NaN`
-za neosazený nebo selhavší senzor, `$BATT` po 30 min — vynechaný, když
+za neosazený nebo selhavší senzor, `$BATT` po 30 min (bez USB pod 2,8 V v každém bloku) — vynechaný, když
 gauge nejde přečíst. Text jde přes `Print` (třída `Out` v `output.h`), řádky se
 nesestavují v paměti. Zápis na SD: `sdOpen()` (`SD.begin()` a otevření
 souboru pro každou skupinu řádků), výpis přes buffer `SD_BUFFER_SIZE` (64 B,
@@ -125,7 +125,7 @@ Vypnutí při vybitém článku: jen bez USB, napětí z gauge pod `VBAT_LOW_MV`
 (2500 mV, `config.h`; vybíjecí mez článků a nad mezí 2,3–2,5 V, odkud
 nabíječka z článku znovu nastartuje — článek se po vypnutí zotaví) při
 `$BATT` (1× za 30 min) a po hlavičce prvního souboru; pod `VBAT_WATCH_MV`
-(2800 mV) v každém bloku (`batteryWatch()`, jen čtení gauge).
+(2800 mV) `$BATT` v každém bloku — na kartě vybíjecí křivka.
 Zjištění: `$ERROR,battery low …` na kartu a `Serial1`, `#PowerOff low
 battery`; vypnutí (ship mode) na konci dalšího bloku přes `PowerOff`.
 USB připojené mezitím vypnutí zruší, nečitelný gauge nevypíná.
