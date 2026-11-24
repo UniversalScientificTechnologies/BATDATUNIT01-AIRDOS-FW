@@ -86,7 +86,7 @@ automatu.
 | PWR-10 | bezbateriový kus: gauge osazený? co vrací `$BATT` | `HWTEST`, `AIRDOS` | rozhodnout, zda `$BATT` zapisovat | — |
 | PWR-12 | start z článku bez USB (i hluboce vybitého, pod 2,8 V), USB připojit později | `AIRDOS` | `#BATTERY,…,1,…` a `$BATP,1` i bez změřeného napětí; po připojení USB nabíjí (`CHG_STAT` v HWTEST `n` po restartu, nebo proud v `$BATT`) | OK (šuplík v AIRDOS05, 2026-11-24): `#BATTERY,0,1,5,…,vbus_stat=0`, po připojení USB nabíjí |
 | PWR-13 | start s USB: s článkem a bez článku | `AIRDOS` | s článkem `#BATTERY,<mV>,1,0,…`, nabíjí; bez článku `…,0,0,…`, nenabíjí | — |
-| PWR-14 | vypnutí při vybitém článku (stage 15) | `AIRDOS` | bez USB s článkem pod 2,7 V (gauge): po startu `$ERROR,battery low …` na kartě, `#PowerOff low battery`, po 1. bloku vypnuto; s USB se nevypne; dočasně vyšší `VBAT_LOW_MV` pro test s nabitým článkem | — |
+| PWR-14 | vypnutí při vybitém článku (stage 15) | `AIRDOS` | bez USB s článkem pod 2,7 V (gauge): po startu `$ERROR,battery low …` na kartě, `#PowerOff low battery`, po 1. bloku vypnuto; s USB se nevypne; dočasně vyšší `VBAT_LOW_MV` pro test s nabitým článkem | OK (šuplík v AIRDOS05, 2026-11-24): článek 2439 mV, soubor s hlavičkou a `$ERROR,battery low 2439 mV …`, bez bloku, kus vypnutý; s USB neověřeno |
 | PWR-11 | sběrnice u FT260 (USB-I2C z PC) za měření | `AIRDOS` | jak se chová konec bloku (RTC, senzory, vstupy) | — |
 
 ## Později
