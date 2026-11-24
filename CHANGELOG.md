@@ -7,8 +7,10 @@ Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 Ovladač `bq34z100` v `xDOS-lib` umí data flash a nastavení pro jeden
 článek (podle BMS_TOOL ze SPACEDOS04, nativní test nad simulovaným
 gauge); HWTEST ho zapíše pro pack 5 × INR18650MJ1 (`g`, `k`, `W`+`Y`, `i`),
-přehled po 5 s s připomínkou příkazů, odpovědi mezi podtržítky. Firmware
-hlásí nenastavený gauge `$ERROR` v hlavičce. Neověřeno na HW.
+přehled po 5 s s připomínkou příkazů, odpovědi mezi podtržítky; po zápisu
+se gauge zamkne. Kontrola ve firmwaru (`$ERROR`) nakonec vypuštěná —
+nenastavený gauge je vidět na plné kapacitě v `$BATT`. Zápis zatím
+neověřen na HW.
 
 ## Stage 16 — Typy v hlavičce ze záznamů EEPROM (2026-11-24)
 

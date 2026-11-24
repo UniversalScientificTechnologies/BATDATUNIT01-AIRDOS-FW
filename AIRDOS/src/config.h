@@ -131,7 +131,7 @@ TX1/INT1 (D 11) PD3 17|        |24 PC2 (D 18) TCK
 // 3.635 V nominal, 4.2 V charge, 2.5 V cut-off each); gauge sense
 // resistor R61 = 10 mOhm, NTC TH1 on TS (schematic, sheet liion).
 // HWTEST writes this into the gauge (bq34z100::configureOneCell()); the
-// firmware reports a gauge with another Design Capacity in the header.
+// measuring firmware does not use it.
 #define GAUGE_DESIGN_CAPACITY_MAH 17500u  // 5 x 3500 mAh
 #define GAUGE_CELL_NOMINAL_MV 3635u       // Design Energy = capacity x this
 #define GAUGE_TERMINATE_MV 2500u          // 0 % SOC = the cut-off of the cells

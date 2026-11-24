@@ -111,19 +111,6 @@ void printLogHeader(Print &o)
   h.tickS = 128e-6f;                // Timer 1 and 3: 8 MHz / 1024
   writeHeader(o, h);
 
-  // A gauge not configured for the pack (factory default 1000 mAh): its
-  // capacities in $BATT are not valid. Not readable: no gauge, nothing.
-  uint16_t dcap;
-  if (hw(HW_BATTERY) &&
-      bq34z100::readU16(bq34z100::kCmdDesignCapacity, dcap, BQ34Z100) == I2cResult::Ok &&
-      dcap != GAUGE_DESIGN_CAPACITY_MAH)
-  {
-    o.print(F("$ERROR,battery gauge not configured - design capacity "));
-    o.print(dcap);
-    o.print(F(" mAh instead of "));
-    o.print(GAUGE_DESIGN_CAPACITY_MAH);
-    o.println(F(" mAh, capacities in $BATT not valid"));
-  }
 }
 
 // ---- $TIME and $RTCCHK ----

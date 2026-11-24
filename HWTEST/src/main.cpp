@@ -17,11 +17,12 @@
 //   t  RTC set-up of the stop-watch mode (initStopwatch()), mode check
 //   s  ship mode - the unit switches off (on battery)
 //   g  gauge: identification and configuration (unseals it to read the
-//      data flash)
+//      data flash, seals it again)
 //   k<mAh>  design capacity for W (default GAUGE_DESIGN_CAPACITY_MAH)
 //   W  write the configuration into the gauge (destructive, once per unit):
-//      asks for Y within 10 s; the cell must be above 2.9 V
-//   i  gauge: Impedance Track on (learning of the capacity)
+//      asks for Y within 10 s; the cell must be above 2.9 V; sealed after
+//      it; the chemistry (CHEM_ID) stays
+//   i  gauge: Impedance Track on (learning of the capacity), sealed after
 //   ?  help
 // The answer of a command is framed by lines of underscores; every report
 // ends with a reminder of the commands.
@@ -151,6 +152,8 @@ static void testEeprom(const __FlashStringHelper *name, uint8_t addr, uint8_t sn
 {
   uint8_t head[2 + 2 + 4 + 2 + 24];  // format_version .. device_identifier
   uint8_t sn[at24cs::kSerialLength];
+  memset(head, 0xFF, sizeof(head));  // not read: 0xFF, not the last chip's data
+  memset(sn, 0xFF, sizeof(sn));
   I2cResult r = at24cs::read(addr, 0, head, sizeof(head));
   I2cResult rs = at24cs::readSerial(snAddr, sn);
   begin(name, r);
@@ -349,10 +352,13 @@ static void hex16(const __FlashStringHelper *name, uint16_t v)
 
 static void gaugeConfig()
 {
+  uint16_t before = 0xFFFF;  // CONTROL_STATUS as found (SS = 0x2000: sealed)
+  bq34z100::controlRead(bq34z100::kCtlStatus, before, BQ34Z100);
   bool sealed = true;
   I2cResult r = bq34z100::unseal(sealed, BQ34Z100);
   bq34z100::GaugeConfig c;
   if (r == I2cResult::Ok) r = bq34z100::readConfig(c, BQ34Z100);
+  bq34z100::seal(BQ34Z100);  // sealed again (also when it was not)
   begin(F("CMD_GAUGE_CFG"), r);
   if (r != I2cResult::Ok)
   {
@@ -364,8 +370,9 @@ static void gaugeConfig()
   hex16(F("df"), c.dfVersion);
   hex16(F("chem"), c.chemId);
   hex16(F("status"), c.status);
-  Serial1.print(F(",sealed="));
-  Serial1.println(sealed ? 1 : 0);
+  Serial1.print(F(",was_sealed="));
+  Serial1.print((before & bq34z100::kStatusSealed) ? 1 : 0);
+  Serial1.println(F(",sealed_again"));
   Serial1.print(F("#  design_capacity_mah="));
   Serial1.print(c.designCapacityMah);
   Serial1.print(F(" (expected "));
@@ -475,7 +482,7 @@ static void command(char c)
 
   bool armed = writeArmedMs != 0 && millis() - writeArmedMs < 10000;
   writeArmedMs = 0;
-  if (c == '\r' || c == '\n' || c == ' ')
+  if (c == '\r' || c == '\n' || c == ' ' || c < 0x20 || c > 0x7E)  // also noise of a port opened
   {
     if (armed) writeArmedMs = millis() - 1;  // still waiting for Y
     return;
@@ -510,9 +517,15 @@ static void command(char c)
       else Serial1.println(F("#Y without W - nothing done"));
       break;
     case 'i':
-      begin(F("CMD_GAUGE_IT_ENABLE"), bq34z100::control(bq34z100::kCtlItEnable, BQ34Z100));
-      Serial1.println();
+    {
+      bool sealed = true;
+      I2cResult r = bq34z100::unseal(sealed, BQ34Z100);
+      if (r == I2cResult::Ok) r = bq34z100::control(bq34z100::kCtlItEnable, BQ34Z100);
+      bq34z100::seal(BQ34Z100);
+      begin(F("CMD_GAUGE_IT_ENABLE"), r);
+      Serial1.println(sealed ? F(",unseal failed") : F(",sealed again"));
       break;
+    }
     case '?': help(); break;
     default:
       Serial1.print(F("#unknown command "));

@@ -167,14 +167,15 @@ detekce baterie (`v`), řádek nabíjení místo přehledu (`n`: `CHG_STAT`,
 proud IBAT, chyby, gauge), nastavení RTC (`t`), ship mode (`s`), gauge:
 konfigurace (`g`, odemkne ho), kapacita (`k<mAh>`), zápis konfigurace pro
 pack 5 × INR18650MJ1 (`W` a potvrzení `Y`; `bq34z100::configureOneCell()`:
-17 500 mAh, 2500 mV, 10 mΩ, NTC, interní dělič; jen nad 2,9 V) a Impedance
-Track (`i`). Odpověď příkazu mezi řádky podtržítek, na konci přehledu
+17 500 mAh, 2500 mV, 10 mΩ, NTC, interní dělič; jen nad 2,9 V; chemie
+zůstává; gauge pak zamčený) a Impedance Track (`i`). `g` a `i` gauge
+odemknou továrním klíčem a zase zamknou. Odpověď příkazu mezi řádky podtržítek, na konci přehledu
 připomínka příkazů. Postup
 a očekávané výsledky v [TESTY_HW.md](TESTY_HW.md); na HW zatím neověřený.
 
-Firmware v hlavičce každého souboru zapíše `$ERROR,battery gauge not
-configured …`, když gauge (s `HW_BATTERY`) hlásí jinou Design Capacity než
-`GAUGE_DESIGN_CAPACITY_MAH` (`config.h`); gauge sám nenastavuje.
+Firmware gauge nenastavuje ani nekontroluje: nenastavený gauge je vidět
+na plné kapacitě v `$BATT` (tovární Qmax 1000 mAh → kolem 940 mAh); kusy
+bez baterie nebo s jiným počtem článků nemají `$ERROR`.
 
 ## Verze a CI
 
