@@ -111,12 +111,20 @@ Stav vlastní moduly (`static`), mezi moduly žádné `extern`.
 
 Stavový automat podle [ARCHITEKTURA.md](ARCHITEKTURA.md#režimy-a-stavový-automat)
 (1:1 s chováním před stage 06): `Start` → `Measure` nebo `UsbSdReader`;
-`Measure` rozhoduje na konci bloku (tlačítko, analogová část), USB režimy
+`Measure` rozhoduje na konci bloku (tlačítko, analogová část, vybitý
+článek), USB režimy
 v každém průchodu smyčkou (tlačítko, VBUS); `PowerOff` / `DischargeOff`
 po neprovedeném vypnutí (externí napájení) pokračují podle
 `afterIgnoredPowerOff()`, z konce USB režimu `Halt` (restart watchdogem).
 Tlačítko: pod 3 s krátký, 3–15 s dlouhý, přes 15 s zaseknuté. Zvláštnosti
 dnešního chování k rozhodnutí jsou v ARCHITEKTURA.md.
+
+Vypnutí při vybitém článku: jen bez USB, napětí z gauge pod `VBAT_LOW_MV`
+(2700 mV, `config.h`; nad mezí 2,4 V, odkud nabíječka z článku znovu
+nastartuje) při `$BATT` (1× za 30 min) a po hlavičce prvního souboru.
+Zjištění: `$ERROR,battery low …` na kartu a `Serial1`, `#PowerOff low
+battery`; vypnutí (ship mode) na konci dalšího bloku přes `PowerOff`.
+USB připojené mezitím vypnutí zruší, nečitelný gauge nevypíná.
 
 ## I2C a ovladače
 

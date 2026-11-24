@@ -2,6 +2,13 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 15 — Vypnutí při vybitém článku (2026-11-24)
+
+Bez USB a s napětím gauge pod `VBAT_LOW_MV` (2,7 V) při `$BATT` nebo na
+začátku měření zapíše firmware `$ERROR,battery low …` a na konci dalšího
+bloku se vypne (pravidlo `batteryLow` v `nextMode()`). Kontrola na začátku
+měření místo před ním: vypnutí jde přes režim `Measure`. Neověřeno na HW.
+
 ## Stage 14 — Příkazy v HWTEST (2026-11-23)
 
 `HWTEST` umí na povel nastavit nabíječku (s nabíjením i bez), změřit

@@ -38,18 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 15 — Vypnutí při vybitém článku
-
-Jen při běhu z článku (bez USB, `VBUS_STAT` = 0). Napětí z gauge
-BQ34Z100 při čtení `$BATT` (1× za 30 min, `writeBatt()`); ADC nabíječky
-bez USB pod 2,8 V neměří, hardwarové odpojení nabíječky (VBAT_UVLO) je až
-na 2,2 V. Pod mezí (`config.h`, navrženo 2,7 V; rozhodnout při
-implementaci) `$ERROR,battery low <mV>` na kartu, `#PowerOff low battery`
-na `Serial1`, zavřít soubor a ship mode — kus probudí tlačítko nebo
-připojení USB. Při startu bez USB stejná kontrola, než začne měření.
-Gauge nečitelný → nevypínat. Interval 30 min stačí díky kapacitě článku
-(15 Wh).
-
 ### 16 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý

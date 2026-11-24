@@ -17,6 +17,7 @@ static Inputs idle()
   in.button = Button::None;
   in.busMine = true;
   in.externalPower = Tristate::Yes;
+  in.batteryLow = false;
   return in;
 }
 
@@ -56,6 +57,18 @@ void test_measure()
   TEST_ASSERT_EQUAL(Mode::DischargeOff, nextMode(Mode::Measure, in));
   in.button = Button::Long;  // the button first
   TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::Measure, in));
+
+  // Low battery: power-off; the button and the analog board first
+  in = idle();
+  in.batteryLow = true;
+  TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::Measure, in));
+  in.analogConnected = false;
+  TEST_ASSERT_EQUAL(Mode::DischargeOff, nextMode(Mode::Measure, in));
+  // ... and only in the measurement
+  in = idle();
+  in.batteryLow = true;
+  TEST_ASSERT_EQUAL(Mode::Measure, nextMode(Mode::Start, in));
+  TEST_ASSERT_EQUAL(Mode::UsbSdReader, nextMode(Mode::UsbSdReader, in));
 
   // USB and VBUS do not matter in the measurement
   in = idle();

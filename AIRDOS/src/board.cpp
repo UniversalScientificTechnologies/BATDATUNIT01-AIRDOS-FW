@@ -93,6 +93,7 @@ void analogPowerRelease()
 static bool batteryPresent = true;
 static uint16_t detectedBatteryMv = 0;
 static bool chargerVbus = true;  // VBUS at the last charger set-up
+static bool lowBattery = false;  // batteryCheckLow()
 
 void batteryDetect()
 {
@@ -140,6 +141,15 @@ void chargerTrackVbus()
   // set up again.
   if (vbus && !chargerVbus) bq25628::setup(batteryPresent, CHARGER_ADDR);
   chargerVbus = vbus;
+  if (vbus) lowBattery = false;  // charging now, no power-off
+}
+
+bool batteryCheckLow(uint16_t mv)
+{
+  bool vbus = true;  // not readable: as with USB, no power-off
+  bq25628::readVbusPresent(vbus, CHARGER_ADDR);
+  lowBattery = !vbus && mv < VBAT_LOW_MV;
+  return lowBattery;
 }
 
 bool batteryIsPresent()
@@ -163,6 +173,7 @@ Inputs boardReadPins()
   in.button = Button::None;
   in.busMine = true;
   in.externalPower = Tristate::Unknown;
+  in.batteryLow = lowBattery;
   return in;
 }
 

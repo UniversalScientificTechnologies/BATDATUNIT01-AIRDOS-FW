@@ -94,3 +94,6 @@ void rpLinkEnd();
 // $ENV (SHT31 x2, MS5611) and $BATT (gauge) of block `count`.
 void writeEnv(uint16_t count);
 void writeBatt(uint16_t count);
+// Start of the measurement (the first file open for writing): the gauge
+// voltage checked as with $BATT; a low battery written to the card.
+void checkBatteryAtStart();

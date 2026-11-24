@@ -214,6 +214,7 @@ AIRDOS05 nový stav nepřidá — přenos do RP2040 je akce na konci bloku.
 | `busMine` | PCA9541 (`isBusMine()`) | I2C (strana ATmegy, dostupná vždy) |
 | `externalPower` | VBUS ze stavu nabíječky (`VBUS_STAT`; ADC bez USB a s článkem pod 2,8 V neběží): **ano / ne / neznámo**; neznámo, když sběrnice není naše (drží ji FT260) — pravidla s ním zacházejí jako s „ano“ (jako dnes) | I2C |
 | `batteryPresent` | detekce při startu | jednou |
+| `batteryLow` | bez USB napětí z gauge pod `VBAT_LOW_MV` — při `$BATT` (30 min) a na začátku měření (`batteryCheckLow()`); USB ho smaže | I2C, s `$BATT` |
 
 Čtení přes I2C na konci bloku nevadí — konec bloku trvá kvůli SD desítky
 až stovky ms, transakce ~0,4 ms. Je ale potřeba vědět, jestli je
@@ -240,6 +241,7 @@ V měření se tlačítko dál čte jen na konci bloku (dohodnuto, zatím).
 | `Start` | jinak | → `Measure` |
 | `Measure` (konec bloku) | tlačítko stisknuté | přepnout cvakání; pak `Long` → `PowerOff`, `Short`/`Stuck` → `Measure` |
 | `Measure` (konec bloku) | `!analogConnected` | → `DischargeOff` |
+| `Measure` (konec bloku) | `batteryLow` | → `PowerOff` (od stage 15; `$ERROR` a `#PowerOff low battery` už při zjištění) |
 | `UsbSdReader` / `UsbI2c` | tlačítko | přepnout režim; pak `Long` → `PowerOff` |
 | `UsbSdReader` / `UsbI2c` | `externalPower == ne` 10× po sobě (jen když `!usbHost` a `busMine`) | → `DischargeOff` |
 | `PowerOff` | kus po 5 s stále běží (externí napájení) | → zpět do stavu, odkud přišel |

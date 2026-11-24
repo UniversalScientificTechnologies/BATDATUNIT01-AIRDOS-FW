@@ -42,6 +42,7 @@ struct Inputs
   Button button;           // event of a press, filled by the mode function
   bool busMine;            // PCA9541: the I2C bus belongs to the MCU
   Tristate externalPower;  // VBUS; Unknown when it cannot be read
+  bool batteryLow;         // running from the cell and its voltage below the limit (board)
 };
 
 const uint32_t kButtonLongMs = 3000;

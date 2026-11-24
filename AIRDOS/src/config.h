@@ -116,4 +116,9 @@ TX1/INT1 (D 11) PD3 17|        |24 PC2 (D 18) TCK
 #define SHT31_ADDR_PRIMARY 0x44
 #define SHT31_ADDR_SECONDARY 0x45
 #define MS5611_ADDR 0x77
+// Running from the cell (no USB): power-off below this voltage of the
+// gauge, checked with $BATT (every 30 min) and at the start of the
+// measurement. Above the charger's limit for starting from the cell
+// (VBAT_UVLOZ 2.4 V, 2.3-2.5 V): a unit switched off here starts again.
+#define VBAT_LOW_MV 2700u
 #define VBAT_PRESENT_THRESHOLD_MV 1500u    // 1.5 V jako hranice „baterie je přítomna“ - pod hranicí 2.2V což je limit vypnutí napájení chargeru

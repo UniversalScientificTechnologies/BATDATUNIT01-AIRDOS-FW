@@ -162,6 +162,7 @@ void setup()
   }
 
   logStart(getCurrentUnixTime());  // first file: header, $TIME, $RTCCHK
+  checkBatteryAtStart();           // low: power-off after the first block
 
   disableSD();
 

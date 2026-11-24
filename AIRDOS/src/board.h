@@ -57,6 +57,10 @@ void batteryDetect();
 // charger set up again (it may have reset itself to its defaults).
 void chargerTrackVbus();
 bool batteryIsPresent();
+// Gauge voltage `mv` of the cell: when the unit runs from it (no USB) and
+// mv < VBAT_LOW_MV, the battery is low - the measurement powers off at the
+// end of the next block (Inputs::batteryLow). USB present clears it.
+bool batteryCheckLow(uint16_t mv);
 uint16_t batteryDetectedMv();  // voltage measured by batteryDetect()
 
 // ---- Inputs for the modes ----

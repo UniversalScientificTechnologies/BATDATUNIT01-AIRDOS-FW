@@ -24,6 +24,7 @@ Mode nextMode(Mode current, const Inputs &in, bool vbusGone)
     case Mode::Measure:
       if (in.button == Button::Long) return Mode::PowerOff;
       if (!in.analogConnected) return Mode::DischargeOff;
+      if (in.batteryLow) return Mode::PowerOff;
       return Mode::Measure;
 
     case Mode::UsbSdReader:

@@ -312,6 +312,8 @@ void writeEnv(uint16_t count)
   disableSD();
 }
 
+static void writeBatteryLow(uint16_t mv);
+
 void writeBatt(uint16_t count)
 {
   enableSD();
@@ -348,7 +350,28 @@ void writeBatt(uint16_t count)
   printFixed(o, temperature, 2);
   o.println();
   sdClose();
+  if (batteryCheckLow((uint16_t)voltage)) writeBatteryLow((uint16_t)voltage);
   disableSD();
+}
+
+// The battery is low (batteryCheckLow()): to the card and Serial1; the
+// power-off follows at the end of the next block.
+static void writeBatteryLow(uint16_t mv)
+{
+  sdOpen();
+  Out o(TO_SD | TO_USB);
+  o.print(F("$ERROR,battery low "));
+  o.print(mv);
+  o.println(F(" mV without USB - powering off"));
+  sdClose();
+  Serial1.println(F("#PowerOff low battery"));
+}
+
+void checkBatteryAtStart()
+{
+  int16_t voltage;
+  if (bq34z100::readWord(bq34z100::kCmdVoltage, voltage, BQ34Z100) != I2cResult::Ok) return;
+  if (batteryCheckLow((uint16_t)voltage)) writeBatteryLow((uint16_t)voltage);
 }
 
 // ---- RP2040 link ----

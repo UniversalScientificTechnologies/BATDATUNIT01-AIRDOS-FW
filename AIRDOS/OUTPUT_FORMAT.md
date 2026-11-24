@@ -96,7 +96,10 @@ spec). `<systime>` in `$STOP` is read before the block is written.
   the gauge BQ34Z100; omitted when any value cannot be read (its integer
   fields cannot be `NaN`), `#BATT not readable` on `Serial1` instead.
 - `$ERROR`: a record that cannot be used (in the header), the RP2040 that
-  stops responding (AIRDOS05, once per change).
+  stops responding (AIRDOS05, once per change), `$ERROR,battery low <mV> mV
+  without USB - powering off` (running from the cell, gauge voltage below
+  `VBAT_LOW_MV` = 2700 mV at `$BATT` or at the start of the measurement;
+  the unit switches off at the end of the next block).
 
 ## AIRDOS05: hand-over to the RP2040
 
@@ -124,5 +127,5 @@ the hand-over window: the RP2040 sends `R`, the firmware sends the block
 | `#No available File, MAXFILES reached` | all names 1 … 199 used |
 | `#BATT not readable` | gauge not readable, no `$BATT` |
 | `#RP2040_OK` | AIRDOS05: the RP2040 answers again |
-| `#PowerOff by button`, `#PowerOff aborted: button held too long`, `#PowerOff ignored (external power present), resuming`, `#PowerOff by usb disconected` | power-off |
+| `#PowerOff by button`, `#PowerOff aborted: button held too long`, `#PowerOff ignored (external power present), resuming`, `#PowerOff by usb disconected`, `#PowerOff low battery` | power-off |
 | a number alone | USB service mode: the upper byte of the VBUS ADC |
