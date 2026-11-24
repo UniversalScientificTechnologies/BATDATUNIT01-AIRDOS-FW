@@ -53,6 +53,10 @@ automatu.
 | CMD-04 | nabíjení | `c`, pak `n` | s USB a nevybitým článkem `chg_stat=1` nebo `2`, `ibat_ma` kladný a nejvýš ~440, `fault=0x00`; gauge proud se stejným znaménkem; po `d` `chg_stat=0`, `ibat_ma=0` | — |
 | CMD-05 | nastavení RTC | `t` | `#CMD_RTC_INIT,OK`, `mode=OK`; čas v přehledu běží dál (bez resetu) | — |
 | CMD-06 | ship mode | `s` | na baterii se kus vypne; s USB napájením `,still running` | — |
+| CMD-07 | konfigurace gauge | `g` | `#CMD_GAUGE_CFG,OK,device=0x100,…`; před nastavením design capacity 1000 mAh (tovární) | — |
+| CMD-08 | zápis konfigurace gauge (jednou na kus, článek nad 2,9 V) | `W`, `Y` | `#CMD_GAUGE_WRITE,OK,done`, pak `g`: 17500 mAh, energy 32767, qmax 17500, terminate 2500, ~10 mΩ, divider 5000, VOLTSEL=0, TEMPS=1, 1 článek; pod 2,9 V nic nezapsáno | — |
+| CMD-09 | Impedance Track | `i` | `OK`; update status 0x04 v `g` | — |
+| GAUGE-01 | kontrola gauge ve firmwaru | `AIRDOS` | před `W` `$ERROR,battery gauge not configured …` v hlavičce, po `W` bez něj; `$BATT` plná kapacita kolem 17500 mAh | — |
 
 ## Výstup (stages 02–04)
 

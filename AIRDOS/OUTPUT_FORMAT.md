@@ -104,7 +104,10 @@ spec). `<systime>` in `$STOP` is read before the block is written.
   the gauge BQ34Z100; omitted when any value cannot be read (its integer
   fields cannot be `NaN`), `#BATT not readable` on `Serial1` instead.
 - `$ERROR`: a record that cannot be used (in the header), the RP2040 that
-  stops responding (AIRDOS05, once per change), `$ERROR,battery low <mV> mV
+  stops responding (AIRDOS05, once per change), `$ERROR,battery gauge not
+  configured - design capacity <n> mAh instead of 17500 mAh, capacities in
+  $BATT not valid` (in the header: the gauge has not been configured for
+  the pack, HWTEST `W`), `$ERROR,battery low <mV> mV
   without USB - powering off` (running from the cell, gauge voltage below
   `VBAT_LOW_MV` = 2500 mV at `$BATT`, at the start of the measurement
   and, below 2800 mV, in every block (with `$BATT`); the unit switches off at the end of

@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 17 — Nastavení gauge v HWTEST a jeho kontrola (2026-11-24)
+
+Ovladač `bq34z100` v `xDOS-lib` umí data flash a nastavení pro jeden
+článek (podle BMS_TOOL ze SPACEDOS04, nativní test nad simulovaným
+gauge); HWTEST ho zapíše pro pack 5 × INR18650MJ1 (`g`, `k`, `W`+`Y`, `i`),
+přehled po 5 s s připomínkou příkazů, odpovědi mezi podtržítky. Firmware
+hlásí nenastavený gauge `$ERROR` v hlavičce. Neověřeno na HW.
+
 ## Stage 16 — Typy v hlavičce ze záznamů EEPROM (2026-11-24)
 
 `$DOS` i `$ADC` nesou jméno ze záznamu analogové desky, `$DIG` ze záznamu

@@ -1,7 +1,7 @@
 // Hardware test of the chip drivers on BATDATUNIT01 (with the analog board
 // for the external I2C: SHT31, MS5611, analog EEPROM).
 //
-// Every 2 s: I2C scan, then every chip through its driver, one line each:
+// Every 5 s: I2C scan, then every chip through its driver, one line each:
 //   #<chip>,<result>,<values...>
 // <result> is the I2cResult of the driver (OK, NACK_ADDR, TIMEOUT, ...).
 // Only reads, except taking the I2C bus switch (PCA9541) and the sensor
@@ -13,10 +13,18 @@
 //   c  charger set-up with charging (bq25628::setup(true)), registers back
 //   d  charger set-up without charging (setup(false)), registers back
 //   v  VBAT as the battery detection measures it, VBUS (charging stays off)
-//   n  toggle: the charging line every 2 s instead of the full report
+//   n  toggle: the charging line every 5 s instead of the full report
 //   t  RTC set-up of the stop-watch mode (initStopwatch()), mode check
 //   s  ship mode - the unit switches off (on battery)
+//   g  gauge: identification and configuration (unseals it to read the
+//      data flash)
+//   k<mAh>  design capacity for W (default GAUGE_DESIGN_CAPACITY_MAH)
+//   W  write the configuration into the gauge (destructive, once per unit):
+//      asks for Y within 10 s; the cell must be above 2.9 V
+//   i  gauge: Impedance Track on (learning of the capacity)
 //   ?  help
+// The answer of a command is framed by lines of underscores; every report
+// ends with a reminder of the commands.
 
 #include <Arduino.h>
 
@@ -327,17 +335,153 @@ static void shipMode()
   Serial1.println(F(",still running"));
 }
 
+// ---- Gauge configuration ----
+
+static uint16_t gaugeCapacityMah = GAUGE_DESIGN_CAPACITY_MAH;  // for W
+
+static void hex16(const __FlashStringHelper *name, uint16_t v)
+{
+  Serial1.print(',');
+  Serial1.print(name);
+  Serial1.print(F("=0x"));
+  Serial1.print(v, HEX);
+}
+
+static void gaugeConfig()
+{
+  bool sealed = true;
+  I2cResult r = bq34z100::unseal(sealed, BQ34Z100);
+  bq34z100::GaugeConfig c;
+  if (r == I2cResult::Ok) r = bq34z100::readConfig(c, BQ34Z100);
+  begin(F("CMD_GAUGE_CFG"), r);
+  if (r != I2cResult::Ok)
+  {
+    Serial1.println();
+    return;
+  }
+  hex16(F("device"), c.deviceType);
+  hex16(F("fw"), c.fwVersion);
+  hex16(F("df"), c.dfVersion);
+  hex16(F("chem"), c.chemId);
+  hex16(F("status"), c.status);
+  Serial1.print(F(",sealed="));
+  Serial1.println(sealed ? 1 : 0);
+  Serial1.print(F("#  design_capacity_mah="));
+  Serial1.print(c.designCapacityMah);
+  Serial1.print(F(" (expected "));
+  Serial1.print(GAUGE_DESIGN_CAPACITY_MAH);
+  Serial1.print(F("),design_energy_mwh="));
+  Serial1.print(c.designEnergyMwh);
+  Serial1.print(F(",offset="));
+  Serial1.println(c.designCapacityOffset);
+  Serial1.print(F("#  pack_cfg=0x"));
+  Serial1.print(c.packConfiguration, HEX);
+  Serial1.print(F(" (VOLTSEL="));
+  Serial1.print((c.packConfiguration & bq34z100::kPackVoltSel) ? 1 : 0);
+  Serial1.print(F(" internal divider when 0,TEMPS="));
+  Serial1.print((c.packConfiguration & bq34z100::kPackTemps) ? 1 : 0);
+  Serial1.print(F(" NTC when 1),series_cells="));
+  Serial1.println(c.seriesCells);
+  Serial1.print(F("#  qmax_cell0_mah="));
+  Serial1.print(c.qmaxCell0Mah);
+  Serial1.print(F(",update_status=0x"));
+  Serial1.print(c.updateStatus, HEX);
+  Serial1.print(F(" (0x04 IT on,0x05/0x06 learned),terminate_mv="));
+  Serial1.println(c.terminateMv);
+  Serial1.print(F("#  cc_gain="));
+  Serial1.print(c.ccGain, 6);
+  Serial1.print(F(" ("));
+  Serial1.print(c.ccGain > 0 ? 4.768f / c.ccGain : 0.0f, 3);
+  Serial1.print(F(" mOhm),cc_delta="));
+  Serial1.print(c.ccDelta, 1);
+  Serial1.print(F(",voltage_divider_mv="));
+  Serial1.println(c.voltageDividerMv);
+}
+
+static const __FlashStringHelper *stepName(bq34z100::ConfigStep s)
+{
+  switch (s)
+  {
+    case bq34z100::ConfigStep::None: return F("done");
+    case bq34z100::ConfigStep::LowVoltage: return F("cell below 2900 mV - charge it, nothing written");
+    case bq34z100::ConfigStep::Unseal: return F("unseal failed");
+    case bq34z100::ConfigStep::Registers: return F("registers (64)");
+    case bq34z100::ConfigStep::Calibration: return F("calibration (104)");
+    case bq34z100::ConfigStep::Data: return F("design capacity (48)");
+    case bq34z100::ConfigStep::State: return F("qmax (82)");
+    case bq34z100::ConfigStep::ItCfg: return F("terminate voltage (80)");
+  }
+  return F("?");
+}
+
+static void gaugeWrite()
+{
+  uint32_t e = (uint32_t)gaugeCapacityMah * GAUGE_CELL_NOMINAL_MV / 1000u;
+  bq34z100::CellConfig cfg;
+  cfg.designCapacityMah = gaugeCapacityMah;
+  cfg.designEnergyMwh = e > 32767u ? 32767u : (uint16_t)e;  // I2 maximum, Design Energy Scale 1
+  cfg.terminateMv = GAUGE_TERMINATE_MV;
+  cfg.senseMohm = GAUGE_SENSE_MOHM;
+  Serial1.print(F("#CMD_GAUGE_WRITE,capacity_mah="));
+  Serial1.print(cfg.designCapacityMah);
+  Serial1.print(F(",energy_mwh="));
+  Serial1.print(cfg.designEnergyMwh);
+  Serial1.print(F(",terminate_mv="));
+  Serial1.print(cfg.terminateMv);
+  Serial1.println(F(",writing..."));
+  bq34z100::ConfigStep failed;
+  I2cResult r = bq34z100::configureOneCell(cfg, failed, BQ34Z100);
+  begin(F("CMD_GAUGE_WRITE"), r);
+  Serial1.print(',');
+  Serial1.println(stepName(failed));
+  if (r == I2cResult::Ok && failed == bq34z100::ConfigStep::None) gaugeConfig();
+}
+
 static void help()
 {
   Serial1.println(F("#HELP,c charger setup with charging,d without charging,"
                     "v VBAT and VBUS,n charging line on/off,t RTC init,"
-                    "s ship mode (off),? help"));
+                    "s ship mode (off),g gauge config,k<mAh> capacity for W,"
+                    "W write gauge config (then Y),i gauge IT on,? help"));
 }
 
 static bool chargingOnly = false;
+static uint32_t writeArmedMs = 0;  // W waiting for Y, 0 = not armed
+static bool readingCapacity = false;
+static uint32_t capacityValue = 0;
+
+static void separator()
+{
+  Serial1.println(F("#________________________________________"));
+}
 
 static void command(char c)
 {
+  if (readingCapacity)
+  {
+    if (c >= '0' && c <= '9')
+    {
+      capacityValue = capacityValue * 10 + (uint32_t)(c - '0');
+      return;
+    }
+    readingCapacity = false;  // the separator before was printed with k
+    if (capacityValue >= 100 && capacityValue <= 32767) gaugeCapacityMah = (uint16_t)capacityValue;
+    Serial1.print(F("#CMD_GAUGE_CAPACITY,"));
+    Serial1.print(gaugeCapacityMah);
+    Serial1.println(capacityValue == gaugeCapacityMah ? F(" mAh") : F(" mAh (unchanged: 100-32767)"));
+    separator();
+    if (c == '\r' || c == '\n') return;  // the end of the number
+  }
+
+  bool armed = writeArmedMs != 0 && millis() - writeArmedMs < 10000;
+  writeArmedMs = 0;
+  if (c == '\r' || c == '\n' || c == ' ')
+  {
+    if (armed) writeArmedMs = millis() - 1;  // still waiting for Y
+    return;
+  }
+
+  separator();
   switch (c)
   {
     case 'c': chargerSetup(true); break;
@@ -350,9 +494,32 @@ static void command(char c)
       break;
     case 't': rtcSetup(); break;
     case 's': shipMode(); break;
+    case 'g': gaugeConfig(); break;
+    case 'k':
+      readingCapacity = true;
+      capacityValue = 0;
+      return;  // the separator after the number
+    case 'W':
+      writeArmedMs = millis() | 1;
+      Serial1.print(F("#CMD_GAUGE_WRITE,capacity_mah="));
+      Serial1.print(gaugeCapacityMah);
+      Serial1.println(F(" - destructive, send Y within 10 s to write"));
+      break;
+    case 'Y':
+      if (armed) gaugeWrite();
+      else Serial1.println(F("#Y without W - nothing done"));
+      break;
+    case 'i':
+      begin(F("CMD_GAUGE_IT_ENABLE"), bq34z100::control(bq34z100::kCtlItEnable, BQ34Z100));
+      Serial1.println();
+      break;
     case '?': help(); break;
-    default: break;  // line ends, unknown characters
+    default:
+      Serial1.print(F("#unknown command "));
+      Serial1.println(c);
+      break;
   }
+  separator();
 }
 
 static void report()
@@ -372,6 +539,7 @@ static void report()
   testSht31(F("SHT31_A"), SHT31_ADDR_PRIMARY);
   testSht31(F("SHT31_B"), SHT31_ADDR_SECONDARY);
   testMs5611();
+  Serial1.println(F("#commands: c d v n t s g k<mAh> W i, ? help"));
   Serial1.println();
 }
 
@@ -403,7 +571,7 @@ void loop()
 
   while (Serial1.available()) command((char)Serial1.read());
 
-  if (first || millis() - last >= 2000)
+  if (first || millis() - last >= 5000)
   {
     first = false;
     last = millis();

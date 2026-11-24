@@ -125,4 +125,14 @@ TX1/INT1 (D 11) PD3 17|        |24 PC2 (D 18) TCK
 // of the unit (it updates the voltage every 1 s).
 #define GAUGE_READY_MS 2000ul
 #define VBAT_WATCH_MV 2800u
-#define VBAT_PRESENT_THRESHOLD_MV 1500u    // 1.5 V jako hranice „baterie je přítomna“ - pod hranicí 2.2V což je limit vypnutí napájení chargeru
+#define VBAT_PRESENT_THRESHOLD_MV 1500u
+
+// Battery pack of BATDATUNIT01: 5 x LG INR18650MJ1 in parallel (3500 mAh,
+// 3.635 V nominal, 4.2 V charge, 2.5 V cut-off each); gauge sense
+// resistor R61 = 10 mOhm, NTC TH1 on TS (schematic, sheet liion).
+// HWTEST writes this into the gauge (bq34z100::configureOneCell()); the
+// firmware reports a gauge with another Design Capacity in the header.
+#define GAUGE_DESIGN_CAPACITY_MAH 17500u  // 5 x 3500 mAh
+#define GAUGE_CELL_NOMINAL_MV 3635u       // Design Energy = capacity x this
+#define GAUGE_TERMINATE_MV 2500u          // 0 % SOC = the cut-off of the cells
+#define GAUGE_SENSE_MOHM 10.0f            // R61    // 1.5 V jako hranice „baterie je přítomna“ - pod hranicí 2.2V což je limit vypnutí napájení chargeru
