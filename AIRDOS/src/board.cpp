@@ -92,14 +92,54 @@ void analogPowerRelease()
 
 static bool batteryPresent = true;
 static uint16_t detectedBatteryMv = 0;
+static bool chargerVbus = true;  // VBUS at the last charger set-up
 
 void batteryDetect()
 {
   bq25628::setup(false, CHARGER_ADDR);
   delay(100);
-  bq25628::measureVbatMv(detectedBatteryMv, CHARGER_ADDR);
-  batteryPresent = detectedBatteryMv >= VBAT_PRESENT_THRESHOLD_MV;
+  // Not readable: as with USB - the measurement decides.
+  chargerVbus = true;
+  bq25628::readVbusPresent(chargerVbus, CHARGER_ADDR);
+  I2cResult r = bq25628::measureVbatMv(detectedBatteryMv, CHARGER_ADDR);
+  // Without USB the unit runs from the cell, so the cell is there - the
+  // measurement cannot tell: the charger ADC does not run without USB and
+  // with the cell below 2.8 V (24. 11. 2026: started from a cell at 2.4 V,
+  // charging stayed off after USB was plugged in). With USB a cell below
+  // the threshold is taken as missing (a unit without a battery).
+  batteryPresent = !chargerVbus || detectedBatteryMv >= VBAT_PRESENT_THRESHOLD_MV;
   bq25628::setup(batteryPresent, CHARGER_ADDR);
+
+  // #BATTERY,<mV>,<present>,<measure I2cResult>,chg_stat=<CHG_STAT>,
+  //   vbus_stat=<VBUS_STAT>,fault=0x<FAULT_STATUS_0> (status 20 ms after
+  //   the set-up; 0xFF = not readable)
+  delay(20);
+  uint8_t st1 = 0xFF, fault = 0xFF;
+  bq25628::readReg(bq25628::kRegChargerStatus1, st1, CHARGER_ADDR);
+  bq25628::readReg(bq25628::kRegFaultStatus0, fault, CHARGER_ADDR);
+  Serial1.print(F("#BATTERY,"));
+  Serial1.print(detectedBatteryMv);
+  Serial1.print(',');
+  Serial1.print(batteryPresent ? 1 : 0);
+  Serial1.print(',');
+  Serial1.print((uint8_t)r);
+  Serial1.print(F(",chg_stat="));
+  Serial1.print(bq25628::chargeStatus(st1));
+  Serial1.print(F(",vbus_stat="));
+  Serial1.print(st1 & 0x07);
+  Serial1.print(F(",fault=0x"));
+  Serial1.println(fault, HEX);
+}
+
+void chargerTrackVbus()
+{
+  bool vbus;
+  if (bq25628::readVbusPresent(vbus, CHARGER_ADDR) != I2cResult::Ok) return;
+  // USB plugged in: the charger resets itself to its defaults when VBUS
+  // comes with the cell below ~2.4 V (no TS_IGNORE - no charging), so it is
+  // set up again.
+  if (vbus && !chargerVbus) bq25628::setup(batteryPresent, CHARGER_ADDR);
+  chargerVbus = vbus;
 }
 
 bool batteryIsPresent()
@@ -132,9 +172,12 @@ void boardReadBus(Inputs &in, bool readVbus)
   in.externalPower = Tristate::Unknown;
   if (readVbus && in.busMine)
   {
-    uint8_t vbus = bq25628::vbusAdcHigh(CHARGER_ADDR);
-    Serial1.println(vbus);
-    in.externalPower = vbus < 17 ? Tristate::No : Tristate::Yes;  // 17: ~4.3 V
+    // VBUS_STAT, not the VBUS ADC: without USB and with the cell below
+    // 2.8 V the ADC stops and keeps the last (present) value - the unit
+    // then never powered off (24. 11. 2026, cell at 2.36 V).
+    bool present = true;
+    if (bq25628::readVbusPresent(present, CHARGER_ADDR) == I2cResult::Ok)
+      in.externalPower = present ? Tristate::Yes : Tristate::No;
   }
 }
 

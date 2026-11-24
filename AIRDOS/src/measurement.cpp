@@ -180,6 +180,8 @@ static void finishBlock()
 
   wdt_enable(WDTO_8S);  // watchdog for preventing I2C hanging
 
+  chargerTrackVbus();  // USB plugged in: charger set up again
+
   // AIRDOS05: the RP2040 powered now, it starts while the block is written;
   // the power stays on for $ENV too and goes off with rpLinkEnd().
   bool rp = rpLinkBegin();

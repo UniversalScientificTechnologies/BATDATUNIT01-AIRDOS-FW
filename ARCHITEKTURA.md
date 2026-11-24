@@ -212,7 +212,7 @@ AIRDOS05 nový stav nepřidá — přenos do RP2040 je akce na konci bloku.
 | `usbHost` | `#ENUM_FTDI_USB` (PC5) — podle netlistu z **FT260** (DIO7), ne z FTDI: LOW = FT260 enumerovaný hostitelem; nabíječku či powerbanku nepozná. Ve firmwaru `ENUM_FT260_USB`. | GPIO |
 | `button` | `BTN_USER_A` (PA6) → událost `Short` / `Long` / `Stuck` (níže) | GPIO |
 | `busMine` | PCA9541 (`isBusMine()`) | I2C (strana ATmegy, dostupná vždy) |
-| `externalPower` | VBUS z ADC nabíječky: **ano / ne / neznámo**; neznámo, když sběrnice není naše (drží ji FT260) — pravidla s ním zacházejí jako s „ano“ (jako dnes) | I2C |
+| `externalPower` | VBUS ze stavu nabíječky (`VBUS_STAT`; ADC bez USB a s článkem pod 2,8 V neběží): **ano / ne / neznámo**; neznámo, když sběrnice není naše (drží ji FT260) — pravidla s ním zacházejí jako s „ano“ (jako dnes) | I2C |
 | `batteryPresent` | detekce při startu | jednou |
 
 Čtení přes I2C na konci bloku nevadí — konec bloku trvá kvůli SD desítky

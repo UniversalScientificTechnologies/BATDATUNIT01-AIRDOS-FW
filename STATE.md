@@ -24,7 +24,13 @@ I2C zapnuté), za běhu jen `hw(HW_…)`; při startu `#HW_CAPS,0x…` na
 - `HW_RP2040` z analogového záznamu (AIRDOS, `device_version` 5), bez
   použitelného záznamu z `HW_CAPS_DEFAULT` buildu (`config.h`: env
   `airdos04` 0, `airdos05` `HW_RP2040`); `HW_CAPS_FROM_EEPROM` podle toho;
-- `HW_BATTERY` z `batteryDetect()` (hlavička `$BATP`);
+- `HW_BATTERY` z `batteryDetect()` (hlavička `$BATP`): start bez USB
+  (`VBUS_STAT` = 0) = článek je (kus běží z něj; ADC nabíječky bez USB
+  pod 2,8 V neměří), se USB podle napětí po krátkém vybití (≥ 1500 mV);
+  nabíjení podle toho. Na konci každého bloku `chargerTrackVbus()`: po
+  připojení USB se nabíječka nastaví znovu (s článkem pod ~2,4 V se při
+  připojení USB sama resetuje do výchozího stavu). Při startu
+  `#BATTERY,…` na `Serial1`;
 - `HW_SHT31_A`, `HW_SHT31_B`, `HW_MS5611` podle ACK — neosazený senzor
   se nečte, v `$ENV` `NaN`.
 
@@ -123,7 +129,7 @@ zaseknuté sběrnice (až 9 hodin na SCL a STOP; když zůstane dole,
 | obvod | ovladač | v AIRDOS |
 |---|---|---|
 | RTC PCF85263A | `pcf85263a` | `board.cpp` (čas, vybití C21), `main.cpp` (`initStopwatch()`), `output.cpp` (`$RTCCHK`, reset do stop-watch) |
-| nabíječka BQ25628E | `bq25628` | `board.cpp` (`setup()`, `measureVbatMv()`, VBUS, ship mode), `usb_mode.cpp` |
+| nabíječka BQ25628E | `bq25628` | `board.cpp` (`setup()`, `measureVbatMv()` s čekáním na konec převodu, VBUS z `VBUS_STAT` přes `readVbusPresent()`, ship mode), `usb_mode.cpp` |
 | gauge BQ34Z100 | `bq34z100` | `$BATT` (`output.cpp`); slovo se čte jedním přenosem 2 B (dřív dva přenosy po 1 B) |
 | EEPROM AT24CS64 | `at24cs` | přes `xdos::readBoardRecord()` (záznam, výrobní číslo; nečitelné výrobní číslo = `ff…`) |
 | PCA9541 | `pca9541` | `main.cpp`, `board.cpp`, `usb_mode.cpp` |

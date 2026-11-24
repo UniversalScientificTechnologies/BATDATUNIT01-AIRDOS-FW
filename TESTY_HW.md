@@ -84,6 +84,8 @@ automatu.
 | PWR-08 | nabíječka, zápis 0x60 do registru 0x02 | `HWTEST` (CMD-01, CMD-04) / `AIRDOS` | ICHG po nastavení = 440 mA (horní bajt 0x01 z resetu, datasheet: reset 0x0100), nabíjecí proud odpovídá | — |
 | PWR-09 | watchdogy kolem I2C po zavedení timeoutu Wire | `AIRDOS` | podklad pro zjednodušení (stage 06) | — |
 | PWR-10 | bezbateriový kus: gauge osazený? co vrací `$BATT` | `HWTEST`, `AIRDOS` | rozhodnout, zda `$BATT` zapisovat | — |
+| PWR-12 | start z článku bez USB (i hluboce vybitého, pod 2,8 V), USB připojit později | `AIRDOS` | `#BATTERY,…,1,…` a `$BATP,1` i bez změřeného napětí; po připojení USB nabíjí (`CHG_STAT` v HWTEST `n` po restartu, nebo proud v `$BATT`) | OK (šuplík v AIRDOS05, 2026-11-24): `#BATTERY,0,1,5,…,vbus_stat=0`, po připojení USB nabíjí |
+| PWR-13 | start s USB: s článkem a bez článku | `AIRDOS` | s článkem `#BATTERY,<mV>,1,0,…`, nabíjí; bez článku `…,0,0,…`, nenabíjí | — |
 | PWR-11 | sběrnice u FT260 (USB-I2C z PC) za měření | `AIRDOS` | jak se chová konec bloku (RTC, senzory, vstupy) | — |
 
 ## Později

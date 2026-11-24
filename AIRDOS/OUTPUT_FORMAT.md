@@ -113,9 +113,10 @@ the hand-over window: the RP2040 sends `R`, the firmware sends the block
 | `#Reset bits: ...` | `MCUSR` of the reset |
 | `#I2C bus stuck (SDA or SCL low)` | I2C bus still held low after the recovery |
 | `#I2C: Own Bus:`, `#I2C Force Bus Owner:` | PCA9541 at start-up |
+| `#BATTERY,<mV>,<present>,<result>,chg_stat=<n>,vbus_stat=<n>,fault=0x<hh>` | battery detection at start-up (also in the USB service mode): VBAT, present (without USB always 1 - the unit runs from the cell and the charger ADC may not run; with USB ≥ 1500 mV; charging switched on), `I2cResult` of the measurement (0 OK, 5 the ADC did not finish), then the charger's `CHG_STAT` (0 not charging, 1 trickle/pre/fast, 2 taper, 3 top-off), `VBUS_STAT` (0 no VBUS) and `FAULT_STATUS_0` 20 ms after the set-up; `0xFF` = not readable |
 | `#Hmmm...` | the measurement starts |
 | `#RTC_TIME,<s>` | RTC counter at start-up |
-| `#EEPROM read failed`, `#EEPROM analog read failed` | a board record cannot be used |
+| `#EEPROM read failed,<status>`, `#EEPROM analog read failed,<status>` | a board record cannot be used: `Blank` (erased), `BadCrc`, `NotRead` (no answer on I2C) |
 | `#HW_CAPS,...` | capabilities (also in every file) |
 | `#Analog part off`, `#Analog part on` | AIRDOS05: analog power cycled at start-up |
 | `#Filename,<n>.TXT` | the log file in use |

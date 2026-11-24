@@ -48,10 +48,14 @@ void analogPowerRelease();
 
 // ---- Battery ----
 
-// At start-up: charging off, battery presence from its voltage (with a
-// short forced discharge), then the charger set up for it (charging only
-// with a battery).
+// At start-up: charging off, battery presence, then the charger set up for
+// it (charging only with a battery). Without USB the battery is present
+// (the unit runs from it); with USB from its voltage, measured with a short
+// forced discharge.
 void batteryDetect();
+// At the end of every block: USB plugged in since the last check - the
+// charger set up again (it may have reset itself to its defaults).
+void chargerTrackVbus();
 bool batteryIsPresent();
 uint16_t batteryDetectedMv();  // voltage measured by batteryDetect()
 

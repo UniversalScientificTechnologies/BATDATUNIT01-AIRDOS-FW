@@ -27,6 +27,20 @@ static Mode previous = Mode::Start;
 static BoardRecord digitalBoard;
 static BoardRecord analogBoard;
 
+// "#EEPROM read failed,<status>" on Serial1: why a board record is not used.
+static void printRecordFailed(const __FlashStringHelper *what, RecordStatus s)
+{
+  Serial1.print(what);
+  Serial1.print(',');
+  switch (s)
+  {
+    case RecordStatus::Blank: Serial1.println(F("Blank")); break;     // erased EEPROM
+    case RecordStatus::BadCrc: Serial1.println(F("BadCrc")); break;   // CRC does not match
+    case RecordStatus::NotRead: Serial1.println(F("NotRead")); break; // no answer on I2C
+    default: Serial1.println((uint8_t)s); break;
+  }
+}
+
 void setup()
 {
   //disable watchdog from previous run:
@@ -131,10 +145,11 @@ void setup()
   }
   else
   {
-    Serial1.println("#EEPROM read failed");
+    printRecordFailed(F("#EEPROM read failed"), digitalBoard.status);
     rtcSetSync(0, 0);
   }
-  if (!recordUsable(analogBoard.status)) Serial1.println("#EEPROM analog read failed");
+  if (!recordUsable(analogBoard.status))
+    printRecordFailed(F("#EEPROM analog read failed"), analogBoard.status);
   logSetBoards(&analogBoard, &digitalBoard);
 
   hwDetect(analogBoard);
