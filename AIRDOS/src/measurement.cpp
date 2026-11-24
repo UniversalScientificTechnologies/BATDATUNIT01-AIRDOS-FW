@@ -204,6 +204,7 @@ static void finishBlock()
     batt = 0;
     writeBatt(count);
   };
+  batteryWatch();  // near the low limit: every block
 
   if (rp) rpLinkEnd();
   

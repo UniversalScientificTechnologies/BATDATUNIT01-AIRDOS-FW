@@ -51,7 +51,8 @@ void analogPowerRelease();
 // At start-up: charging off, battery presence, then the charger set up for
 // it (charging only with a battery). Without USB the battery is present
 // (the unit runs from it); with USB from its voltage, measured with a short
-// forced discharge.
+// forced discharge. Without USB and no charger measurement the voltage is
+// the gauge's, read GAUGE_READY_MS after the start at the earliest.
 void batteryDetect();
 // At the end of every block: USB plugged in since the last check - the
 // charger set up again (it may have reset itself to its defaults).
@@ -59,8 +60,11 @@ void chargerTrackVbus();
 bool batteryIsPresent();
 // Gauge voltage `mv` of the cell: when the unit runs from it (no USB) and
 // mv < VBAT_LOW_MV, the battery is low - the measurement powers off at the
-// end of the next block (Inputs::batteryLow). USB present clears it.
+// end of the next block (Inputs::batteryLow). True only when it became low
+// now (to write it once). USB present clears it.
 bool batteryCheckLow(uint16_t mv);
+// No USB and the last voltage below VBAT_WATCH_MV: check in every block.
+bool batteryWatchNeeded();
 uint16_t batteryDetectedMv();  // voltage measured by batteryDetect()
 
 // ---- Inputs for the modes ----

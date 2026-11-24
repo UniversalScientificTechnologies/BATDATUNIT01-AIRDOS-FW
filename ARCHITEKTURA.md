@@ -214,7 +214,7 @@ AIRDOS05 nový stav nepřidá — přenos do RP2040 je akce na konci bloku.
 | `busMine` | PCA9541 (`isBusMine()`) | I2C (strana ATmegy, dostupná vždy) |
 | `externalPower` | VBUS ze stavu nabíječky (`VBUS_STAT`; ADC bez USB a s článkem pod 2,8 V neběží): **ano / ne / neznámo**; neznámo, když sběrnice není naše (drží ji FT260) — pravidla s ním zacházejí jako s „ano“ (jako dnes) | I2C |
 | `batteryPresent` | detekce při startu | jednou |
-| `batteryLow` | bez USB napětí z gauge pod `VBAT_LOW_MV` — při `$BATT` (30 min) a na začátku měření (`batteryCheckLow()`); USB ho smaže | I2C, s `$BATT` |
+| `batteryLow` | bez USB napětí z gauge pod `VBAT_LOW_MV` — při `$BATT` (30 min), na začátku měření a pod `VBAT_WATCH_MV` v každém bloku (`batteryCheckLow()`); USB ho smaže | I2C, s `$BATT` |
 
 Čtení přes I2C na konci bloku nevadí — konec bloku trvá kvůli SD desítky
 až stovky ms, transakce ~0,4 ms. Je ale potřeba vědět, jestli je

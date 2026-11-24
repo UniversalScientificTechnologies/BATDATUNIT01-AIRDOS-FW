@@ -26,7 +26,9 @@ I2C zapnuté), za běhu jen `hw(HW_…)`; při startu `#HW_CAPS,0x…` na
   `airdos04` 0, `airdos05` `HW_RP2040`); `HW_CAPS_FROM_EEPROM` podle toho;
 - `HW_BATTERY` z `batteryDetect()` (hlavička `$BATP`): start bez USB
   (`VBUS_STAT` = 0) = článek je (kus běží z něj; ADC nabíječky bez USB
-  pod 2,8 V neměří), se USB podle napětí po krátkém vybití (≥ 1500 mV);
+  pod 2,8 V neměří — napětí pro `$BATP` a `#BATTERY` pak z gauge, čtené
+  v detekci nejdřív 2 s po startu: gauge je v ship mode bez napájení a v první
+  sekundě vrací 3600 mV), se USB podle napětí po krátkém vybití (≥ 1500 mV);
   nabíjení podle toho. Na konci každého bloku `chargerTrackVbus()`: po
   připojení USB se nabíječka nastaví znovu (s článkem pod ~2,4 V se při
   připojení USB sama resetuje do výchozího stavu). Při startu
@@ -120,8 +122,10 @@ Tlačítko: pod 3 s krátký, 3–15 s dlouhý, přes 15 s zaseknuté. Zvláštn
 dnešního chování k rozhodnutí jsou v ARCHITEKTURA.md.
 
 Vypnutí při vybitém článku: jen bez USB, napětí z gauge pod `VBAT_LOW_MV`
-(2700 mV, `config.h`; nad mezí 2,4 V, odkud nabíječka z článku znovu
-nastartuje) při `$BATT` (1× za 30 min) a po hlavičce prvního souboru.
+(2500 mV, `config.h`; vybíjecí mez článků a nad mezí 2,3–2,5 V, odkud
+nabíječka z článku znovu nastartuje — článek se po vypnutí zotaví) při
+`$BATT` (1× za 30 min) a po hlavičce prvního souboru; pod `VBAT_WATCH_MV`
+(2800 mV) v každém bloku (`batteryWatch()`, jen čtení gauge).
 Zjištění: `$ERROR,battery low …` na kartu a `Serial1`, `#PowerOff low
 battery`; vypnutí (ship mode) na konci dalšího bloku přes `PowerOff`.
 USB připojené mezitím vypnutí zruší, nečitelný gauge nevypíná.

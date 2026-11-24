@@ -3,6 +3,7 @@
 #include <avr/wdt.h>
 
 #include <drivers/bq25628.h>
+#include <drivers/bq34z100.h>
 #include <drivers/pca9541.h>
 #include <drivers/pcf85263a.h>
 #include <drivers/xdos_i2c.h>
@@ -93,7 +94,8 @@ void analogPowerRelease()
 static bool batteryPresent = true;
 static uint16_t detectedBatteryMv = 0;
 static bool chargerVbus = true;  // VBUS at the last charger set-up
-static bool lowBattery = false;  // batteryCheckLow()
+static bool lowBattery = false;    // batteryCheckLow()
+static bool watchBattery = false;  // near the limit: checked in every block
 
 void batteryDetect()
 {
@@ -103,6 +105,18 @@ void batteryDetect()
   chargerVbus = true;
   bq25628::readVbusPresent(chargerVbus, CHARGER_ADDR);
   I2cResult r = bq25628::measureVbatMv(detectedBatteryMv, CHARGER_ADDR);
+  if (!chargerVbus && detectedBatteryMv == 0)
+  {
+    // The charger ADC does not run without USB and below 2.8 V: the
+    // voltage from the gauge. It is without supply in ship mode and starts
+    // with the unit; in its first second (no measurement yet) it reads
+    // 3600 mV (24. 11. 2026: $BATP,1,3600 with the cell at 2.5 V, read
+    // ~0.5 s after the start) - wait for its first measurement.
+    while (millis() < GAUGE_READY_MS) {}
+    int16_t mv = 0;
+    if (bq34z100::readWord(bq34z100::kCmdVoltage, mv, BQ34Z100) == I2cResult::Ok && mv > 0)
+      detectedBatteryMv = (uint16_t)mv;
+  }
   // Without USB the unit runs from the cell, so the cell is there - the
   // measurement cannot tell: the charger ADC does not run without USB and
   // with the cell below 2.8 V (24. 11. 2026: started from a cell at 2.4 V,
@@ -141,15 +155,26 @@ void chargerTrackVbus()
   // set up again.
   if (vbus && !chargerVbus) bq25628::setup(batteryPresent, CHARGER_ADDR);
   chargerVbus = vbus;
-  if (vbus) lowBattery = false;  // charging now, no power-off
+  if (vbus)  // charging now, no power-off
+  {
+    lowBattery = false;
+    watchBattery = false;
+  }
 }
 
 bool batteryCheckLow(uint16_t mv)
 {
   bool vbus = true;  // not readable: as with USB, no power-off
   bq25628::readVbusPresent(vbus, CHARGER_ADDR);
+  bool wasLow = lowBattery;
   lowBattery = !vbus && mv < VBAT_LOW_MV;
-  return lowBattery;
+  watchBattery = !vbus && mv < VBAT_WATCH_MV;
+  return lowBattery && !wasLow;
+}
+
+bool batteryWatchNeeded()
+{
+  return watchBattery;
 }
 
 bool batteryIsPresent()

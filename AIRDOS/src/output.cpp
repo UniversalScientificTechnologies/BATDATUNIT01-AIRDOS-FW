@@ -374,6 +374,17 @@ void checkBatteryAtStart()
   if (batteryCheckLow((uint16_t)voltage)) writeBatteryLow((uint16_t)voltage);
 }
 
+void batteryWatch()
+{
+  if (!batteryWatchNeeded()) return;
+  int16_t voltage;
+  if (bq34z100::readWord(bq34z100::kCmdVoltage, voltage, BQ34Z100) != I2cResult::Ok) return;
+  if (!batteryCheckLow((uint16_t)voltage)) return;
+  enableSD();
+  writeBatteryLow((uint16_t)voltage);
+  disableSD();
+}
+
 // ---- RP2040 link ----
 
 // Order after the FW AIRDOS05 (DataOut()): the RP2040 is powered when the

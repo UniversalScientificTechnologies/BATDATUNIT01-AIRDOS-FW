@@ -98,8 +98,14 @@ spec). `<systime>` in `$STOP` is read before the block is written.
 - `$ERROR`: a record that cannot be used (in the header), the RP2040 that
   stops responding (AIRDOS05, once per change), `$ERROR,battery low <mV> mV
   without USB - powering off` (running from the cell, gauge voltage below
-  `VBAT_LOW_MV` = 2700 mV at `$BATT` or at the start of the measurement;
-  the unit switches off at the end of the next block).
+  `VBAT_LOW_MV` = 2500 mV at `$BATT`, at the start of the measurement
+  and, below 2800 mV, in every block; the unit switches off at the end of
+  the next block).
+- `$BATP,<present>,<mV>`: from the battery detection at start-up; without
+  USB the cell is always present and, when the charger cannot measure it
+  (its ADC does not run below 2.8 V without USB), `<mV>` is the gauge
+  voltage, read at least 2 s after the start (the gauge starts with the
+  unit and reads 3600 mV before its first measurement).
 
 ## AIRDOS05: hand-over to the RP2040
 

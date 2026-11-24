@@ -97,3 +97,6 @@ void writeBatt(uint16_t count);
 // Start of the measurement (the first file open for writing): the gauge
 // voltage checked as with $BATT; a low battery written to the card.
 void checkBatteryAtStart();
+// Every block: near the limit (batteryWatchNeeded()) the gauge voltage
+// checked as with $BATT, nothing written until it is low.
+void batteryWatch();

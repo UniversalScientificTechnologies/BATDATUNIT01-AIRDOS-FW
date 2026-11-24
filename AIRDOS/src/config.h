@@ -117,8 +117,14 @@ TX1/INT1 (D 11) PD3 17|        |24 PC2 (D 18) TCK
 #define SHT31_ADDR_SECONDARY 0x45
 #define MS5611_ADDR 0x77
 // Running from the cell (no USB): power-off below this voltage of the
-// gauge, checked with $BATT (every 30 min) and at the start of the
-// measurement. Above the charger's limit for starting from the cell
-// (VBAT_UVLOZ 2.4 V, 2.3-2.5 V): a unit switched off here starts again.
-#define VBAT_LOW_MV 2700u
+// gauge - the discharge limit of the cells, and not below the charger's
+// limit for starting from the cell (VBAT_UVLOZ 2.4 V, 2.3-2.5 V; the cell
+// recovers after the power-off), so a unit switched off here starts again.
+// Checked with $BATT (every 30 min) and at the start of the measurement;
+// below VBAT_WATCH_MV in every block (the voltage falls steeply there).
+#define VBAT_LOW_MV 2500u
+// The gauge (BQ34Z100) has its first measurement this long after the start
+// of the unit (it updates the voltage every 1 s).
+#define GAUGE_READY_MS 2000ul
+#define VBAT_WATCH_MV 2800u
 #define VBAT_PRESENT_THRESHOLD_MV 1500u    // 1.5 V jako hranice „baterie je přítomna“ - pod hranicí 2.2V což je limit vypnutí napájení chargeru
