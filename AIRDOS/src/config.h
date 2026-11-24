@@ -5,20 +5,18 @@
 // constants, the macros below would break those declarations.
 #include <Arduino.h>
 
-// Device and board types for the header when a board record cannot name
-// them, by the build env (platformio.ini: -DAIRDOS05). AIRDOS05 is also
-// taken as a unit with the RP2040 without a valid analog record
-// (HW_CAPS_DEFAULT, HW_VARIANTY.md).
+// The device for $DOS and $ADC of the header when the analog board record
+// cannot name it (the analog board defines the device), by the build env
+// (platformio.ini: -DAIRDOS05); $DIG without a digital board record:
+// DIGTYPE_FALLBACK. AIRDOS05 is also taken as a unit with the RP2040
+// without a valid analog record (HW_CAPS_DEFAULT, HW_VARIANTY.md).
 #ifdef AIRDOS05
 #define TYPE "AIRDOS05A"
-#define DIGTYPE "BATDATUNIT01C"
-#define ADCTYPE "USTSIPIN03C"
 #define HW_CAPS_DEFAULT HW_RP2040
 #else
 #define TYPE "AIRDOS04C"
-#define DIGTYPE "BATDATUNIT01B"
-#define ADCTYPE "USTSIPIN03A"
 #endif
+#define DIGTYPE_FALLBACK "NOTSET"
 
 // The firmware version (FW_VERSION, FW_BUILD, FW_GIT_HASH) is passed by
 // scripts/version.py from the file AIRDOS/version.

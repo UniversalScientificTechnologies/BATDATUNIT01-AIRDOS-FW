@@ -2,6 +2,13 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 16 — Typy v hlavičce ze záznamů EEPROM (2026-11-24)
+
+`$DOS` i `$ADC` nesou jméno ze záznamu analogové desky, `$DIG` ze záznamu
+digitální desky (`xDOS-lib` `writeHeader()`); náhrady `TYPE` z buildu,
+resp. `NOTSET`. `DIGTYPE`/`ADCTYPE` z `config.h` zmizely. Odchylka od
+příkladu specifikace v `$ADC` zapsaná v `OUTPUT_FORMAT.md`. Neověřeno na HW.
+
 ## Stage 15 — Vypnutí při vybitém článku (2026-11-24)
 
 Bez USB a s napětím gauge pod `VBAT_LOW_MV` (2,7 V) při `$BATT` nebo na

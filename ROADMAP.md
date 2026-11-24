@@ -38,27 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 16 — Typy v hlavičce ze záznamů EEPROM
-
-Analogová deska definuje zařízení: `$DOS` i `$ADC` nesou jméno složené
-ze **záznamu analogové desky** (`device_type` + `device_version` +
-`hardware_revision`, např. `AIRDOS05A`, u SPACEDOS04 `SPACEDOS04A`/`Z`);
-při nepoužitelném záznamu stejná náhrada z buildu pro oba (`TYPE`,
-např. `AIRDOS05A`).
-`$DIG` nese jméno ze **záznamu digitální desky** (např. `BATDATUNIT01C`),
-při nepoužitelném záznamu `NOTSET`; výrobní číslo (z oblasti SN AT24CS,
-nezávislé na záznamu) se vypisuje vždy.
-
-- `xDOS-lib` `writeHeader()`: `$ADC` a `$DIG` stejně jako `$DOS`
-  (`formatDeviceName()` ze záznamu, náhrada z `HeaderInfo`); test v
-  `test_eeprom`.
-- AIRDOS: náhrada pro `$DIG` `NOTSET` místo `DIGTYPE`, pro `$ADC` `TYPE`
-  místo `ADCTYPE`; `DIGTYPE` a `ADCTYPE` z `config.h` zmizí, pokud je nic
-  jiného nepotřebuje.
-- `OUTPUT_FORMAT.md`: `$ADC` nese jméno zařízení z analogového záznamu,
-  ne typ desky jako v příkladu specifikace (`USTSIPIN03A`) — odchylka
-  vědomá (dosportál to tak už čte).
-
 ### 17 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý

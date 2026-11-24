@@ -5,10 +5,14 @@ fakta a konvence v [CLAUDE.md](CLAUDE.md). Změny se sem promítají na místo.
 
 ## Zařízení
 
-- **AIRDOS04:** podporovaný (env `airdos04`); bez použitelného záznamu
-  se hlásí jako `AIRDOS04C` / `BATDATUNIT01B` / `USTSIPIN03A` (`config.h`).
-- **AIRDOS05:** podporovaný (env `airdos05`, `-DAIRDOS05`: náhradní typy
-  `AIRDOS05A` / `BATDATUNIT01C` / `USTSIPIN03C`, `hw(HW_RP2040)`), předávání
+- **Typy v hlavičce ze záznamů:** `$DOS` i `$ADC` jméno ze záznamu
+  analogové desky (ta definuje zařízení, např. `AIRDOS05A`), `$DIG` ze
+  záznamu digitální desky (např. `BATDATUNIT01C`). Bez použitelného
+  záznamu `TYPE` z buildu pro `$DOS` i `$ADC`, `NOTSET` pro `$DIG`
+  (`config.h`); výrobní čísla vždy.
+- **AIRDOS04:** podporovaný (env `airdos04`, náhradní typ `AIRDOS04C`).
+- **AIRDOS05:** podporovaný (env `airdos05`, `-DAIRDOS05`: náhradní typ
+  `AIRDOS05A`, `hw(HW_RP2040)`), předávání
   bloku do RP2040 viz [Linka do RP2040](#linka-do-rp2040); na HW
   neověřené.
 - Varianty hardwaru: maska `hw_caps` (`hwDetect()`, `hw()` v `board`),

@@ -18,10 +18,11 @@ Tamní vlastní kopie firmwaru tím zaniknou.
 
 ### Odkud firmware pochází
 
-Kód vznikl z `AIRDOS04/fw/AIRDOS04` a je **rozpracovaný refaktor**. Bez
-použitelného záznamu EEPROM se kód hlásí jako `AIRDOS04C` / `BATDATUNIT01B` /
-`USTSIPIN03A` (env `airdos05`: `AIRDOS05A` / `BATDATUNIT01C` /
-`USTSIPIN03C`), data ve formátu xDOS v2.1.
+Kód vznikl z `AIRDOS04/fw/AIRDOS04` a je **rozpracovaný refaktor**. Typy
+v hlavičce se berou ze záznamů EEPROM (analogová deska definuje zařízení:
+`$DOS` i `$ADC`); bez použitelného záznamu se kód hlásí jako `AIRDOS04C`
+(env `airdos05`: `AIRDOS05A`), `$DIG` jako `NOTSET`. Data ve formátu xDOS
+v2.1.
 
 Související repozitáře (GitHub `UniversalScientificTechnologies`, pokud není
 uvedeno jinak):

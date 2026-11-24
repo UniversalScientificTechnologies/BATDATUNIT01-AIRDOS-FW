@@ -35,9 +35,9 @@ blocks; every file starts with its own header. Lines end with `\r\n`.
 ```
 $DATAFORMAT,VERSION_2.1
 $DOS,AIRDOS04C,3.0.1-User,0,<git hash>,<build type>,<analog board serial>
-$DIG,BATDATUNIT01B,<digital board serial>,<first two bytes of its record>
+$DIG,BATDATUNIT01C,<digital board serial>,<first two bytes of its record>
 $DIG_NAME,<device_identifier of the digital board>
-$ADC,USTSIPIN03A,<analog board serial>,<first two bytes of its record>
+$ADC,AIRDOS04C,<analog board serial>,<first two bytes of its record>
 $ADC_NAME,<device_identifier of the analog board>
 $BATP,<0|1>,<mV>
 $CHAN,65536,<n>          (record version 2+)
@@ -54,9 +54,17 @@ $RTCCHK,<tm>.<tm_s100>,<OK|INIT>,reg07=0x..,reg28=0x..
 ```
 
 - The header up to `$TICK`/`$ERROR` is written by xDOS-lib
-  (`writeHeader()`) from the two board records read at start-up. `$DOS`
-  `<TYPE>` comes from the analog record (e.g. `AIRDOS04C`), `TYPE` of the
-  firmware when it cannot be used (`AIRDOS05A` in the env `airdos05`).
+  (`writeHeader()`) from the two board records read at start-up. The
+  analog board defines the device: `$DOS` `<TYPE>` and `$ADC` `<ADC_NAME>`
+  are both the name from the analog record (`device_type`,
+  `device_version`, `hardware_revision`, e.g. `AIRDOS05A`), `TYPE` of the
+  firmware when it cannot be used (`AIRDOS04C`, env `airdos05`
+  `AIRDOS05A`). **Deviation:** the specification has the analog board type
+  in `$ADC` (example `USTSIPIN03A`); the record has no field for it and
+  dosportal reads the device there. `$DIG` `<DIGTYPE>` is the name from the
+  digital record (e.g. `BATDATUNIT01C`), `NOTSET` when it cannot be used.
+  The serial numbers come from the serial number area of the EEPROMs and
+  are written also without a record.
   `<FWversion>` is the firmware version `MAJOR.MINOR.RELEASE-<type>`, not
   the format version; `<git hash>` and `<build type>` (`User`, `CIBuild`,
   `Beta`, `Release`) as in README.md, "Versions and CI".

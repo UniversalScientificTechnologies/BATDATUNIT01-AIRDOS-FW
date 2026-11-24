@@ -100,8 +100,7 @@ void printLogHeader(Print &o)
   h.sensor = analogBoard;
   h.digital = digitalBoard;
   h.deviceFallback = TYPE;
-  h.sensorBoardType = ADCTYPE;
-  h.digitalBoardType = DIGTYPE;
+  h.digitalFallback = DIGTYPE_FALLBACK;
   h.fwVersion = FW_VERSION;
   h.gitHashAndBuild = FW_GIT_HASH "," FW_BUILD;
   h.hasBattery = true;

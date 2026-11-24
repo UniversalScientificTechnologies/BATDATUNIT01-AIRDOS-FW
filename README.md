@@ -40,7 +40,7 @@ The hex is `AIRDOS/.pio/build/<env>/firmware.hex`.
 | Env | |
 |---|---|
 | `airdos04` | AIRDOS04 |
-| `airdos05` | AIRDOS05: header types `AIRDOS05A` / `BATDATUNIT01C` / `USTSIPIN03C`; without a valid analog board record the unit is taken as one with the RP2040 |
+| `airdos05` | AIRDOS05: without a valid analog board record the device is `AIRDOS05A` in the header (`AIRDOS04C` in `airdos04`) and a unit with the RP2040 |
 | `bootloader_stk500v2` | the same firmware as `airdos04`; its upload burns the bootloader and the fuses |
 | `native` | tests (`pio test -e native`) |
 
