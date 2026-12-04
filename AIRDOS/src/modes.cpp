@@ -23,7 +23,11 @@ Mode nextMode(Mode current, const Inputs &in, bool vbusGone)
 
     case Mode::Measure:
       if (in.button == Button::Long) return Mode::PowerOff;
-      if (!in.analogConnected) return Mode::DischargeOff;
+      // Analog board pulled out: with external power the unit cannot switch
+      // off - the USB service mode (card reader) as after a start without
+      // it; otherwise (no or unknown power) discharge and power-off.
+      if (!in.analogConnected)
+        return in.externalPower == Tristate::Yes ? Mode::UsbSdReader : Mode::DischargeOff;
       if (in.batteryLow) return Mode::PowerOff;
       return Mode::Measure;
 

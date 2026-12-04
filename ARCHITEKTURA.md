@@ -240,7 +240,8 @@ V měření se tlačítko dál čte jen na konci bloku (dohodnuto, zatím).
 | `Start` | `!analogConnected` nebo tlačítko držené | → `UsbSdReader` |
 | `Start` | jinak | → `Measure` |
 | `Measure` (konec bloku) | tlačítko stisknuté | přepnout cvakání; pak `Long` → `PowerOff`, `Short`/`Stuck` → `Measure` |
-| `Measure` (konec bloku) | `!analogConnected` | → `DischargeOff` |
+| `Measure` (konec bloku) | `!analogConnected`, `externalPower == ano` (VBUS se čte jen při odpojené analogové části) | → `UsbSdReader` (od stage 18; rozpracovaný blok se nezapíše) |
+| `Measure` (konec bloku) | `!analogConnected`, jinak | → `DischargeOff` |
 | `Measure` (konec bloku) | `batteryLow` | → `PowerOff` (od stage 15; `$ERROR` a `#PowerOff low battery` už při zjištění) |
 | `UsbSdReader` / `UsbI2c` | tlačítko | přepnout režim; pak `Long` → `PowerOff` |
 | `UsbSdReader` / `UsbI2c` | `externalPower == ne` 10× po sobě (jen když `!usbHost` a `busMine`) | → `DischargeOff` |
@@ -257,9 +258,9 @@ Zůstávají v refaktoru 1:1, rozhodnou se samostatně:
    odpojí jen baterii) — v USB režimu vždy, u bezbateriového kusu vždy.
    Návrh: při `externalPower != ne` odpočet nespouštět, jen oznámit.
 4. Po konci USB režimu s neprovedeným vypnutím se spoléhá na watchdog.
-5. Odpojená analogová část při externím napájení: vybití C21 (3 s) na
-   konci každého bloku a měří se dál bez analogové části — u
-   bezbateriového kusu vždy.
+5. ~~Odpojená analogová část při externím napájení: vybití C21 (3 s) na
+   konci každého bloku a měří se dál bez analogové části.~~ Vyřešeno ve
+   stage 18: s externím napájením přechod do USB servisního režimu.
 6. Připojení USB za měření nic neudělá; do USB režimu jen restartem.
 7. Baterie se detekuje jen při startu.
 8. Bezbateriový kus dál zapisuje `$BATT` — zda je na něm gauge osazený

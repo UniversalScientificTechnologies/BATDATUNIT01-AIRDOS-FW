@@ -2,6 +2,13 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 18 — Vytažení analogové části s USB: USB servisní režim (2026-12-04)
+
+Vytažení šuplíku z analogové části za měření s USB přepne do USB
+servisního režimu (čtečka SD) místo vybíjení C21 a marného pokusu
+o vypnutí v každém bloku; bez USB vybití a vypnutí jako dřív. VBUS se na
+konci bloku čte jen při odpojené analogové části. Neověřeno na HW.
+
 ## Stage 17 — Nastavení gauge v HWTEST a jeho kontrola (2026-11-24)
 
 Ovladač `bq34z100` v `xDOS-lib` umí data flash a nastavení pro jeden

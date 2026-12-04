@@ -81,7 +81,8 @@ automatu.
 | PWR-01 | vypnutí tlačítkem (podržet 3 s a pustit) | `AIRDOS` | ship mode, kus vypnutý | — |
 | PWR-02 | vypnutí tlačítkem při externím napájení | `AIRDOS` | `#PowerOff ignored …`, měří se dál | — |
 | PWR-03 | zaseknuté tlačítko (přes 15 s) | `AIRDOS` | `#PowerOff aborted …`, nevypne se | — |
-| PWR-04 | odpojení analogové části za měření | `AIRDOS` | vybití C21 a vypnutí | — |
+| PWR-04 | odpojení analogové části za měření bez USB | `AIRDOS` | vybití C21 a vypnutí | — |
+| PWR-17 | vytažení z analogové části za měření s USB (stage 18) | `AIRDOS` | tón USB režimu, karta jako disk (čtečka SD), žádné pípání a vybíjení v každém bloku; po odpojení USB vybití C21 a vypnutí (na baterii) | — |
 | PWR-05 | USB režim: čtečka SD a přepnutí na USB-I2C tlačítkem | `AIRDOS` | karta jako disk / I2C přes FT260 | — |
 | PWR-06 | USB režim: odpojení VBUS | `AIRDOS` | vypnutí po 10 kontrolách | — |
 | PWR-07 | kus s baterií a bez baterie | `AIRDOS` | `$BATP` podle detekce, nabíječka podle toho | — |

@@ -118,7 +118,8 @@ Stav vlastní moduly (`static`), mezi moduly žádné `extern`.
 Stavový automat podle [ARCHITEKTURA.md](ARCHITEKTURA.md#režimy-a-stavový-automat)
 (1:1 s chováním před stage 06): `Start` → `Measure` nebo `UsbSdReader`;
 `Measure` rozhoduje na konci bloku (tlačítko, analogová část, vybitý
-článek), USB režimy
+článek; vytažení analogové části s USB → `UsbSdReader`, bez USB →
+`DischargeOff`), USB režimy
 v každém průchodu smyčkou (tlačítko, VBUS); `PowerOff` / `DischargeOff`
 po neprovedeném vypnutí (externí napájení) pokračují podle
 `afterIgnoredPowerOff()`, z konce USB režimu `Halt` (restart watchdogem).

@@ -52,15 +52,23 @@ void test_measure()
   in.button = Button::Long;
   TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::Measure, in));
 
+  // analog board pulled out: power-off without external power ...
   in = idle();
   in.analogConnected = false;
+  in.externalPower = Tristate::No;
   TEST_ASSERT_EQUAL(Mode::DischargeOff, nextMode(Mode::Measure, in));
+  in.externalPower = Tristate::Unknown;  // not readable: as before
+  TEST_ASSERT_EQUAL(Mode::DischargeOff, nextMode(Mode::Measure, in));
+  // ... with it the USB service mode (card reader)
+  in.externalPower = Tristate::Yes;
+  TEST_ASSERT_EQUAL(Mode::UsbSdReader, nextMode(Mode::Measure, in));
   in.button = Button::Long;  // the button first
   TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::Measure, in));
 
   // Low battery: power-off; the button and the analog board first
   in = idle();
   in.batteryLow = true;
+  in.externalPower = Tristate::No;
   TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::Measure, in));
   in.analogConnected = false;
   TEST_ASSERT_EQUAL(Mode::DischargeOff, nextMode(Mode::Measure, in));

@@ -41,7 +41,8 @@ struct Inputs
   bool buttonDown;         // button pressed right now
   Button button;           // event of a press, filled by the mode function
   bool busMine;            // PCA9541: the I2C bus belongs to the MCU
-  Tristate externalPower;  // VBUS; Unknown when it cannot be read
+  Tristate externalPower;  // VBUS; Unknown when it cannot be read (in the
+                           // measurement read only with the analog board out)
   bool batteryLow;         // running from the cell and its voltage below the limit (board)
 };
 

@@ -152,7 +152,9 @@ void measurementTimersInit()
 
 // Decision at the end of a block (measurement stopped): the button with
 // the reaction of the measurement (clicks, before the countdown as
-// before), then the analog board - and nextMode().
+// before), then the analog board (and VBUS when it is out) - and
+// nextMode(). Leaving for the USB service mode drops the block in which
+// the analog board was pulled out.
 static Mode blockEndDecision()
 {
   Button button = Button::None;
@@ -165,6 +167,8 @@ static Mode blockEndDecision()
   Inputs in = boardReadPins();
   in.button = button;
   digitalWrite(LED2, !in.analogConnected);  // red LED: analog part disconnected
+  // VBUS only with the analog board out: USB service mode or power-off
+  if (!in.analogConnected) boardReadBus(in, true);
   return nextMode(Mode::Measure, in);
 }
 

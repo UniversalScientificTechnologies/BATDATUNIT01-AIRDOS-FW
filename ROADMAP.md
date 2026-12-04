@@ -38,7 +38,7 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 18 — Logování nabíjení
+### 19 — Logování nabíjení
 
 Dnes je nabíjení vidět jen nepřímo (proud v `$BATT` po 30 min); kdy se
 připojilo a odpojilo USB, fáze nabíjení a chyby nabíječky (např. TS_COLD)
@@ -57,7 +57,7 @@ se nezapisují.
 - `OUTPUT_FORMAT.md`, test na HW (připojit a odpojit USB za měření,
   nabití do plna: `chg_stat` 1 → 2 → 0).
 
-### 19 — Testy v simavr
+### 20 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý
 firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
