@@ -46,6 +46,21 @@ static void usbModeEnter(Mode mode)
 
   if (mode == Mode::UsbSdReader)
   {
+    // The card really off, then on as setup() leaves it. Coming from the
+    // measurement the card was put into SPI mode (SD.begin()) and stays in
+    // it until a real power cycle: the CS line (PB4, wired straight to the
+    // MAX14502) held high back-powers the "off" card to ~1.8 V (SDSTRESS,
+    // 20. 11. 2026) - so the reader found no card. Off: CS low after the
+    // supply; on: CS high before it. The other lines go through the
+    // multiplexer, on the ADC side here.
+    digitalWrite(SS, HIGH);
+    digitalWrite(SPI_MUX_SEL, HIGH);  // MCU SPI to the ADC, the card free for the reader
+    digitalWrite(SDpower, LOW);       // card off ...
+    digitalWrite(SS, LOW);            // ... really: no back-powering through CS
+    delay(300);
+    digitalWrite(SS, HIGH);           // CS high before the supply
+    digitalWrite(SDpower, HIGH);      // SD card power on
+    delay(100);
     digitalWrite(LED3, HIGH);
     digitalWrite(EXT_I2C_EN, LOW);  // USB-SD mode: external 3V3 I2C supply off
     digitalWrite(SDmode, HIGH);     // SD card reader oscilator on
