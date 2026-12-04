@@ -67,6 +67,14 @@ jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalov
   (zbytek v RAM = ztráta při výpadku, nebo výplň).
 - Varianty hardwaru — viz [HW_VARIANTY.md, otevřené](HW_VARIANTY.md#otevřené).
 - Doplnit AIRDOS05 do `known_devices` v `xDOS-versions`.
+- **Poškozená FAT na kartě (pojistky, odloženo):** smyčka v řetězu
+  clusterů adresáře zacyklí `SdVolume::chainSize()` (bez limitu) při
+  každém otevření adresáře → watchdog 8 s → restart dokola, kus neměří.
+  Předčasně ukončený výpis (chyba čtení, položka 0x00) může dát nižší
+  číslo souboru a `FILE_WRITE` pak připíše do existujícího souboru.
+  Navržené pojistky: limit kroků v `chainSize()` v kopii knihovny SD
+  (zacyklení = chyba karty: tóny, červená LED, měření dál) a ověření, že
+  vybrané číslo je volné (jinak posun na další).
 - **LED gauge (A–H přes U14)** řídí gauge sám podle datové flash
   (LED_Comm Configuration, podtřída 64: režim, počet LED, LED_ON; doba
   LED Hold Time, podtřída 67). Nastavovat je bude **HWTEST** (výpis v `g`,
