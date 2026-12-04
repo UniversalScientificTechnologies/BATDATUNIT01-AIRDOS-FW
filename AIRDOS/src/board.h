@@ -94,10 +94,15 @@ Inputs boardReadPins();
 // value is printed on Serial1 then.
 void boardReadBus(Inputs &in, bool readVbus);
 
-// The button is down: LEDs as a countdown (all on, off after 1, 2 and 3 s),
-// wait for the release, restore the LEDs and return the event. Held over
-// 15 s gives Stuck while the button is still down.
-Button waitButtonRelease();
+// The button is down and not ignored (a press handled before and still
+// held is ignored until released).
+bool buttonPressed();
+// The button is down: a tick (registered), LEDs as a countdown (all on, off
+// after 1, 2 and 3 s), wait for the release, restore the LEDs and return
+// the event. Held over 15 s gives Stuck while the button is still down;
+// with refuseLong (external power) a press over 3 s returns Long at once.
+// A press returned while still down is ignored until released.
+Button waitButtonRelease(bool refuseLong);
 // After a long press: "#PowerOff by button", or refused (external power):
 // "#PowerOff refused (external power present)" and two short beeps.
 void reportPowerOffPress(bool refused);
@@ -108,6 +113,7 @@ void playUSBModeChangeTone();
 void playPowerOffTone();
 void playPowerOnTone();
 void playClickChangeTone();
+void playTickTone();  // a short tick: the button press is registered
 // Blink the chosen LEDs `count` times, then restore all three.
 void blinkLeds(bool useLed1, bool useLed2, bool useLed3, uint16_t delayMs, uint8_t count);
 

@@ -7,7 +7,9 @@ Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 Dlouhý stisk s externím napájením (USB, v USB režimu i hostitel) vypnutí
 odmítne (`#PowerOff refused`, dvě pípnutí) místo ship mode, který by
 s baterií odpojil baterii a bez ní jen přerušil měření. Cvakání jen
-krátkým stiskem, zaseknuté tlačítko v USB režimu nepřepíná. Neověřeno na HW.
+krátkým stiskem, zaseknuté tlačítko v USB režimu nepřepíná. Po zachycení
+stisku tiknutí; s USB dlouhý stisk odmítnut hned při 3 s bez čekání na
+puštění, stisk vyřízený za držení se ignoruje do puštění. Neověřeno na HW.
 
 ## Stage 20 — Logování nabíjení (2026-12-04)
 

@@ -256,7 +256,7 @@ Inputs boardReadPins()
   Inputs in = {};
   in.analogConnected = digitalRead(ACONNECT) == LOW;
   in.usbHost = digitalRead(ENUM_FT260_USB) == LOW;
-  in.buttonDown = digitalRead(BTN_USER_A) == LOW;
+  in.buttonDown = buttonPressed();
   in.button = Button::None;
   in.busMine = true;
   in.externalPower = Tristate::Unknown;
@@ -279,7 +279,18 @@ void boardReadBus(Inputs &in, bool readVbus)
   }
 }
 
-Button waitButtonRelease()
+// A press already handled (refused long press, stuck button) is ignored
+// until the button is released.
+static bool buttonLocked = false;
+
+bool buttonPressed()
+{
+  bool down = digitalRead(BTN_USER_A) == LOW;
+  if (!down) buttonLocked = false;
+  return down && !buttonLocked;
+}
+
+Button waitButtonRelease(bool refuseLong)
 {
   uint8_t led1 = digitalRead(LED1);
   uint8_t led2 = digitalRead(LED2);
@@ -288,6 +299,7 @@ Button waitButtonRelease()
   digitalWrite(LED1, HIGH);
   digitalWrite(LED2, HIGH);
   digitalWrite(LED3, HIGH);
+  playTickTone();  // the press is registered: release now for a short press
 
   uint32_t startMs = millis();
   uint32_t heldMs = 0;
@@ -299,10 +311,14 @@ Button waitButtonRelease()
     if (heldMs > 1000) digitalWrite(LED1, LOW);
     if (heldMs > 2000) digitalWrite(LED2, LOW);
     if (heldMs > kButtonLongMs) digitalWrite(LED3, LOW);
+    // A long press that will be refused (external power): no need to wait
+    // for the release - the measurement goes on at once.
+    if (refuseLong && heldMs > kButtonLongMs) break;
     if (heldMs > kButtonStuckMs) break;  // stuck or blocked: no power-off
   }
 
   Button b = classifyPress(heldMs);
+  if (digitalRead(BTN_USER_A) == LOW) buttonLocked = true;  // still down: ignore it
   if (b == Button::Stuck) Serial1.println("#PowerOff aborted: button held too long");
 
   digitalWrite(LED1, led1);
@@ -355,6 +371,12 @@ void playPowerOffTone()
 void playPowerOnTone()
 {
   beep(180, 200);  // ~2.8 kHz
+}
+
+void playTickTone()
+{
+  pinMode(BUZZER, OUTPUT);
+  beep(150, 30);  // ~3.3 kHz, ~9 ms
 }
 
 void playClickChangeTone()

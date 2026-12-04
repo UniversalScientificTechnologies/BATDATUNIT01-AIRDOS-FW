@@ -129,9 +129,12 @@ Stavový automat podle [ARCHITEKTURA.md](ARCHITEKTURA.md#režimy-a-stavový-auto
 v každém průchodu smyčkou (tlačítko, VBUS); `PowerOff` / `DischargeOff`
 po neprovedeném vypnutí (externí napájení) pokračují podle
 `afterIgnoredPowerOff()`, z konce USB režimu `Halt` (restart watchdogem).
-Tlačítko: pod 3 s krátký (v měření cvakání, v USB režimu čtečka ⇄
-USB-I2C), 3–15 s dlouhý (vypnutí; s USB odmítnuto — `#PowerOff refused`,
-dvě pípnutí, bez ship mode), přes 15 s zaseknuté (nic). Zvláštnosti
+Tlačítko: po zachycení stisku tiknutí a rozsvícené LED (v měření až na
+konci bloku); pod 3 s krátký (v měření cvakání, v USB režimu čtečka ⇄
+USB-I2C), 3–15 s dlouhý (vypnutí; s USB odmítnuto hned při 3 s —
+`#PowerOff refused`, dvě pípnutí, bez ship mode a bez čekání na puštění),
+přes 15 s zaseknuté (nic). Stisk vyřízený ještě za držení se ignoruje,
+dokud se tlačítko nepustí. Zvláštnosti
 dnešního chování k rozhodnutí jsou v ARCHITEKTURA.md.
 
 Vypnutí při vybitém článku: jen bez USB, napětí z gauge pod `VBAT_LOW_MV`

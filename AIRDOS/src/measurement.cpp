@@ -158,9 +158,11 @@ void measurementTimersInit()
 static Mode blockEndDecision()
 {
   Button button = Button::None;
-  if (digitalRead(BTN_USER_A) == LOW)
+  if (buttonPressed())
   {
-    button = waitButtonRelease();
+    Inputs power = boardReadPins();
+    boardReadBus(power, true);  // a long press with USB is refused at once
+    button = waitButtonRelease(power.externalPower == Tristate::Yes);
     if (button == Button::Short)  // clicks only with a short press
     {
       playClickChangeTone();
