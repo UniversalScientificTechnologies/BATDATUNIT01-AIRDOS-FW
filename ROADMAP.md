@@ -72,6 +72,15 @@ jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalov
   (Impedance Track, Qmax) zatím neřešené; rozhodnout po prvním nastavení
   na kusu. Design Energy omezená na 32767 mWh (pack má 63,6 Wh, Design
   Energy Scale 1) — `$BATT` energii nepíše.
+- **Použití LED** (zelená LED1 PD4, červená LED2 PD5, oranžová LED3 PD6;
+  dnešní stav: zelená svítí v USB režimu a při startu, červená cvakání
+  s částicemi + chybějící analogová část + běh bez karty + cizí I2C v USB
+  režimu, oranžová práce s kartou; odpočet tlačítka všemi třemi). Záměr:
+  **zelená = rozlišení režimu** (USB servisní / měření), **oranžová =
+  práce s kartou** (měření i USB režim), **červená = částice**, odpočet
+  tlačítka dál všemi. Otevřené: jak ukázat chybu (karta, vybitý článek,
+  chybějící analogová část) — trvale rozsvícená oranžová při chybě karty
+  „není úplně ono“; dnes chybu karty hlásí jen zvuk (stage 22).
 - Při vysokém toku částic může textový přenos bloku do RP2040 prodloužit
   mrtvou dobu; SPACEDOS04 kvůli tomu přešel na binární rámce. Zatím se
   neřeší.
