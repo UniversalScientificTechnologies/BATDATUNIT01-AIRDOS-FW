@@ -19,13 +19,13 @@ by the number / 100: `00/0001.TXT` … `00/0099.TXT`, `01/0100.TXT` …
 `99/9999.TXT`. A measurement session starts after the highest number on
 the card (files in the root from older firmware are not counted) and
 continues in the next number after `MAX_MEASUREMENTS` (11000) blocks;
-every file starts with its own header. When the card is full, `9999.TXT`
-is appended to. The files carry the FAT date of creation and last write
+every file starts with its own header. The files carry the FAT date of creation and last write
 (UTC from the RTC; 2000-01-01 00:00 without a valid synchronization).
 Lines end with `\r\n`.
 
-A card that fails (no card at the start, `SD.begin()` or opening fails)
-is signalled by three deep tones, repeated every 5 min (30 blocks) with a
+A card that fails (no card at the start, `SD.begin()`, opening or a write
+fails) or is full (all names up to 9999 used, or a write that wrote less -
+no space) is signalled by three deep tones, repeated every 5 min (30 blocks) with a
 new try; when it works again (`#SD ok`, the power-on tone) the session
 continues in a new file with its header (`$FSEQ` + 1; the blocks in
 between are missing on the card).
@@ -160,9 +160,9 @@ the hand-over window: the RP2040 sends `R`, the firmware sends the block
 | `#HW_CAPS,...` | capabilities (also in every file) |
 | `#Analog part off`, `#Analog part on` | AIRDOS05: analog power cycled at start-up |
 | `#Filename,DD/NNNN.TXT` | the log file in use |
-| `#SD init false`, `#SD false` | the card failed: error tone, tried again every 5 min |
+| `#SD init false`, `#SD false`, `#SD write failed` | the card failed (write failed: also a card without space): error tone, tried again every 5 min |
 | `#SD ok` | the card works again: a new file |
-| `#No available File, MAXFILES reached` | all names up to 9999 used, `99/9999.TXT` appended to |
+| `#No available File, MAXFILES reached` | all names up to 9999 used: an error like a failed card (tone, tried again every 5 min) |
 | `#BATT not readable` | gauge not readable, no `$BATT` |
 | `#BATWATCH,<mV>,<vbus>,<vbus read result>,<watch>,<low>` | diagnostics of the low battery check (also on the card): after the header of the first file and after every `$BATT`; `<watch>` 1 = `$BATT` in every block (no USB, below 2800 mV), `<low>` 1 = below 2500 mV; `#BATWATCH,gauge not read,<result>`; `#BATWATCH,off,usb` (`Serial1` only) when USB ends the check in every block. Temporary, kept until the low battery check is trusted. |
 | `#RP2040_OK` | AIRDOS05: the RP2040 answers again |

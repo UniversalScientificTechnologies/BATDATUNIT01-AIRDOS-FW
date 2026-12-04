@@ -23,9 +23,14 @@ static File logFile;  // open between sdOpen() and sdClose()
 static uint8_t sdBuffer[SD_BUFFER_SIZE];
 static uint16_t sdBufferLen = 0;
 
+// A write wrote less than asked (the card is full, or a write error):
+// reported by sdClose() as a failed card.
+static bool sdWriteFailed = false;
+
 static void sdFlush()
 {
-  if (sdBufferLen > 0 && logFile) logFile.write(sdBuffer, sdBufferLen);
+  if (sdBufferLen > 0 && logFile && logFile.write(sdBuffer, sdBufferLen) != sdBufferLen)
+    sdWriteFailed = true;
   sdBufferLen = 0;
 }
 
@@ -502,8 +507,9 @@ static bool fileNew = false;           // its folder may not exist yet
 static uint16_t fileSequence = 0;      // file within the session, 0 = first ($FSEQ)
 static uint32_t sessionStartUnix = 0;  // Unix time of the session start ($FSEQ)
 
-// false after the card failed; sdMaintenance() tries it again every
-// SD_RETRY_BLOCKS blocks (with the error tone).
+// false after the card failed or is full (no name left, a write wrote less
+// than asked); sdMaintenance() tries it again every SD_RETRY_BLOCKS blocks
+// (with the error tone).
 static bool cardPresent = true;
 static uint8_t sdRetryBlocks = 0;
 
@@ -646,6 +652,12 @@ void sdClose()
   sdActive = false;
   sdFlush();
   if (logFile) logFile.close();
+  if (sdWriteFailed)
+  {
+    sdWriteFailed = false;
+    sdError = F("#SD write failed");
+    cardPresent = false;
+  }
   if (sdError)
   {
     Serial1.println(sdError);
@@ -685,17 +697,26 @@ static void printFilename()
   Serial1.println(filename);
 }
 
-// The file after the highest number on the card; the last name (9999) is
-// appended to when the card is full.
-static void setNextFile()
+// The card failed or is full: error tone, a new try in SD_RETRY_BLOCKS.
+static void sdFailed()
+{
+  cardPresent = false;
+  playErrorTone();
+  sdRetryBlocks = SD_RETRY_BLOCKS;
+}
+
+// The file after the highest number on the card; false when all names up
+// to 9999 are used - a full card is an error like a failed one.
+static bool setNextFile()
 {
   uint16_t n = nextFileNumber();
   if (n >= MAXFILES)
   {
     Serial1.println(F("#No available File, MAXFILES reached"));
-    n = MAXFILES - 1;
+    return false;
   }
   setFilename(n);
+  return true;
 }
 
 void logStart(uint32_t startUnixTime)
@@ -704,35 +725,40 @@ void logStart(uint32_t startUnixTime)
   fileSequence = 0;
   SdFile::dateTimeCallback(fatDateTime);
 
+  setFilename(1);
   if (!SD.begin(SS))
   {
     Serial1.println(F("#SD init false"));
     cardPresent = false;
-    setFilename(1);
   }
-  else
+  else if (!setNextFile())
   {
-    setNextFile();
+    cardPresent = false;  // full
   }
 
   blinkLeds(false,true,false,80,5);
   digitalWrite(LED2, HIGH);
 
-  printFilename();
-  writeFileHeader();
-  // No card at the start: error tone, a new try later (unless sdClose()
-  // reported it already, opening the first file failed).
-  if (!cardPresent && sdRetryBlocks == 0)
+  if (cardPresent)
   {
-    playErrorTone();
-    sdRetryBlocks = SD_RETRY_BLOCKS;
+    printFilename();
+    writeFileHeader();
   }
+  // No card or a full one at the start: error tone, a new try later
+  // (unless sdClose() reported it already, opening the first file failed).
+  if (!cardPresent && sdRetryBlocks == 0) sdFailed();
 }
 
 void logNextFile()
 {
-  setFilename(fileNumber + 1 < MAXFILES ? fileNumber + 1 : MAXFILES - 1);
   fileSequence++;
+  if (fileNumber + 1 >= MAXFILES)  // full: an error like a failed card
+  {
+    Serial1.println(F("#No available File, MAXFILES reached"));
+    sdFailed();
+    return;
+  }
+  setFilename(fileNumber + 1);
   printFilename();
   writeFileHeader();
 }
@@ -742,17 +768,17 @@ void sdMaintenance()
   if (cardPresent) return;
   if (sdRetryBlocks > 0 && --sdRetryBlocks > 0) return;
   sdRetryBlocks = SD_RETRY_BLOCKS;
-  if (SD.begin(SS))  // the card works again (maybe another one): a new file
+  bool begun = SD.begin(SS);
+  if (!begun) Serial1.println(F("#SD init false"));
+  if (begun && setNextFile())  // works again (maybe another card): a new file
   {
     cardPresent = true;
     Serial1.println(F("#SD ok"));
     playPowerOnTone();
-    setNextFile();
     fileSequence++;
     printFilename();
     writeFileHeader();
     return;
   }
-  Serial1.println(F("#SD init false"));
-  playErrorTone();  // still no card: reminded every SD_RETRY_BLOCKS blocks
+  playErrorTone();  // still no card or full: reminded every SD_RETRY_BLOCKS blocks
 }

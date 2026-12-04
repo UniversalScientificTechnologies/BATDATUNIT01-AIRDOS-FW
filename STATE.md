@@ -82,7 +82,8 @@ kartu přes MAX14502 napájel), zapnutí CS do 1 před napájením a nejdřív
 souboru pro každou skupinu řádků), výpis přes buffer `SD_BUFFER_SIZE` (64 B,
 `config.h`; každé `File::write()` má pevnou režii, bez bufferu by ji platilo
 každé číslo), `sdClose()` zapíše zbytek a zavře soubor. Karta, která
-selže (`SD.begin()` nebo otevření; i chybějící při startu), se ohlásí
+selže (`SD.begin()`, otevření, zápis zapsal méně = i plná kapacita; i
+chybějící při startu) nebo je plná (všechna jména do 9999), se ohlásí
 chybovým tónem (tři hluboké tóny) a `sdMaintenance()` ji každých 30 bloků
 (5 min) zkusí znovu s tónem; když funguje, `#SD ok` a nový soubor
 s hlavičkou (`$FSEQ` + 1) (`sdCardPresent()`). Bez karty jde blok měření na FT260 (`Serial`, po
