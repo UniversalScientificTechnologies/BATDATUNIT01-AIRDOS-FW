@@ -135,7 +135,9 @@ dnešního chování k rozhodnutí jsou v ARCHITEKTURA.md.
 Vypnutí při vybitém článku: jen bez USB, napětí z gauge pod `VBAT_LOW_MV`
 (2500 mV, `config.h`; vybíjecí mez článků a nad mezí 2,3–2,5 V, odkud
 nabíječka z článku znovu nastartuje — článek se po vypnutí zotaví) při
-`$BATT` (1× za 30 min) a po hlavičce prvního souboru; pod `VBAT_WATCH_MV`
+`$BATT` (1× za 30 min) a po hlavičce prvního souboru (diagnostika
+`#BATWATCH` po hlavičce a za každým `$BATT`, na kartu i `Serial1`;
+dočasná, kvůli `57.TXT`, kdy se kontrola v každém bloku nezapnula); pod `VBAT_WATCH_MV`
 (2800 mV) `$BATT` v každém bloku — na kartě vybíjecí křivka.
 Zjištění: `$ERROR,battery low …` na kartu a `Serial1`, `#PowerOff low
 battery`; vypnutí (ship mode) na konci dalšího bloku přes `PowerOff`.

@@ -350,7 +350,14 @@ void writeBatt(uint16_t count)
   printFixed(o, temperature, 2);
   o.println();
   sdClose();
-  if (batteryCheckLow((uint16_t)voltage)) writeBatteryLow((uint16_t)voltage);
+  bool low = batteryCheckLow((uint16_t)voltage);
+  {
+    sdOpen();
+    Out d(TO_SD | TO_USB);
+    printBatteryWatch(d);  // diagnostics
+    sdClose();
+  }
+  if (low) writeBatteryLow((uint16_t)voltage);
   disableSD();
 }
 
@@ -370,8 +377,24 @@ static void writeBatteryLow(uint16_t mv)
 void checkBatteryAtStart()
 {
   int16_t voltage;
-  if (bq34z100::readWord(bq34z100::kCmdVoltage, voltage, BQ34Z100) != I2cResult::Ok) return;
-  if (batteryCheckLow((uint16_t)voltage)) writeBatteryLow((uint16_t)voltage);
+  I2cResult r = bq34z100::readWord(bq34z100::kCmdVoltage, voltage, BQ34Z100);
+  if (r != I2cResult::Ok)
+  {
+    sdOpen();
+    Out d(TO_SD | TO_USB);
+    d.print(F("#BATWATCH,gauge not read,"));  // diagnostics
+    d.println((uint8_t)r);
+    sdClose();
+    return;
+  }
+  bool low = batteryCheckLow((uint16_t)voltage);
+  {
+    sdOpen();
+    Out d(TO_SD | TO_USB);
+    printBatteryWatch(d);  // diagnostics
+    sdClose();
+  }
+  if (low) writeBatteryLow((uint16_t)voltage);
 }
 
 

@@ -96,6 +96,10 @@ static uint16_t detectedBatteryMv = 0;
 static bool chargerVbus = true;  // VBUS at the last charger set-up
 static bool lowBattery = false;    // batteryCheckLow()
 static bool watchBattery = false;  // near the limit: checked in every block
+// The last batteryCheckLow(), for printBatteryWatch() (diagnostics).
+static uint16_t watchMv = 0;
+static bool watchVbus = true;
+static I2cResult watchVbusResult = I2cResult::Ok;
 
 void batteryDetect()
 {
@@ -196,6 +200,7 @@ uint8_t chargerTrackVbus()
   chargerVbus = vbus;
   if (vbus)  // charging now, no power-off
   {
+    if (watchBattery) Serial1.println(F("#BATWATCH,off,usb"));  // diagnostics (57.TXT)
     lowBattery = false;
     watchBattery = false;
   }
@@ -205,11 +210,28 @@ uint8_t chargerTrackVbus()
 bool batteryCheckLow(uint16_t mv)
 {
   bool vbus = true;  // not readable: as with USB, no power-off
-  bq25628::readVbusPresent(vbus, CHARGER_ADDR);
+  I2cResult r = bq25628::readVbusPresent(vbus, CHARGER_ADDR);
   bool wasLow = lowBattery;
   lowBattery = !vbus && mv < VBAT_LOW_MV;
   watchBattery = !vbus && mv < VBAT_WATCH_MV;
+  watchMv = mv;
+  watchVbus = vbus;
+  watchVbusResult = r;
   return lowBattery && !wasLow;
+}
+
+void printBatteryWatch(Print &o)
+{
+  o.print(F("#BATWATCH,"));
+  o.print(watchMv);
+  o.print(',');
+  o.print(watchVbus ? 1 : 0);
+  o.print(',');
+  o.print((uint8_t)watchVbusResult);
+  o.print(',');
+  o.print(watchBattery ? 1 : 0);
+  o.print(',');
+  o.println(lowBattery ? 1 : 0);
 }
 
 bool batteryWatchNeeded()

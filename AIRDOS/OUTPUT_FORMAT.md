@@ -151,6 +151,7 @@ the hand-over window: the RP2040 sends `R`, the firmware sends the block
 | `#SD init false`, `#SD false` | the card failed; it is not used until a restart |
 | `#No available File, MAXFILES reached` | all names 1 … 199 used |
 | `#BATT not readable` | gauge not readable, no `$BATT` |
+| `#BATWATCH,<mV>,<vbus>,<vbus read result>,<watch>,<low>` | diagnostics of the low battery check (also on the card): after the header of the first file and after every `$BATT`; `<watch>` 1 = `$BATT` in every block (no USB, below 2800 mV), `<low>` 1 = below 2500 mV; `#BATWATCH,gauge not read,<result>`; `#BATWATCH,off,usb` (`Serial1` only) when USB ends the check in every block. Temporary, kept until the low battery check is trusted. |
 | `#RP2040_OK` | AIRDOS05: the RP2040 answers again |
 | `#PowerOff by button`, `#PowerOff aborted: button held too long`, `#PowerOff ignored (external power present), resuming`, `#PowerOff by usb disconected`, `#PowerOff low battery` | power-off |
 | a number alone | USB service mode: the upper byte of the VBUS ADC |

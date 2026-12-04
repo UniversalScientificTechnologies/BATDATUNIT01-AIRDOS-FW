@@ -75,6 +75,9 @@ bool batteryIsPresent();
 // end of the next block (Inputs::batteryLow). True only when it became low
 // now (to write it once). USB present clears it.
 bool batteryCheckLow(uint16_t mv);
+// Diagnostics (57.TXT: no $BATT in every block below 2.8 V): the last
+// check as "#BATWATCH,<mV>,<vbus>,<vbus read result>,<watch>,<low>".
+void printBatteryWatch(Print &o);
 // No USB and the last voltage below VBAT_WATCH_MV: $BATT (and the check)
 // in every block.
 bool batteryWatchNeeded();
