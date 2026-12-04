@@ -655,7 +655,7 @@ bool sdOpen()
   sdError = NULL;
   if (!cardPresent) return false;
 
-  digitalWrite(LED3, HIGH);
+  digitalWrite(LED_CARD, HIGH);
   // The card is initialized for every write (SD.begin()); opening the file
   // once for the whole session would be faster - see ROADMAP.
   if (!SD.begin(SS))
@@ -704,7 +704,7 @@ void sdClose()
   }
 
   digitalWrite(SS, HIGH);    // Disable SD card
-  digitalWrite(LED3, LOW);
+  digitalWrite(LED_CARD, LOW);
 }
 
 // Start of a log file: the header, $FSEQ, #HW_CAPS, then $TIME and

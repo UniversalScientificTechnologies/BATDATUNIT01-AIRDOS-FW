@@ -84,8 +84,8 @@ souboru pro každou skupinu řádků), výpis přes buffer `SD_BUFFER_SIZE` (64 
 každé číslo), `sdClose()` zapíše zbytek a zavře soubor. Karta, která
 selže (`SD.begin()`, otevření, zápis zapsal méně = i plná kapacita; i
 chybějící při startu) nebo je plná (všechna jména do 9999), se ohlásí
-chybovým tónem (tři hluboké tóny), na konci každého bloku dvojitým
-bliknutím všech tří LED (`blinkErrorLeds()`, stage 23) a `sdMaintenance()` ji každých 30 bloků
+chybovým tónem (tři hluboké tóny), trvale svítící červenou LED (stav
+se nastavuje na konci každého bloku) a `sdMaintenance()` ji každých 30 bloků
 (5 min) zkusí znovu s tónem; když funguje, `#SD ok` a nový soubor
 s hlavičkou (`$FSEQ` + 1) (`sdCardPresent()`). Bez karty jde blok měření na FT260 (`Serial`, po
 bajtech s handshake RTS) a na `Serial1` — tam jen jednou (s `DEBUG` už jako
@@ -139,6 +139,21 @@ Stavový automat podle [ARCHITEKTURA.md](ARCHITEKTURA.md#režimy-a-stavový-auto
 v každém průchodu smyčkou (tlačítko, VBUS); `PowerOff` / `DischargeOff`
 po neprovedeném vypnutí (externí napájení) pokračují podle
 `afterIgnoredPowerOff()`, z konce USB režimu `Halt` (restart watchdogem).
+Zmizí-li v USB režimu USB a analogová část je zasunutá, `Halt` hned (bez
+vybití): restart a start do měření (`#USB gone, analog part in: restart
+to the measurement`, stage 24).
+
+LED (stage 24, `LED_CARD`/`LED_ERROR`/`LED_USB` v `config.h`):
+
+| LED | Měření | USB servisní režim |
+|---|---|---|
+| zelená (LED1) | práce s kartou (otevřený soubor); se zapnutým cvakáním mění stav s každou částicí | režim čtečky SD |
+| oranžová (LED3) | — | svítí trvale |
+| červená (LED2) | chyba: karta chybí, selhala nebo je plná, nebo chybí analogová část (trvale, nastavuje se na konci bloku) | I2C drží FT260 z PC |
+
+Start: postupné blikání (zelená, červená, oranžová) jako dřív; odpočet
+tlačítka všemi třemi.
+
 Tlačítko: po zachycení stisku rozsvícené LED, v měření (zachyceno až na
 konci bloku) i tiknutí; pod 3 s krátký (v měření cvakání, v USB režimu čtečka ⇄
 USB-I2C), 3–15 s dlouhý (vypnutí; s USB odmítnuto hned při 3 s —

@@ -38,7 +38,7 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 24 — Testy v simavr
+### 25 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý
 firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
@@ -80,9 +80,8 @@ jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalov
   práce s kartou** (měření i USB režim), **červená = částice**, odpočet
   tlačítka dál všemi. Otevřené: jak ukázat chybu (karta, vybitý článek,
   chybějící analogová část) — trvale rozsvícená oranžová při chybě karty
-  „není úplně ono“ — chyba karty hotová ve stage 23 (dvojité bliknutí všech
-  LED); další chyby (vybitý článek → LED gauge) a zelená jako ukazatel
-  režimu zatím nerozhodnuté.
+  „není úplně ono“ — nové rozdělení hotové ve stage 24 (STATE.md); další
+  chyby (vybitý článek → LED gauge) později.
 - Při vysokém toku částic může textový přenos bloku do RP2040 prodloužit
   mrtvou dobu; SPACEDOS04 kvůli tomu přešel na binární rámce. Zatím se
   neřeší.

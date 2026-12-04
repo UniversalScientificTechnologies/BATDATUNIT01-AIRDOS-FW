@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 24 — Nové rozdělení LED, z USB režimu do měření (2026-12-04)
+
+Zelená = práce s kartou a cvakání (v USB režimu čtečka), oranžová = USB
+servisní režim, červená = chyba trvale (karta, analogová část; v USB
+režimu I2C z PC); dvojité bliknutí ze stage 23 zrušeno. Zmizí-li v USB
+režimu USB se zasunutou analogovou částí, kus se restartuje do měření.
+Neověřeno na HW.
+
 ## Stage 23 — Chybová signalizace LED: chyba karty (2026-12-04)
 
 Dokud karta chybí, selhala nebo je plná, na konci každého bloku všechny

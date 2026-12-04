@@ -15,7 +15,8 @@ enum class Mode : uint8_t
   UsbI2c,        // USB service mode: USB-I2C bridge (FT260)
   PowerOff,      // ship mode, the unit is still running after 5 s if powered externally
   DischargeOff,  // discharge C21, then PowerOff
-  Halt,          // wait for the watchdog to restart the unit
+  Halt,          // wait for the watchdog to restart the unit (USB mode left
+                 // with the analog part in: the start goes to the measurement)
 };
 
 // The button as one event, after it was released (or held too long).

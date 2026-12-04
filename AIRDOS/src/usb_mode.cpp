@@ -21,10 +21,10 @@ using namespace xdos;
 // First entry: LEDs, watchdog, 3 s for the voltages to settle.
 static void usbServiceBegin()
 {
-  blinkLeds(true,false,false,80,5);
-  digitalWrite(LED1, HIGH);
-  digitalWrite(LED2, LOW);
-  digitalWrite(LED3, LOW);
+  blinkLeds(false,false,true,80,5);
+  digitalWrite(LED_USB, HIGH);    // orange: USB service mode
+  digitalWrite(LED_CARD, LOW);
+  digitalWrite(LED_ERROR, LOW);
 
   wdt_enable(WDTO_2S);  // watchdog for preventing I2C hanging
 
@@ -61,14 +61,14 @@ static void usbModeEnter(Mode mode)
     digitalWrite(SS, HIGH);           // CS high before the supply
     digitalWrite(SDpower, HIGH);      // SD card power on
     delay(100);
-    digitalWrite(LED3, HIGH);
+    digitalWrite(LED_CARD, HIGH);   // green: card reader
     digitalWrite(EXT_I2C_EN, LOW);  // USB-SD mode: external 3V3 I2C supply off
     digitalWrite(SDmode, HIGH);     // SD card reader oscilator on
     i2cWriteReg(SD_READER_ADDR, 0x00, 0b00010011); // card reader on, register 0: 0b0001 0 01 1
   }
   else
   {
-    digitalWrite(LED3, LOW);
+    digitalWrite(LED_CARD, LOW);
     digitalWrite(EXT_I2C_EN, HIGH); // USB-I2C mode: external 3V3 I2C supply on
     i2cWriteReg(SD_READER_ADDR, 0x00, 0b00010000); // card reader off, register 0: 0b0001 0 00 0
     digitalWrite(SDmode, LOW);      // SD card reader oscilator off
@@ -93,13 +93,17 @@ Mode usbServiceRun(Mode mode)
     Inputs in = boardReadPins();
     // VBUS only without a host, so a connected PC never powers the unit off.
     boardReadBus(in, !in.usbHost);
-    digitalWrite(LED2, !in.busMine); // red led when I2C is not mine
+    digitalWrite(LED_ERROR, !in.busMine); // red: I2C held by the PC (FT260)
 
     wdt_reset();
     if (usbVbusGone(vbusMissing, in))
     {
-      Serial1.println("#PowerOff by usb disconected");
-      return nextMode(mode, in, true);
+      Mode next = nextMode(mode, in, true);
+      if (next == Mode::Halt)
+        Serial1.println(F("#USB gone, analog part in: restart to the measurement"));
+      else
+        Serial1.println(F("#PowerOff by usb disconected"));
+      return next;
     }
     wdt_reset();
 

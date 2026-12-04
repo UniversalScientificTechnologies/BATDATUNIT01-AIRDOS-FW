@@ -101,13 +101,10 @@ static void DataOut(bool rp)
   {
     // No card: the block goes to the FT260 (HID, with the RTS handshake)
     // and to the debug terminal - unless the debug copy went there already.
-    digitalWrite(LED2, HIGH);
     Out o(TO_HID | (TO_USB & ~TO_DEBUG));
     printBlock(o, systime);
     o.println();
   }
-  digitalWrite(LED3, LOW);
-  digitalWrite(LED2, LOW);
 
   if (rp && rpLinkReady())
   {
@@ -171,7 +168,6 @@ static Mode blockEndDecision()
   }
   Inputs in = boardReadPins();
   in.button = button;
-  digitalWrite(LED2, !in.analogConnected);  // red LED: analog part disconnected
   // VBUS only for a long press or with the analog board out: power-off,
   // refused power-off or the USB service mode
   if (!in.analogConnected || button == Button::Long) boardReadBus(in, true);
@@ -234,7 +230,9 @@ static void finishBlock()
 
   disableSD();  // card really off, SPI back to the ADC
 
-  if (!sdCardPresent()) blinkErrorLeds();  // the card failed, is full or missing
+  // Red: an error - the card failed, is full or missing, or the analog
+  // part is out.
+  digitalWrite(LED_ERROR, !sdCardPresent() || !boardReadPins().analogConnected);
   
   // dummy conversion (reset ADC)
   digitalWrite(DSET, HIGH);
@@ -319,7 +317,7 @@ Mode measurementRun()
 
     if (clicks)
     {
-      if (adcVal>=CHANNELS) PORTD ^= 0x20; // LED2 blinks with every event above threshold
+      if (adcVal>=CHANNELS) PORTD ^= 0x10; // green LED (LED_CARD, PD4) blinks with every event above threshold
     };
     
     if (adcVal<CHANNELS)  // Record single event if energy is above threshold

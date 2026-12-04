@@ -171,6 +171,7 @@ void setup()
   blinkLeds(false,false,true,80,5);
   digitalWrite(LED1, LOW);
   digitalWrite(LED2, LOW);
+  digitalWrite(LED_ERROR, !sdCardPresent());  // red: no card, card failed or full
 
   analogPowerRelease(); // Analog power 3.3 V off (already off with an RP2040)
 

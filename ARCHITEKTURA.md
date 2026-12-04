@@ -244,7 +244,7 @@ V měření se tlačítko dál čte jen na konci bloku (dohodnuto, zatím).
 | `Measure` (konec bloku) | `!analogConnected`, jinak | → `DischargeOff` |
 | `Measure` (konec bloku) | `batteryLow` | → `PowerOff` (od stage 15; `$ERROR` a `#PowerOff low battery` už při zjištění) |
 | `UsbSdReader` / `UsbI2c` | tlačítko | `Short` → přepnout režim; `Long` → `PowerOff` jen bez USB (`externalPower == ne`, bez hostitele), jinak odmítnuto; `Stuck` → nic (od stage 21) |
-| `UsbSdReader` / `UsbI2c` | `externalPower == ne` 10× po sobě (jen když `!usbHost` a `busMine`) | → `DischargeOff` |
+| `UsbSdReader` / `UsbI2c` | `externalPower == ne` 10× po sobě (jen když `!usbHost` a `busMine`) | analogová část zasunutá → `Halt` (restart do měření, stage 24), jinak → `DischargeOff` |
 | `PowerOff` | kus po 5 s stále běží (externí napájení) | → zpět do stavu, odkud přišel |
 | `DischargeOff` z USB režimu | vypnutí se neprovedlo | čeká na watchdog (2 s) → restart |
 

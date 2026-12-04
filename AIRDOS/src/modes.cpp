@@ -36,7 +36,9 @@ Mode nextMode(Mode current, const Inputs &in, bool vbusGone)
 
     case Mode::UsbSdReader:
     case Mode::UsbI2c:
-      if (vbusGone) return Mode::DischargeOff;
+      // USB gone: into the measurement (a restart by the watchdog) when the
+      // analog part is in, otherwise discharge and power-off.
+      if (vbusGone) return in.analogConnected ? Mode::Halt : Mode::DischargeOff;
       if (in.button == Button::Long)  // refused with USB (or a host on it)
         return in.externalPower == Tristate::Yes || in.usbHost ? current : Mode::PowerOff;
       if (in.button == Button::Short) return otherUsbMode(current);

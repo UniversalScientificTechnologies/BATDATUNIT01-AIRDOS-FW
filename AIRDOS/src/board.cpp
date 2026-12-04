@@ -396,27 +396,6 @@ void playPowerOnTone()
   beep(180, 200);  // ~2.8 kHz
 }
 
-void blinkErrorLeds()
-{
-  uint8_t led1 = digitalRead(LED1);
-  uint8_t led2 = digitalRead(LED2);
-  uint8_t led3 = digitalRead(LED3);
-  for (uint8_t i = 0; i < 2; i++)  // all three, twice, short
-  {
-    digitalWrite(LED1, HIGH);
-    digitalWrite(LED2, HIGH);
-    digitalWrite(LED3, HIGH);
-    delay(40);
-    digitalWrite(LED1, LOW);
-    digitalWrite(LED2, LOW);
-    digitalWrite(LED3, LOW);
-    delay(40);
-  }
-  digitalWrite(LED1, led1);
-  digitalWrite(LED2, led2);
-  digitalWrite(LED3, led3);
-}
-
 void playErrorTone()
 {
   pinMode(BUZZER, OUTPUT);

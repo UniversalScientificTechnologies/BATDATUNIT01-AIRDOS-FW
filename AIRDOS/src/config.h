@@ -92,9 +92,14 @@ TX1/INT1 (D 11) PD3 17|        |24 PC2 (D 18) TCK
 #define MOSI        5    // PB5
 #define MISO        6    // PB6
 #define SCK         7    // PB7
-#define LED1        12   // PD4
-#define LED2        13   // PD5
-#define LED3        14   // PD6
+#define LED1        12   // PD4, green D3
+#define LED2        13   // PD5, red D5
+#define LED3        14   // PD6, orange D4
+// The meaning of the LEDs (stage 24); the button countdown and the start
+// light all three.
+#define LED_CARD    LED1 // green: SD card work; the clicks (particles); USB mode: card reader
+#define LED_ERROR   LED2 // red: an error (card, analog part); USB mode: I2C held by the PC
+#define LED_USB     LED3 // orange: USB service mode
 #define BUZZER      15   // PD7
 #define POWER5V     26   // PA2
 #define POWER3V3    2    // PB2

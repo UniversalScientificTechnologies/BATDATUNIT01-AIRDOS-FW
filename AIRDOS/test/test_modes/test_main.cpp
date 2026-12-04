@@ -110,7 +110,11 @@ void test_usb_button()
   in.usbHost = false;  // bus at the FT260, VBUS not readable: as before
   TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::UsbI2c, in));
   in.externalPower = Tristate::Yes;
+  // USB gone: with the analog part in a restart into the measurement
+  TEST_ASSERT_EQUAL(Mode::Halt, nextMode(Mode::UsbI2c, in, true));
+  in.analogConnected = false;
   TEST_ASSERT_EQUAL(Mode::DischargeOff, nextMode(Mode::UsbI2c, in, true));
+  in.analogConnected = true;
 }
 
 void test_usb_vbus_counter()
