@@ -304,12 +304,26 @@ Button waitButtonRelease()
 
   Button b = classifyPress(heldMs);
   if (b == Button::Stuck) Serial1.println("#PowerOff aborted: button held too long");
-  if (b == Button::Long) Serial1.println("#PowerOff by button");
 
   digitalWrite(LED1, led1);
   digitalWrite(LED2, led2);
   digitalWrite(LED3, led3);
   return b;
+}
+
+void reportPowerOffPress(bool refused)
+{
+  if (!refused)
+  {
+    Serial1.println(F("#PowerOff by button"));
+    return;
+  }
+  // External power: the unit cannot switch off (ship mode would only
+  // disconnect the battery) - two short beeps, nothing else.
+  Serial1.println(F("#PowerOff refused (external power present)"));
+  playClickChangeTone();
+  delay(100);
+  playClickChangeTone();
 }
 
 // ---- Tones and LEDs ----

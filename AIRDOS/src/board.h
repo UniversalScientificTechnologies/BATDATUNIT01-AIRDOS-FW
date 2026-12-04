@@ -98,6 +98,9 @@ void boardReadBus(Inputs &in, bool readVbus);
 // wait for the release, restore the LEDs and return the event. Held over
 // 15 s gives Stuck while the button is still down.
 Button waitButtonRelease();
+// After a long press: "#PowerOff by button", or refused (external power):
+// "#PowerOff refused (external power present)" and two short beeps.
+void reportPowerOffPress(bool refused);
 
 // ---- Tones and LEDs ----
 

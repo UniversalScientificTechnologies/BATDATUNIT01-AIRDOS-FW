@@ -107,6 +107,7 @@ Mode usbServiceRun(Mode mode)
     {
       in.button = waitButtonRelease();
       Mode next = nextMode(mode, in);
+      if (in.button == Button::Long) reportPowerOffPress(next != Mode::PowerOff);
       if (next != mode) return next;
     }
   }

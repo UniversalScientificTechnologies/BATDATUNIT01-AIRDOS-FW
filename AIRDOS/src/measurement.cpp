@@ -150,9 +150,9 @@ void measurementTimersInit()
   sei(); // re-enable interrupts
 }
 
-// Decision at the end of a block (measurement stopped): the button with
-// the reaction of the measurement (clicks, before the countdown as
-// before), then the analog board (and VBUS when it is out) - and
+// Decision at the end of a block (measurement stopped): the button (a
+// short press toggles the clicks, a long one powers off unless external
+// power is present), then the analog board (and VBUS when it is out) - and
 // nextMode(). Leaving for the USB service mode drops the block in which
 // the analog board was pulled out.
 static Mode blockEndDecision()
@@ -160,16 +160,22 @@ static Mode blockEndDecision()
   Button button = Button::None;
   if (digitalRead(BTN_USER_A) == LOW)
   {
-    playClickChangeTone();
-    clicks = !clicks;
     button = waitButtonRelease();
+    if (button == Button::Short)  // clicks only with a short press
+    {
+      playClickChangeTone();
+      clicks = !clicks;
+    }
   }
   Inputs in = boardReadPins();
   in.button = button;
   digitalWrite(LED2, !in.analogConnected);  // red LED: analog part disconnected
-  // VBUS only with the analog board out: USB service mode or power-off
-  if (!in.analogConnected) boardReadBus(in, true);
-  return nextMode(Mode::Measure, in);
+  // VBUS only for a long press or with the analog board out: power-off,
+  // refused power-off or the USB service mode
+  if (!in.analogConnected || button == Button::Long) boardReadBus(in, true);
+  Mode next = nextMode(Mode::Measure, in);
+  if (button == Button::Long) reportPowerOffPress(next != Mode::PowerOff);
+  return next;
 }
 
 // Rest of the end of a block: data out, $ENV / $BATT, next block.

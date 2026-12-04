@@ -2,6 +2,13 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 21 — Dlouhý stisk s USB nevypíná, cvakání jen krátkým stiskem (2026-12-04)
+
+Dlouhý stisk s externím napájením (USB, v USB režimu i hostitel) vypnutí
+odmítne (`#PowerOff refused`, dvě pípnutí) místo ship mode, který by
+s baterií odpojil baterii a bez ní jen přerušil měření. Cvakání jen
+krátkým stiskem, zaseknuté tlačítko v USB režimu nepřepíná. Neověřeno na HW.
+
 ## Stage 20 — Logování nabíjení (2026-12-04)
 
 Na začátku měření a při každé změně USB, fáze nabíjení nebo chyby

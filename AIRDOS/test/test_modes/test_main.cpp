@@ -49,7 +49,11 @@ void test_measure()
   TEST_ASSERT_EQUAL(Mode::Measure, nextMode(Mode::Measure, in));
   in.button = Button::Stuck;
   TEST_ASSERT_EQUAL(Mode::Measure, nextMode(Mode::Measure, in));
-  in.button = Button::Long;
+  in.button = Button::Long;  // external power (idle): refused
+  TEST_ASSERT_EQUAL(Mode::Measure, nextMode(Mode::Measure, in));
+  in.externalPower = Tristate::No;
+  TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::Measure, in));
+  in.externalPower = Tristate::Unknown;  // not readable: power-off as before
   TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::Measure, in));
 
   // analog board pulled out: power-off without external power ...
@@ -62,7 +66,9 @@ void test_measure()
   // ... with it the USB service mode (card reader)
   in.externalPower = Tristate::Yes;
   TEST_ASSERT_EQUAL(Mode::UsbSdReader, nextMode(Mode::Measure, in));
-  in.button = Button::Long;  // the button first
+  in.button = Button::Long;  // refused with USB: the analog board decides
+  TEST_ASSERT_EQUAL(Mode::UsbSdReader, nextMode(Mode::Measure, in));
+  in.externalPower = Tristate::No;  // without USB the button first
   TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::Measure, in));
 
   // Low battery: power-off; the button and the analog board first
@@ -92,10 +98,18 @@ void test_usb_button()
   in.button = Button::Short;
   TEST_ASSERT_EQUAL(Mode::UsbI2c, nextMode(Mode::UsbSdReader, in));
   TEST_ASSERT_EQUAL(Mode::UsbSdReader, nextMode(Mode::UsbI2c, in));
-  in.button = Button::Stuck;
-  TEST_ASSERT_EQUAL(Mode::UsbI2c, nextMode(Mode::UsbSdReader, in));
-  in.button = Button::Long;
+  in.button = Button::Stuck;  // no action
+  TEST_ASSERT_EQUAL(Mode::UsbSdReader, nextMode(Mode::UsbSdReader, in));
+  in.button = Button::Long;  // external power (idle): refused, no toggle
+  TEST_ASSERT_EQUAL(Mode::UsbI2c, nextMode(Mode::UsbI2c, in));
+  in.externalPower = Tristate::No;
   TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::UsbI2c, in));
+  in.externalPower = Tristate::Unknown;
+  in.usbHost = true;  // a host: USB is there
+  TEST_ASSERT_EQUAL(Mode::UsbI2c, nextMode(Mode::UsbI2c, in));
+  in.usbHost = false;  // bus at the FT260, VBUS not readable: as before
+  TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::UsbI2c, in));
+  in.externalPower = Tristate::Yes;
   TEST_ASSERT_EQUAL(Mode::DischargeOff, nextMode(Mode::UsbI2c, in, true));
 }
 

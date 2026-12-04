@@ -22,7 +22,10 @@ Mode nextMode(Mode current, const Inputs &in, bool vbusGone)
       return Mode::Measure;
 
     case Mode::Measure:
-      if (in.button == Button::Long) return Mode::PowerOff;
+      // Long press: power-off - not with external power, where ship mode
+      // would only disconnect the battery (no charging, the unit dies when
+      // USB goes); not readable (Unknown): power-off as before.
+      if (in.button == Button::Long && in.externalPower != Tristate::Yes) return Mode::PowerOff;
       // Analog board pulled out: with external power the unit cannot switch
       // off - the USB service mode (card reader) as after a start without
       // it; otherwise (no or unknown power) discharge and power-off.
@@ -34,8 +37,9 @@ Mode nextMode(Mode current, const Inputs &in, bool vbusGone)
     case Mode::UsbSdReader:
     case Mode::UsbI2c:
       if (vbusGone) return Mode::DischargeOff;
-      if (in.button == Button::Long) return Mode::PowerOff;
-      if (in.button != Button::None) return otherUsbMode(current);
+      if (in.button == Button::Long)  // refused with USB (or a host on it)
+        return in.externalPower == Tristate::Yes || in.usbHost ? current : Mode::PowerOff;
+      if (in.button == Button::Short) return otherUsbMode(current);
       return current;
 
     default:

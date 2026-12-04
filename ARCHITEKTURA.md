@@ -239,11 +239,11 @@ V měření se tlačítko dál čte jen na konci bloku (dohodnuto, zatím).
 |---|---|---|
 | `Start` | `!analogConnected` nebo tlačítko držené | → `UsbSdReader` |
 | `Start` | jinak | → `Measure` |
-| `Measure` (konec bloku) | tlačítko stisknuté | přepnout cvakání; pak `Long` → `PowerOff`, `Short`/`Stuck` → `Measure` |
+| `Measure` (konec bloku) | tlačítko stisknuté | `Short` → přepnout cvakání; `Long` a `externalPower != ano` → `PowerOff`, s USB odmítnuto (od stage 21); `Stuck` → nic |
 | `Measure` (konec bloku) | `!analogConnected`, `externalPower == ano` (VBUS se čte jen při odpojené analogové části) | → `UsbSdReader` (od stage 18; rozpracovaný blok se nezapíše) |
 | `Measure` (konec bloku) | `!analogConnected`, jinak | → `DischargeOff` |
 | `Measure` (konec bloku) | `batteryLow` | → `PowerOff` (od stage 15; `$ERROR` a `#PowerOff low battery` už při zjištění) |
-| `UsbSdReader` / `UsbI2c` | tlačítko | přepnout režim; pak `Long` → `PowerOff` |
+| `UsbSdReader` / `UsbI2c` | tlačítko | `Short` → přepnout režim; `Long` → `PowerOff` jen bez USB (`externalPower == ne`, bez hostitele), jinak odmítnuto; `Stuck` → nic (od stage 21) |
 | `UsbSdReader` / `UsbI2c` | `externalPower == ne` 10× po sobě (jen když `!usbHost` a `busMine`) | → `DischargeOff` |
 | `PowerOff` | kus po 5 s stále běží (externí napájení) | → zpět do stavu, odkud přišel |
 | `DischargeOff` z USB režimu | vypnutí se neprovedlo | čeká na watchdog (2 s) → restart |
@@ -253,10 +253,12 @@ V měření se tlačítko dál čte jen na konci bloku (dohodnuto, zatím).
 Zůstávají v refaktoru 1:1, rozhodnou se samostatně:
 
 1. Tlačítko se v měření čte jen na konci bloku — držet až 10 s.
-2. Dlouhý stisk v měření přepne i cvakání.
-3. Při externím napájení vypnutí tlačítkem nikdy nefunguje (ship mode
-   odpojí jen baterii) — v USB režimu vždy, u bezbateriového kusu vždy.
-   Návrh: při `externalPower != ne` odpočet nespouštět, jen oznámit.
+2. ~~Dlouhý stisk v měření přepne i cvakání.~~ Vyřešeno ve stage 21:
+   cvakání jen krátkým stiskem.
+3. ~~Při externím napájení vypnutí tlačítkem nikdy nefunguje.~~ Vyřešeno ve
+   stage 21: s USB se dlouhý stisk odmítne (`#PowerOff refused`, dvě
+   pípnutí), bez ship mode — ten by s baterií odpojil baterii
+   (`BATFET_CTRL_WVBUS`).
 4. Po konci USB režimu s neprovedeným vypnutím se spoléhá na watchdog.
 5. ~~Odpojená analogová část při externím napájení: vybití C21 (3 s) na
    konci každého bloku a měří se dál bez analogové části.~~ Vyřešeno ve
