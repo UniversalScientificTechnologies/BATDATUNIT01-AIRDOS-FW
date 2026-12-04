@@ -38,7 +38,23 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 23 — Testy v simavr
+### 23 — Chybová signalizace LED: chyba karty
+
+Chyba nemá vlastní LED (zelená = režim, oranžová = práce s kartou,
+červená = částice, odpočet tlačítka všemi třemi), proto vzor, který se
+jinde nevyskytuje: **všechny tři LED krátce dvakrát bliknou na konci
+každého bloku**, dokud chyba trvá (odpočet tlačítka je rozsvítí všechny
+a zhasíná je po sekundách — jiný vzor).
+
+- Zatím jen **chyby karty** (stage 22: chybí, selhala, plná; dnes jen
+  tři hluboké tóny po 5 min). Další chyby později (vybitý článek bliká
+  LED gauge).
+- V USB servisním režimu karta jako chyba nehlásí (je ve čtečce).
+- Krátké (např. 2 × 40 ms), aby neprodlužovalo konec bloku; měřicí
+  smyčka beze změny (disassembler). Dokumentace a diagram/PDF, test na HW
+  (bez karty: dvojité bliknutí všech LED každých 10 s).
+
+### 24 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý
 firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
@@ -80,7 +96,8 @@ jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalov
   práce s kartou** (měření i USB režim), **červená = částice**, odpočet
   tlačítka dál všemi. Otevřené: jak ukázat chybu (karta, vybitý článek,
   chybějící analogová část) — trvale rozsvícená oranžová při chybě karty
-  „není úplně ono“; dnes chybu karty hlásí jen zvuk (stage 22).
+  „není úplně ono“ — chyba karty: stage 23 (dvojité bliknutí všech LED);
+  zelená jako ukazatel režimu zatím nerozhodnuta.
 - Při vysokém toku částic může textový přenos bloku do RP2040 prodloužit
   mrtvou dobu; SPACEDOS04 kvůli tomu přešel na binární rámce. Zatím se
   neřeší.
