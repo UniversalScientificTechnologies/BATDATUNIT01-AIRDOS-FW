@@ -530,26 +530,61 @@ static void setFilename(uint16_t n)
   strcpy(filename + 7, ".TXT");
 }
 
-// The number after the highest one on the card (1 on an empty card), found
-// with SD.exists() from the top - no directory listing (it allocates).
+// Digits of a name: the value, or -1 when the n characters are not all
+// digits.
+static int16_t digitsValue(const char *p, uint8_t n)
+{
+  int16_t v = 0;
+  for (uint8_t i = 0; i < n; i++)
+  {
+    if (p[i] < '0' || p[i] > '9') return -1;
+    v = (int16_t)(v * 10 + (p[i] - '0'));
+  }
+  return v;
+}
+
+// listDir() callbacks: the highest folder "DD" and the highest file
+// "NNNN.TXT" (other names are ignored).
+static void highestFolder(const char *name, boolean isDir, void *ctx)
+{
+  wdt_reset();
+  int16_t v = isDir && strlen(name) == 2 ? digitsValue(name, 2) : -1;
+  int16_t *best = (int16_t *)ctx;
+  if (v > *best) *best = v;
+}
+
+static void highestFile(const char *name, boolean isDir, void *ctx)
+{
+  wdt_reset();
+  int16_t v = !isDir && strlen(name) == 8 && strcmp(name + 4, ".TXT") == 0
+                  ? digitsValue(name, 4) : -1;
+  int16_t *best = (int16_t *)ctx;
+  if (v > *best) *best = v;
+}
+
+// The number after the highest one on the card (1 on an empty card): one
+// pass through the root (folders) and one through the highest folder
+// (files) with SD.listDir() (lib/SD, README.airdos).
+static uint32_t fileSearchMs = 0;  // how long the search took (#FILES)
+
 static uint16_t nextFileNumber()
 {
-  char path[12];
-  for (int8_t d = 99; d >= 0; d--)
+  uint32_t t0 = millis();
+  int16_t folder = -1;
+  SD.listDir("/", highestFolder, &folder);
+  uint16_t next = 1;
+  if (folder >= 0)
   {
-    put2(path, (uint8_t)d);
+    char path[3];
+    put2(path, (uint8_t)folder);
     path[2] = '\0';
-    if (!SD.exists(path)) continue;
-    path[2] = '/';
-    put2(path + 3, (uint8_t)d);
-    strcpy(path + 7, ".TXT");
-    for (int8_t f = 99; f >= 0; f--)
-    {
-      put2(path + 5, (uint8_t)f);
-      if (SD.exists(path)) return (uint16_t)(d * 100 + f + 1);
-    }
+    int16_t file = -1;
+    SD.listDir(path, highestFile, &file);
+    if (file >= 0) next = (uint16_t)(file + 1);
+    else if (folder > 0) next = (uint16_t)(folder * 100);  // an empty folder
   }
-  return 1;
+  fileSearchMs = millis() - t0;
+  return next;
 }
 
 // FAT date and time of the log files (created, last written): the RTC time
@@ -685,6 +720,12 @@ static void writeFileHeader()
   o.print(',');
   o.println(sessionStartUnix);
   printHwCaps(o);
+  if (fileSearchMs)  // the search of the file number (diagnostics, stage 22)
+  {
+    o.print(F("#FILES,"));
+    o.println(fileSearchMs);
+    fileSearchMs = 0;
+  }
   Out both(TO_SD | TO_USB);
   printTimeLine(both);
   printRtcCheck(both);

@@ -94,8 +94,10 @@ build_matrix.yaml       co CI staví (projekt, env, jméno hexu)
     servisní režim), handshake přes RTS (PA5). Z PC se čte jen přes
     knihovnu pro FT260 (HID), ne jako běžný sériový port. Ve firmwaru cíl
     `TO_HID`.
-- Knihovny: jen `xDOS-lib` a `xDOS-versions` (submoduly, `lib_deps =
-  symlink://…`); I2C výhradně přes ovladače `xDOS-lib`, build s
+- Knihovny: `xDOS-lib` a `xDOS-versions` (submoduly, `lib_deps =
+  symlink://…`) a kopie knihovny SD z MightyCore v `AIRDOS/lib/SD`
+  (přidané `SD.listDir()`, popis v `README.airdos`; PlatformIO ji bere
+  místo knihovny frameworku); I2C výhradně přes ovladače `xDOS-lib`, build s
   `-DWIRE_TIMEOUT`. Dřívější SHT31 a MS5611 (RobTillaart) nahradily vlastní
   ovladače se stejnými výpočty.
 - Na I2C: gauge BQ34Z100, digitální EEPROM (záznam 0x50, SN 0x58),

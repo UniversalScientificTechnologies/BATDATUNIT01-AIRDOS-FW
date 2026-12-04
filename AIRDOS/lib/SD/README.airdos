@@ -1,0 +1,15 @@
+SD library of MightyCore 3.0.2 (framework-arduino-avr-mightycore,
+libraries/SD, "SD (MightyCore)" 1.0.7), copied into the AIRDOS project so
+that PlatformIO uses it instead of the framework one (lib/ has priority).
+GPL v3, as the original (README.txt).
+
+Changes (marked "AIRDOS" in the code):
+
+- SDClass::listDir(dirPath, fn, ctx): calls fn for every file and
+  subdirectory entry of a directory with its 8.3 name, in one pass through
+  the directory, without opening the entries. File::openNextFile() opens
+  every entry by name - a new search of the directory each time and a
+  malloc() per entry; the log file numbering (src/output.cpp,
+  nextFileNumber()) needs only the names.
+
+Everything else is unchanged; the examples are left out.

@@ -162,6 +162,7 @@ the hand-over window: the RP2040 sends `R`, the firmware sends the block
 | `#Filename,DD/NNNN.TXT` | the log file in use |
 | `#SD init false`, `#SD false`, `#SD write failed` | the card failed (write failed: also a card without space): error tone, tried again every 5 min |
 | `#SD ok` | the card works again: a new file |
+| `#FILES,<ms>` | in the header of the first file of a session (on the card): how long the search of the next file number took |
 | `#No available File, MAXFILES reached` | all names up to 9999 used: an error like a failed card (tone, tried again every 5 min) |
 | `#BATT not readable` | gauge not readable, no `$BATT` |
 | `#BATWATCH,<mV>,<vbus>,<vbus read result>,<watch>,<low>` | diagnostics of the low battery check (also on the card): after the header of the first file and after every `$BATT`; `<watch>` 1 = `$BATT` in every block (no USB, below 2800 mV), `<low>` 1 = below 2500 mV; `#BATWATCH,gauge not read,<result>`; `#BATWATCH,off,usb` (`Serial1` only) when USB ends the check in every block. Temporary, kept until the low battery check is trusted. |

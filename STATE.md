@@ -90,7 +90,9 @@ s hlavičkou (`$FSEQ` + 1) (`sdCardPresent()`). Bez karty jde blok měření na 
 bajtech s handshake RTS) a na `Serial1` — tam jen jednou (s `DEBUG` už jako
 ladicí kopie). Soubory `0001.TXT` … `9999.TXT` ve složkách po stovkách
 (`00/0001.TXT`, `01/0100.TXT`, …): sezení začne za nejvyšším číslem na
-kartě (hledání `SD.exists()` shora, bez výpisu adresáře), po
+kartě (jeden průchod kořenem a nejvyšší složkou přes `SD.listDir()` —
+kopie knihovny SD v `AIRDOS/lib/SD`, `README.airdos`; doba hledání
+`#FILES,<ms>` v hlavičce souboru), po
 `MAX_MEASUREMENTS` blocích pokračuje dalším číslem s vlastní hlavičkou
 a `$FSEQ` +1; složka se založí s prvním souborem. Datum vytvoření
 a poslední úpravy (FAT) z RTC přes `SdFile::dateTimeCallback()`, bez
