@@ -98,12 +98,12 @@ void boardReadBus(Inputs &in, bool readVbus);
 // still down are counted, every release seen takes one off; at 3 (stuck)
 // the button is ignored.
 bool buttonPressed();
-// The button is down: a tick (registered), LEDs as a countdown (all on, off
+// The button is down: with tick a tick (registered), LEDs as a countdown (all on, off
 // after 1, 2 and 3 s), wait for the release, restore the LEDs and return
 // the event. Held over 15 s gives Stuck while the button is still down;
 // with refuseLong (external power) a press over 3 s returns Long at once.
 // Presses returned while still down are counted (buttonPressed()).
-Button waitButtonRelease(bool refuseLong);
+Button waitButtonRelease(bool refuseLong, bool tick);
 // After a long press: "#PowerOff by button", or refused (external power):
 // "#PowerOff refused (external power present)" and two short beeps.
 void reportPowerOffPress(bool refused);

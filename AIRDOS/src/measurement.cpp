@@ -162,7 +162,7 @@ static Mode blockEndDecision()
   {
     Inputs power = boardReadPins();
     boardReadBus(power, true);  // a long press with USB is refused at once
-    button = waitButtonRelease(power.externalPower == Tristate::Yes);
+    button = waitButtonRelease(power.externalPower == Tristate::Yes, true);
     if (button == Button::Short)  // clicks only with a short press
     {
       playClickChangeTone();

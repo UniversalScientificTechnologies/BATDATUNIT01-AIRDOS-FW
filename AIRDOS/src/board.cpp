@@ -302,7 +302,7 @@ bool buttonPressed()
   return down && buttonHeld < BUTTON_HELD_IGNORE;
 }
 
-Button waitButtonRelease(bool refuseLong)
+Button waitButtonRelease(bool refuseLong, bool tick)
 {
   uint8_t led1 = digitalRead(LED1);
   uint8_t led2 = digitalRead(LED2);
@@ -311,7 +311,10 @@ Button waitButtonRelease(bool refuseLong)
   digitalWrite(LED1, HIGH);
   digitalWrite(LED2, HIGH);
   digitalWrite(LED3, HIGH);
-  playTickTone();  // the press is registered: release now for a short press
+  // The press is registered: release now for a short press. Only where it
+  // was caught late (the measurement reads the button at the end of a
+  // block); the USB service mode reads it all the time.
+  if (tick) playTickTone();
 
   uint32_t startMs = millis();
   uint32_t heldMs = 0;

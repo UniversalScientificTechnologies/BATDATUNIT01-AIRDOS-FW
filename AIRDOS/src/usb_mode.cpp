@@ -105,7 +105,7 @@ Mode usbServiceRun(Mode mode)
 
     if (in.buttonDown)
     {
-      in.button = waitButtonRelease(in.externalPower == Tristate::Yes || in.usbHost);
+      in.button = waitButtonRelease(in.externalPower == Tristate::Yes || in.usbHost, false);
       Mode next = nextMode(mode, in);
       if (in.button == Button::Long) reportPowerOffPress(next != Mode::PowerOff);
       if (next != mode) return next;
