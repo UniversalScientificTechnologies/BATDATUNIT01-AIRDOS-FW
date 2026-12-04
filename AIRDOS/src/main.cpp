@@ -163,6 +163,7 @@ void setup()
 
   logStart(getCurrentUnixTime());  // first file: header, $TIME, $RTCCHK
   checkBatteryAtStart();           // low: power-off after the first block
+  if (chargerStart() & CHG_CHANGED) writeChg(0, false);  // charger state at the start
 
   disableSD();
 

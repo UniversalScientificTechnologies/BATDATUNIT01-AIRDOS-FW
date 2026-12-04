@@ -54,9 +54,21 @@ void analogPowerRelease();
 // forced discharge. Without USB and no charger measurement the voltage is
 // the gauge's, read GAUGE_READY_MS after the start at the earliest.
 void batteryDetect();
+// Charger state changes, for $CHG.
+enum : uint8_t
+{
+  CHG_CHANGED = 1,  // VBUS, CHG_STAT or a fault differs from the last read
+  CHG_USB = 2,      // VBUS did (USB plugged in or out)
+};
 // At the end of every block: USB plugged in since the last check - the
-// charger set up again (it may have reset itself to its defaults).
-void chargerTrackVbus();
+// charger set up again (it may have reset itself to its defaults); reads
+// VBUS, CHG_STAT and the faults and returns what changed (CHG_*).
+uint8_t chargerTrackVbus();
+// At the start of the measurement: the charger state read afresh (always
+// CHG_CHANGED when readable).
+uint8_t chargerStart();
+// "<vbus 0|1>,<chg_stat>,0x<fault>" of the last read.
+void printChargerStatus(Print &o);
 bool batteryIsPresent();
 // Gauge voltage `mv` of the cell: when the unit runs from it (no USB) and
 // mv < VBAT_LOW_MV, the battery is low - the measurement powers off at the

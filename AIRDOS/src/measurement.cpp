@@ -184,7 +184,7 @@ static void finishBlock()
 
   wdt_enable(WDTO_8S);  // watchdog for preventing I2C hanging
 
-  chargerTrackVbus();  // USB plugged in: charger set up again
+  uint8_t chg = chargerTrackVbus();  // USB plugged in: charger set up again
 
   // AIRDOS05: the RP2040 powered now, it starts while the block is written;
   // the power stays on for $ENV too and goes off with rpLinkEnd().
@@ -210,11 +210,16 @@ static void finishBlock()
   // Battery status every 30 minutes; near the low limit (no USB, below
   // VBAT_WATCH_MV) in every block - the discharge curve on the card and the
   // power-off check
+  bool battWritten = false;
   if (batt >= 30*6 || batteryWatchNeeded())
   {
     batt = 0;
     writeBatt(count);
+    battWritten = true;
   };
+
+  // Charger state changed: $CHG, on USB in/out with a $BATT (stage 20)
+  if (chg & CHG_CHANGED) writeChg(count, (chg & CHG_USB) && !battWritten);
 
   if (rp) rpLinkEnd();
 

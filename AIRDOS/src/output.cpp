@@ -375,6 +375,23 @@ void checkBatteryAtStart()
 }
 
 
+void writeChg(uint16_t count, bool withBatt)
+{
+  enableSD();
+  readRTC();
+  sdOpen();
+  {
+    Out o(TO_SD | TO_USB);
+    o.print(F("$CHG,"));
+    printCountAndTime(o, count);
+    printChargerStatus(o);
+    o.println();
+  }
+  sdClose();
+  if (withBatt) writeBatt(count);
+  disableSD();
+}
+
 // ---- RP2040 link ----
 
 // Order after the FW AIRDOS05 (DataOut()): the RP2040 is powered when the

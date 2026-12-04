@@ -146,10 +146,49 @@ void batteryDetect()
   Serial1.println(fault, HEX);
 }
 
-void chargerTrackVbus()
+// Charger state as last read by chargerTrackVbus() / chargerReadStatus(),
+// for $CHG (stage 20): VBUS, CHG_STAT, FAULT_STATUS_0; 0xFF not read yet.
+static uint8_t chgStatus1 = 0xFF;
+static uint8_t chgFault = 0xFF;
+
+// Reads CHARGER_STATUS_1 and FAULT_STATUS_0: CHG_CHANGED when any of VBUS,
+// CHG_STAT or the faults differ from the last read, CHG_USB when VBUS did.
+static uint8_t chargerReadStatus()
 {
-  bool vbus;
-  if (bq25628::readVbusPresent(vbus, CHARGER_ADDR) != I2cResult::Ok) return;
+  uint8_t st1, fault;
+  if (bq25628::readReg(bq25628::kRegChargerStatus1, st1, CHARGER_ADDR) != I2cResult::Ok) return 0;
+  if (bq25628::readReg(bq25628::kRegFaultStatus0, fault, CHARGER_ADDR) != I2cResult::Ok) return 0;
+  st1 &= 0x1F;  // CHG_STAT 4:3, VBUS_STAT 2:0
+  uint8_t changed = 0;
+  if (st1 != chgStatus1 || fault != chgFault) changed |= CHG_CHANGED;
+  if ((st1 & 0x07) != (chgStatus1 & 0x07) || chgStatus1 == 0xFF) changed |= CHG_USB;
+  chgStatus1 = st1;
+  chgFault = fault;
+  return changed;
+}
+
+uint8_t chargerStart()
+{
+  chgStatus1 = 0xFF;
+  chgFault = 0xFF;
+  return chargerReadStatus();
+}
+
+void printChargerStatus(Print &o)
+{
+  o.print((chgStatus1 & 0x07) ? 1 : 0);    // VBUS present
+  o.print(',');
+  o.print(bq25628::chargeStatus(chgStatus1));
+  o.print(F(",0x"));
+  if (chgFault < 0x10) o.print('0');
+  o.print(chgFault, HEX);
+}
+
+uint8_t chargerTrackVbus()
+{
+  uint8_t changed = chargerReadStatus();
+  if (chgStatus1 == 0xFF) return 0;  // charger not readable
+  bool vbus = (chgStatus1 & 0x07) != 0;
   // USB plugged in: the charger resets itself to its defaults when VBUS
   // comes with the cell below ~2.4 V (no TS_IGNORE - no charging), so it is
   // set up again.
@@ -160,6 +199,7 @@ void chargerTrackVbus()
     lowBattery = false;
     watchBattery = false;
   }
+  return changed;
 }
 
 bool batteryCheckLow(uint16_t mv)

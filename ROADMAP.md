@@ -38,25 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 20 — Logování nabíjení
-
-Dnes je nabíjení vidět jen nepřímo (proud v `$BATT` po 30 min); kdy se
-připojilo a odpojilo USB, fáze nabíjení a chyby nabíječky (např. TS_COLD)
-se nezapisují.
-
-- Na konci bloku (`chargerTrackVbus()` už čte `VBUS_STAT`) číst
-  i `CHG_STAT` (týž registr 0x1E) a `FAULT_STATUS_0` (0x1F); při změně
-  kterékoli z hodnot a na začátku měření zapsat na kartu a `Serial1`
-  `$CHG,<count>,<tm>.<tm_s100>,<vbus 0|1>,<chg_stat>,<fault 0x..>` —
-  rozšíření AIRDOS jako `$FSEQ`, readery ho ignorují. `chg_stat`: 0
-  nenabíjí / dokončeno, 1 předběžné nebo hlavní nabíjení (CC), 2 dobíjení
-  napětím (CV), 3 top-off.
-- Při změně USB (připojení, odpojení) navíc hned `$BATT` (napětí a proud
-  v tu chvíli).
-- Jen v měřicím režimu (v USB servisním režimu je karta ve čtečce).
-- `OUTPUT_FORMAT.md`, test na HW (připojit a odpojit USB za měření,
-  nabití do plna: `chg_stat` 1 → 2 → 0).
-
 ### 21 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý

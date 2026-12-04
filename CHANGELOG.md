@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 20 — Logování nabíjení (2026-12-04)
+
+Na začátku měření a při každé změně USB, fáze nabíjení nebo chyby
+nabíječky (kontrola na konci bloku) zapíše firmware
+`$CHG,<count>,<čas>,<vbus>,<chg_stat>,0x<fault>` na kartu a `Serial1`, při
+připojení a odpojení USB i `$BATT`. Měřicí smyčka beze změny. Neověřeno na
+HW.
+
 ## Stage 19 — Skutečné vypínání SD karty (2026-12-04)
 
 `disableSD()` po vypnutí napájení stáhne CS do 0 (CS v 1 kartu přes

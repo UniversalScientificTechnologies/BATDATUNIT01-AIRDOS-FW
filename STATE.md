@@ -35,8 +35,10 @@ I2C zapnuté), za běhu jen `hw(HW_…)`; při startu `#HW_CAPS,0x…` na
   sekundě vrací 3600 mV), se USB podle napětí po krátkém vybití (≥ 1500 mV);
   nabíjení podle toho. Na konci každého bloku `chargerTrackVbus()`: po
   připojení USB se nabíječka nastaví znovu (s článkem pod ~2,4 V se při
-  připojení USB sama resetuje do výchozího stavu). Při startu
-  `#BATTERY,…` na `Serial1`;
+  připojení USB sama resetuje do výchozího stavu); zároveň čte fázi
+  nabíjení a chyby a při změně (a na začátku měření) zapíše
+  `$CHG,<count>,<čas>,<vbus>,<chg_stat>,0x<fault>` na kartu a `Serial1`,
+  při změně USB i `$BATT` (stage 20). Při startu `#BATTERY,…` na `Serial1`;
 - `HW_SHT31_A`, `HW_SHT31_B`, `HW_MS5611` podle ACK — neosazený senzor
   se nečte, v `$ENV` `NaN`.
 

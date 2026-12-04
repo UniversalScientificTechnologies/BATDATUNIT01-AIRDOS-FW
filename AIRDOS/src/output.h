@@ -100,3 +100,6 @@ void writeBatt(uint16_t count);
 // Start of the measurement (the first file open for writing): the gauge
 // voltage checked as with $BATT; a low battery written to the card.
 void checkBatteryAtStart();
+// $CHG,<count>,<tm>.<tm_s100>,<vbus>,<chg_stat>,0x<fault> - the charger
+// state (stage 20); with withBatt a $BATT of the same block too.
+void writeChg(uint16_t count, bool withBatt);

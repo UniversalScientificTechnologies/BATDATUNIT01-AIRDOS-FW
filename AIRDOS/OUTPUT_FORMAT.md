@@ -28,7 +28,8 @@ blocks; every file starts with its own header. Lines end with `\r\n`.
 | Histogram in `$STOP` | channels 0–3 (`CHANNELS`), events from channel 4 on are `$E` lines |
 | `$E` lines per block | at most 299 (`MAX_EVENTS`); `<events_count>` in `$STOP` counts all |
 | `$ENV` | every 5 min (30 blocks), after the `$STOP` of the block |
-| `$BATT` | every 30 min (180 blocks), after `$ENV`; without USB and below 2800 mV (gauge) in every block |
+| `$BATT` | every 30 min (180 blocks), after `$ENV`; without USB and below 2800 mV (gauge) in every block; on USB plugged in or out with `$CHG` |
+| `$CHG` | at the start of the measurement (after `$RTCCHK`, count 0) and after a block when the charger state changed |
 
 ## Start of every file
 
@@ -96,6 +97,15 @@ $STOP,<count>,<tm>.<tm_s100>,<timer 3>,<events_count>,<h0>,<h1>,<h2>,<h3>
 spec). `<systime>` in `$STOP` is read before the block is written.
 
 ## Status messages
+
+- `$CHG,<count>,<tm>.<tm_s100>,<vbus>,<chg_stat>,0x<fault>` (AIRDOS
+  extension, readers ignore it): the charger BQ25628E. `<vbus>` 1 = USB
+  (any 5 V source) present; `<chg_stat>` 0 not charging or done, 1 trickle,
+  pre-charge (150 mA below 3.0 V) or fast charge (440 mA), 2 taper (CV),
+  3 top-off; `<fault>` FAULT_STATUS_0 (0x00 none, 0x01 TS cold, 0x40
+  battery over-current or over-voltage, 0x80 VBUS over-voltage, ...).
+  Written when any of them changes (checked at the end of every block)
+  and at the start; with a USB change a `$BATT` follows.
 
 - `$ENV,<count>,<tm>.<tm_s100>,<T1>,<H1>,<T2>,<H2>,<T_MS5611>,<P_MS5611>`:
   SHT31 on 0x44, SHT31 on 0x45, MS5611 (pressure in hPa). All three pairs
