@@ -72,7 +72,11 @@ synchronizace 0 a prázdné stáří; `$RTCCHK` `INIT`, když se RTC při startu
 resetovalo. Bloky po 10 s (`$START`/`$E`/`$STOP`), `$ENV` po 5 min s `NaN`
 za neosazený nebo selhavší senzor, `$BATT` po 30 min (bez USB pod 2,8 V v každém bloku) — vynechaný, když
 gauge nejde přečíst. Text jde přes `Print` (třída `Out` v `output.h`), řádky se
-nesestavují v paměti. Zápis na SD: `sdOpen()` (`SD.begin()` a otevření
+nesestavují v paměti. Napájení karty: `enableSD()`/`disableSD()`
+s počítadlem uživatelů — konec bloku kartu zapne jednou pro blok, `$ENV`,
+`$BATT` i `$ERROR`; vypnutí je skutečné (napájení, pak CS do 0 — CS v 1 by
+kartu přes MAX14502 napájel), zapnutí CS do 1 před napájením a nejdřív
+`SD_MIN_OFF_MS` (100 ms) po vypnutí. Zápis na SD: `sdOpen()` (`SD.begin()` a otevření
 souboru pro každou skupinu řádků), výpis přes buffer `SD_BUFFER_SIZE` (64 B,
 `config.h`; každé `File::write()` má pevnou režii, bez bufferu by ji platilo
 každé číslo), `sdClose()` zapíše zbytek a zavře soubor. Karta, která

@@ -475,16 +475,40 @@ bool sdCardPresent()
   return cardPresent;
 }
 
+// SD card power. CS (SS, PB4) goes straight to the MAX14502, the other
+// lines through the multiplexer: CS held high back-powers an "off" card to
+// ~1.8 V, so it never really powers off and keeps its SPI mode (SDSTRESS,
+// 20. 11. 2026). Off: CS low after the supply; on: CS high before it, and
+// not sooner than SD_MIN_OFF_MS after the power-off (the switch discharges
+// the card; re-powered after 1 ms it answered CMD8 with errors). The users
+// are counted: the end of a block powers the card once for the block,
+// $ENV, $BATT and $ERROR, whose own enableSD()/disableSD() only count.
+static uint8_t sdUsers = 0;
+static bool sdPowered = true;      // setup() powers the card at start
+static uint32_t sdOffSince = 0;    // millis() of the last power-off
+
 void enableSD()
 {
-  digitalWrite(SDpower, HIGH);   // SD card power on
-  digitalWrite(SPI_MUX_SEL, LOW); // SDcard
+  if (sdUsers++ != 0) return;
+  if (!sdPowered)
+  {
+    while (millis() - sdOffSince < SD_MIN_OFF_MS) {}
+    digitalWrite(SS, HIGH);         // CS high before the supply
+    digitalWrite(SDpower, HIGH);    // SD card power on
+    sdPowered = true;
+  }
+  digitalWrite(SPI_MUX_SEL, LOW);   // SPI to the card
 }
 
 void disableSD()
 {
-  digitalWrite(SPI_MUX_SEL, HIGH); // ADC
-  digitalWrite(SDpower, LOW);   // SD card power off
+  if (sdUsers == 0 || --sdUsers != 0) return;
+  digitalWrite(SS, HIGH);
+  digitalWrite(SPI_MUX_SEL, HIGH);  // SPI back to the ADC
+  digitalWrite(SDpower, LOW);       // SD card power off ...
+  digitalWrite(SS, LOW);            // ... really: no back-powering through CS
+  sdPowered = false;
+  sdOffSince = millis();
   delay(1);
 }
 

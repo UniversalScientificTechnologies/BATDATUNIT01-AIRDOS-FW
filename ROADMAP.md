@@ -38,26 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 19 — Skutečné vypínání SD karty a jedno zapnutí na konci bloku
-
-Dnes `disableSD()` vypne `SDpower`, ale CS (PB4, vedené přímo do
-MAX14502) zůstane v 1 a napájí „vypnutou“ kartu na ~1,8 V — karta se
-nikdy nevypne (SDSTRESS v `../BATDATUNIT01-AIRDOS-FW`, 20. 11. 2026,
-`SDSTRESS/README.md`, „Vypínání karty“). Ostatní linky odděluje
-multiplexer.
-
-- `disableSD()`: CS 1, multiplexer na ADC, `SDpower` 0, pak CS 0;
-  `enableSD()`: CS 1, pak `SDpower` 1, multiplexer na kartu — a nejdřív
-  100 ms po vypnutí (rychlé zapnutí po skutečném vypnutí dávalo chyby
-  CMD8; TPS22965 se vybíjí). Totéž pořadí v `setup()` (dnes `SDpower`
-  před CS) a v USB režimu (tam od opravy čtečky po stage 18).
-- Konec bloku zapíná kartu několikrát (blok, `$ENV`, `$BATT`, `$ERROR`,
-  RP2040): s 100 ms minimem by mrtvá doba narostla — jedno zapnutí karty
-  na celý konec bloku. Souvisí s otevřeným bodem „soubor otevřený mezi
-  bloky“; rozhodnout podle měření doby zápisu (SD-01).
-- Měřicí smyčka beze změny (disassembler); test na HW: mrtvá doba mezi
-  bloky před a po, karta po vytažení a v USB režimu.
-
 ### 20 — Logování nabíjení
 
 Dnes je nabíjení vidět jen nepřímo (proud v `$BATT` po 30 min); kdy se

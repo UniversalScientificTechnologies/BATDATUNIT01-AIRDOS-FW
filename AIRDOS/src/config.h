@@ -36,6 +36,10 @@
 // every number. See STATE.md, "Výstup".
 #define SD_BUFFER_SIZE 64
 
+// The SD card is powered again not sooner than this after a power-off
+// (output.cpp enableSD(); SDSTRESS: 1 ms gave CMD8 errors).
+#define SD_MIN_OFF_MS 100ul
+
 // Hand-over of a block to the RP2040 (AIRDOS05, output.cpp): 'R' within
 // RP_READY_TIMEOUT_MS after its power-on (it starts BTstack meanwhile, the
 // block goes to the SD card), 'D' within RP_DONE_TIMEOUT_MS after the block

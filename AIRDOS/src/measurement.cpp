@@ -190,6 +190,10 @@ static void finishBlock()
   // the power stays on for $ENV too and goes off with rpLinkEnd().
   bool rp = rpLinkBegin();
 
+  // The card powered once for the whole end of the block (block, $ENV,
+  // $BATT, $ERROR): their own enableSD()/disableSD() only count.
+  enableSD();
+
   DataOut(rp);  // Save data from integration time
   for(int n=0; n<CHANNELS; n++) // reset histogram
   {
@@ -213,6 +217,8 @@ static void finishBlock()
   };
 
   if (rp) rpLinkEnd();
+
+  disableSD();  // card really off, SPI back to the ADC
   
   // dummy conversion (reset ADC)
   digitalWrite(DSET, HIGH);

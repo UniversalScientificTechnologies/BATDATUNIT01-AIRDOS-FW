@@ -95,8 +95,8 @@ void setup()
   pinMode(MISO, INPUT);
   pinMode(SCK, OUTPUT);
 
+  digitalWrite(SS, HIGH);        // Disable SD card - CS high before the supply
   digitalWrite(SDpower, HIGH);   // SD card power on
-  digitalWrite(SS, HIGH);        // Disable SD card
   digitalWrite(SCK, LOW);
   delay(100);
 

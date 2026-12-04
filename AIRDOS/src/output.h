@@ -49,8 +49,11 @@ void printValue(Print &o, double value, uint8_t decimals);
 
 // ---- SD card and log files ----
 
-void enableSD();   // SD card power on, SPI to the card
-void disableSD();  // SPI back to the ADC, SD card power off
+// SD card power on and SPI to the card / SPI back to the ADC and the card
+// really off (CS low). Nested calls only count users: the card is switched
+// by the first enableSD() and the last disableSD().
+void enableSD();
+void disableSD();
 
 // Opens the log file for TO_SD (SD.begin() and open, LED3 on); false if
 // there is no card. Every sdOpen() is closed with sdClose(), which writes

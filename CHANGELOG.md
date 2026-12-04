@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 19 — Skutečné vypínání SD karty (2026-12-04)
+
+`disableSD()` po vypnutí napájení stáhne CS do 0 (CS v 1 kartu přes
+MAX14502 napájel na ~1,8 V), `enableSD()` zvedne CS před napájením
+a nejdřív 100 ms po vypnutí; počítadlo uživatelů — konec bloku kartu zapne
+jen jednou. Pořadí CS a napájení i v `setup()`. Měřicí smyčka beze změny.
+Neověřeno na HW.
+
 ## Stage 18 — Vytažení analogové části s USB: USB servisní režim (2026-12-04)
 
 Vytažení šuplíku z analogové části za měření s USB přepne do USB

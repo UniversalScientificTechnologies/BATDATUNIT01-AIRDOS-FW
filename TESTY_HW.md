@@ -73,6 +73,7 @@ automatu.
 |---|---|---|---|---|
 | SD-01 | doba zápisu bloku (mrtvá doba mezi bloky) pro `SD_BUFFER_SIZE` 64 / 128 / 512 B a pro `starý` | `AIRDOS` | podklad pro volbu bufferu a pro soubor otevřený mezi bloky | — |
 | SD-02 | vytažení a vrácení karty za běhu | `AIRDOS` | definované chování (dnes `SDinserted = false` do restartu) | — |
+| SD-03 | skutečné vypínání karty a jedno zapnutí na konci bloku (stage 19) | `AIRDOS` | bloky, `$ENV`, `$BATT` na kartě jako dřív, žádné `#SD … false`; perioda bloků (rozdíl časů v `$STOP`) jako dřív, ~10,72 s; karta mezi bloky bez napětí (měření na kartě, cíl 0 V místo ~1,8 V) | — |
 
 ## Napájení a režimy
 
