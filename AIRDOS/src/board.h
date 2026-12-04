@@ -94,8 +94,9 @@ Inputs boardReadPins();
 // value is printed on Serial1 then.
 void boardReadBus(Inputs &in, bool readVbus);
 
-// The button is down and not ignored: after 3 presses in a row that ended
-// with the button still down (stuck) it is ignored until seen released.
+// The button is down and not ignored: presses that ended with the button
+// still down are counted, every release seen takes one off; at 3 (stuck)
+// the button is ignored.
 bool buttonPressed();
 // The button is down: a tick (registered), LEDs as a countdown (all on, off
 // after 1, 2 and 3 s), wait for the release, restore the LEDs and return

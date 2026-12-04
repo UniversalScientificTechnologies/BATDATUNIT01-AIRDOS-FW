@@ -283,15 +283,22 @@ void boardReadBus(Inputs &in, bool readVbus)
 // long press, stuck button). In the measurement the button is read only at
 // the end of a block, so a release between two of them is not seen: one
 // such press must not block the next one (released and pressed again) -
-// only after BUTTON_HELD_IGNORE of them in a row the button is ignored
-// until it is seen released.
+// the button is ignored only while BUTTON_HELD_IGNORE of them are counted;
+// every release seen takes one off.
 static const uint8_t BUTTON_HELD_IGNORE = 3;
 static uint8_t buttonHeld = 0;
+static bool buttonSeenDown = false;  // for seeing a release (down -> up)
+
+static void buttonSeen(bool down)
+{
+  if (!down && buttonSeenDown && buttonHeld > 0) buttonHeld--;  // a release
+  buttonSeenDown = down;
+}
 
 bool buttonPressed()
 {
   bool down = digitalRead(BTN_USER_A) == LOW;
-  if (!down) buttonHeld = 0;
+  buttonSeen(down);
   return down && buttonHeld < BUTTON_HELD_IGNORE;
 }
 
@@ -326,10 +333,11 @@ Button waitButtonRelease(bool refuseLong)
   if (digitalRead(BTN_USER_A) == LOW)
   {
     if (buttonHeld < BUTTON_HELD_IGNORE) buttonHeld++;  // still down
+    buttonSeenDown = true;
   }
   else
   {
-    buttonHeld = 0;
+    buttonSeen(false);  // released during the countdown: one off
   }
   if (b == Button::Stuck) Serial1.println("#PowerOff aborted: button held too long");
 
