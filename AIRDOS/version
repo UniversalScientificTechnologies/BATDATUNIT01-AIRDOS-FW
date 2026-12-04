@@ -2,5 +2,5 @@
 MAJOR        3     # programmer
 MINOR        0     # programmer
 RELEASE      1     # CI: number of the next release
-BETA         0     # CI: betas of the next release so far
+BETA         1     # CI: betas of the next release so far
 COUNTED_FOR  3.0   # CI: MAJOR.MINOR the counters belong to
