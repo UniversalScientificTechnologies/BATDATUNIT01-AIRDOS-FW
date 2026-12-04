@@ -38,7 +38,32 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 22 — Testy v simavr
+### 22 — Soubory ve složkách po stovkách, datum souborů
+
+Dnes `<n>.TXT` v kořeni karty, `MAXFILES` 200 (~260 dní po 11 000
+blocích), hledání volného čísla od 1 (každý pokus prochází adresář);
+FAT16 má v kořeni nejvýš 512 položek. Souborům se nezapisuje datum.
+
+- **Číslování:** soubory `0001.TXT` … `9999.TXT` (vedoucí nuly), ve
+  složkách po stovkách podle čísla: `00/0001.TXT` … `00/0099.TXT`,
+  `01/0100.TXT` … `99/9999.TXT` (složka = číslo / 100, dvě číslice).
+  Datum v názvu ne (závisí na platném čase).
+- **Nový soubor:** pokračovat za nejvyšším použitým číslem (najít
+  nejvyšší složku a v ní nejvyšší soubor) — ne nejnižší volné jako dnes;
+  rychlé i při tisících souborů. Po 9999 jako dnes po `MAXFILES`
+  (`#No available File`). Rozhodnout při implementaci, jestli zachovat
+  doplňování mezer.
+- **Datum a čas souborů (FAT):** `SdFile::dateTimeCallback()` — vytvoření
+  při založení, poslední zápis při každém `sdClose()` (adresářová položka
+  se přepisuje už dnes kvůli velikosti, žádný další zápis); čas z RTC
+  přečteného na konci bloku. Bez platné synchronizace pevné datum
+  2000-01-01 00:00.
+- Nástroje, které čtou kartu (dosview, dosportál, skripty), musí umět
+  složky — ověřit s kolegou. `OUTPUT_FORMAT.md` („Where the data goes“),
+  `#Filename` s cestou, test na HW (přechod 0099 → 0100, start s plnou
+  složkou, datum v PC).
+
+### 23 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý
 firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
