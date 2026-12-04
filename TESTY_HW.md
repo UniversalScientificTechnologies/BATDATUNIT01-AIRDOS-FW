@@ -84,7 +84,7 @@ automatu.
 | PWR-03 | zaseknuté tlačítko (přes 15 s) | `AIRDOS` | `#PowerOff aborted …`, nevypne se | — |
 | PWR-04 | odpojení analogové části za měření bez USB | `AIRDOS` | vybití C21 a vypnutí | — |
 | PWR-17 | vytažení z analogové části za měření s USB (stage 18) | `AIRDOS` | tón USB režimu, karta jako disk (čtečka SD), žádné pípání a vybíjení v každém bloku; po odpojení USB vybití C21 a vypnutí (na baterii) | přechod a karta jako disk OK (šuplík v AIRDOS05, 2026-12-04; karta viditelná až po skutečném vypnutí karty s CS do 0); vypnutí po odpojení USB neověřeno |
-| PWR-18 | logování nabíjení `$CHG` (stage 20) | `AIRDOS` | na začátku `$CHG,0,…`; připojení USB za měření → `$CHG,…,1,1,0x00` a `$BATT` s kladným proudem; odpojení → `$CHG,…,0,0,0x00` a `$BATT`; při nabíjení přechod `chg_stat` 1 → 2 → 0 | — |
+| PWR-18 | logování nabíjení `$CHG` (stage 20) | `AIRDOS` | na začátku `$CHG,0,…`; připojení USB za měření → `$CHG,…,1,1,0x00` a `$BATT` s kladným proudem; odpojení → `$CHG,…,0,0,0x00` a `$BATT`; při nabíjení přechod `chg_stat` 1 → 2 → 0 | připojení a odpojení OK (šuplík FIK-9, BATDATUNIT01B v AIRDOS05, 2026-12-04): `$CHG,9,…,1,1,0x00` + `$BATT`, `$CHG,21,…,0,0,0x00` + `$BATT`; pak bez USB `$BATT` v každém bloku 2651 → 2499 mV, `$ERROR,battery low 2499 mV`, vypnutí; průběh nabíjení 1 → 2 → 0 a `$CHG,0` na kartě neověřeny |
 | PWR-05 | USB režim: čtečka SD a přepnutí na USB-I2C tlačítkem | `AIRDOS` | karta jako disk / I2C přes FT260 | — |
 | PWR-06 | USB režim: odpojení VBUS | `AIRDOS` | vypnutí po 10 kontrolách | — |
 | PWR-07 | kus s baterií a bez baterie | `AIRDOS` | `$BATP` podle detekce, nabíječka podle toho | — |
