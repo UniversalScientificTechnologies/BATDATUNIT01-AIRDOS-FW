@@ -122,5 +122,3 @@ kód pro RP2040 je malý. Přidá se, kdyby flash nebo RAM nestačily.
 - Obecný chybový stav I2C zařízení podle SPACEDOS04 (`i2c_bus.h`:
   stav per zařízení, `$ERROR` jen při změně, jistič zaseknuté sběrnice) —
   zatím ne.
-- Doplnění AIRDOS05 do `known_devices` v `xDOS-versions` — do té doby
-  analogový záznam s `device_version` 5 neodpovídá známému zařízení.

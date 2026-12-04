@@ -66,7 +66,6 @@ jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalov
   měření (SD-01). Zarovnání zápisů na sektory 512 B se nevyplácí
   (zbytek v RAM = ztráta při výpadku, nebo výplň).
 - Varianty hardwaru — viz [HW_VARIANTY.md, otevřené](HW_VARIANTY.md#otevřené).
-- Doplnit AIRDOS05 do `known_devices` v `xDOS-versions`.
 - **Poškozená FAT na kartě (pojistky, odloženo):** smyčka v řetězu
   clusterů adresáře zacyklí `SdVolume::chainSize()` (bez limitu) při
   každém otevření adresáře → watchdog 8 s → restart dokola, kus neměří.

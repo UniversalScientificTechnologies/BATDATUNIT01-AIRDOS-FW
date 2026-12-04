@@ -107,7 +107,7 @@ Oba záznamy (digitální 0x50, analogový 0x53) čte při startu
 171 B) — analogová EEPROM je za měření bez napájení. Kontrola verze a CRC:
 záznam vyšší verze se použije (známá pole), vadné CRC nebo nečitelný
 záznam se nepoužije (hlavička s náhradním typem `TYPE` a `$ERROR`). Layout
-z `xDOS-versions` `9593cf5` (verze 3, 150 B). Čas synchronizace RTC
+z `xDOS-versions` `3194440` (verze 3, 150 B). Čas synchronizace RTC
 z `rtc_history[0]` digitálního záznamu, jen je-li použitelný.
 
 ## Kód

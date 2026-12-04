@@ -164,8 +164,8 @@ na `Serial1`. Build `airdos04` je čistý, bez varování
   v [ARCHITEKTURA.md](ARCHITEKTURA.md).
 - **Varianty hardwaru** (AIRDOS04/05, revize BATDATUNIT01 A/B/C,
   bateriová/bezbateriová): dohodnutá maska schopností (zatím jen
-  `HW_RP2040`, default podle buildu) a otevřené body (revize A/B/C,
-  AIRDOS05 v `known_devices`) v [HW_VARIANTY.md](HW_VARIANTY.md).
+  `HW_RP2040`, default podle buildu) a otevřené body (revize A/B/C)
+  v [HW_VARIANTY.md](HW_VARIANTY.md).
 
 ## Lokální prostředí (jen tento počítač)
 
@@ -185,11 +185,12 @@ Platí pro vývojový virtuální PC, ne pro repo jako takové.
 - Z virtuálního PC nejde SSH na vetrak bez hesla; fetch a push dělá uživatel.
 - `xDOS-versions`: verze 3 záznamu EEPROM je zatím jen na větvi
   `eeprom-format-v3` (`9593cf5`), `master` se neposouvá; sloučení do
-  `master` proběhne PR přes kolegu. Submodul je od stage 04 na `9593cf5`.
-  V lokálním `~/TF/xDOS-versions` je `9593cf5` jako lokální větev
-  `eeprom-format-v3`, stažená ze submodulu `../SPACEDOS04/fw/lib/xDOS-versions`
-  (z vetraku nejde bez hesla). Od stage 08 je `~/TF/xDOS-versions`
-  přepnutý na ni (dřív `spacedos04-revision-z`, ta je jejím předkem) —
+  `master` proběhne PR přes kolegu. Submodul je na `3194440` (nad
+  `9593cf5` přidaný AIRDOS05A do `known_devices`, commit jen lokální,
+  push dělá uživatel). V lokálním `~/TF/xDOS-versions` je
+  `eeprom-format-v3` lokální větev, stažená ze submodulu
+  `../SPACEDOS04/fw/lib/xDOS-versions` (z vetraku nejde bez hesla). Od
+  stage 08 je `~/TF/xDOS-versions` přepnutý na ni (dřív `spacedos04-revision-z`, ta je jejím předkem) —
   nativní testy `~/TF/xDOS-lib` berou layout odtud a knihovna cílí na
   verzi 3.
 - `xDOS-lib`: ovladače jsou na lokální větvi `drivers` v `~/TF/xDOS-lib`
