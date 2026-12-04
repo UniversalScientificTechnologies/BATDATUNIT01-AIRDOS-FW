@@ -26,7 +26,7 @@ Lines end with `\r\n`.
 A card that fails (no card at the start, `SD.begin()`, opening or a write
 fails) or is full (all names up to 9999 used, or a write that wrote less -
 no space) is signalled by three deep tones, repeated every 5 min (30 blocks) with a
-new try; when it works again (`#SD ok`, the power-on tone) the session
+new try, and by all three LEDs blinking twice at the end of every block; when it works again (`#SD ok`, the power-on tone) the session
 continues in a new file with its header (`$FSEQ` + 1; the blocks in
 between are missing on the card).
 

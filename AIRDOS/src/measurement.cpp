@@ -233,6 +233,8 @@ static void finishBlock()
   if (rp) rpLinkEnd();
 
   disableSD();  // card really off, SPI back to the ADC
+
+  if (!sdCardPresent()) blinkErrorLeds();  // the card failed, is full or missing
   
   // dummy conversion (reset ADC)
   digitalWrite(DSET, HIGH);

@@ -2,6 +2,12 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 23 — Chybová signalizace LED: chyba karty (2026-12-04)
+
+Dokud karta chybí, selhala nebo je plná, na konci každého bloku všechny
+tři LED dvakrát krátce bliknou (k tónům po 5 min). Ostatní chyby později.
+Měřicí smyčka beze změny. Neověřeno na HW.
+
 ## Stage 22 — Soubory ve složkách, datum souborů, chyba karty (2026-12-04)
 
 Soubory `0001.TXT` … `9999.TXT` ve složkách po stovkách (`00/`, `01/`, …),

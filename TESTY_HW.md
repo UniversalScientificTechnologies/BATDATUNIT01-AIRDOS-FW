@@ -77,6 +77,7 @@ automatu.
 | SD-04 | soubory ve složkách, datum (stage 22) | `AIRDOS` | prázdná karta: `00/0001.TXT`; další start pokračuje za nejvyšším číslem; přechod `00/0099.TXT` → `01/0100.TXT` (např. zkopírovat na kartu `00/0099.TXT`); v PC datum vytvoření a změny = čas UTC z RTC (bez synchronizace 2000-01-01) | soubory s datem na kartě (2026-12-04, uživatel); přechod 0099 → 0100 a `#FILES` neověřeny |
 | SD-05 | start bez karty (stage 22) | `AIRDOS` | po zapínacím tónu tři hluboké tóny, `#SD init false`, měří dál; po 5 min tóny znovu; vložená karta → `#SD ok`, nový soubor | tóny při startu bez karty OK (2026-12-04, uživatel); obnova po vložení karty neověřena |
 | SD-06 | plná karta (stage 22) | `AIRDOS` | malá karta zaplněná soubory, nebo `99/9999.TXT` na kartě: `#SD write failed` nebo `#No available File`, tři hluboké tóny po 5 min, měří dál | — |
+| SD-07 | chybová LED (stage 23) | `AIRDOS` | bez karty: na konci každého bloku (10 s) všechny tři LED dvakrát krátce bliknou; s kartou ne; v USB režimu ne | — |
 
 ## Napájení a režimy
 

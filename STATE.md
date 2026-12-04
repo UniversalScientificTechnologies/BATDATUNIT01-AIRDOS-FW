@@ -84,7 +84,8 @@ souboru pro každou skupinu řádků), výpis přes buffer `SD_BUFFER_SIZE` (64 
 každé číslo), `sdClose()` zapíše zbytek a zavře soubor. Karta, která
 selže (`SD.begin()`, otevření, zápis zapsal méně = i plná kapacita; i
 chybějící při startu) nebo je plná (všechna jména do 9999), se ohlásí
-chybovým tónem (tři hluboké tóny) a `sdMaintenance()` ji každých 30 bloků
+chybovým tónem (tři hluboké tóny), na konci každého bloku dvojitým
+bliknutím všech tří LED (`blinkErrorLeds()`, stage 23) a `sdMaintenance()` ji každých 30 bloků
 (5 min) zkusí znovu s tónem; když funguje, `#SD ok` a nový soubor
 s hlavičkou (`$FSEQ` + 1) (`sdCardPresent()`). Bez karty jde blok měření na FT260 (`Serial`, po
 bajtech s handshake RTS) a na `Serial1` — tam jen jednou (s `DEBUG` už jako
