@@ -62,7 +62,8 @@ $RTCCHK,<tm>.<tm_s100>,<OK|INIT>,reg07=0x..,reg28=0x..
   `AIRDOS05A`). **Deviation:** the specification has the analog board type
   in `$ADC` (example `USTSIPIN03A`); the record has no field for it and
   dosportal reads the device there. `$DIG` `<DIGTYPE>` is the name from the
-  digital record (e.g. `BATDATUNIT01C`), `NOTSET` when it cannot be used.
+  digital record (e.g. `BATDATUNIT01C`), `NOTSET` when it cannot be used
+  or has no device type (0).
   The serial numbers come from the serial number area of the EEPROMs and
   are written also without a record.
   `<FWversion>` is the firmware version `MAJOR.MINOR.RELEASE-<type>`, not
