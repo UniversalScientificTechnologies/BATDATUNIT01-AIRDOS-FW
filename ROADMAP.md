@@ -67,6 +67,13 @@ jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalov
   (zbytek v RAM = ztráta při výpadku, nebo výplň).
 - Varianty hardwaru — viz [HW_VARIANTY.md, otevřené](HW_VARIANTY.md#otevřené).
 - Doplnit AIRDOS05 do `known_devices` v `xDOS-versions`.
+- **LED gauge (A–H přes U14)** řídí gauge sám podle datové flash
+  (LED_Comm Configuration, podtřída 64: režim, počet LED, LED_ON; doba
+  LED Hold Time, podtřída 67). Nastavovat je bude **HWTEST** (výpis v `g`,
+  příkaz pro zápis), jen s článkem nad ~2,9 V jako u `W` — na kusu bez
+  baterie gauge zápis odmítne, proto nastavit před odstraněním baterie
+  nebo s dočasným článkem. Režim LED zatím nerozhodnut; později i vybitý
+  článek na LED gauge. Zatím odloženo.
 - **Gauge BQ34Z100 po nastavení (stage 17):** chemie článku (CHEM_ID,
   tovární 0x0100 LiCoO2 — pro INR18650MJ1 z TI bqStudio) a učicí cyklus
   (Impedance Track, Qmax) zatím neřešené; rozhodnout po prvním nastavení
