@@ -279,15 +279,20 @@ void boardReadBus(Inputs &in, bool readVbus)
   }
 }
 
-// A press already handled (refused long press, stuck button) is ignored
-// until the button is released.
-static bool buttonLocked = false;
+// Presses evaluated in a row with the button still down at the end (refused
+// long press, stuck button). In the measurement the button is read only at
+// the end of a block, so a release between two of them is not seen: one
+// such press must not block the next one (released and pressed again) -
+// only after BUTTON_HELD_IGNORE of them in a row the button is ignored
+// until it is seen released.
+static const uint8_t BUTTON_HELD_IGNORE = 3;
+static uint8_t buttonHeld = 0;
 
 bool buttonPressed()
 {
   bool down = digitalRead(BTN_USER_A) == LOW;
-  if (!down) buttonLocked = false;
-  return down && !buttonLocked;
+  if (!down) buttonHeld = 0;
+  return down && buttonHeld < BUTTON_HELD_IGNORE;
 }
 
 Button waitButtonRelease(bool refuseLong)
@@ -318,7 +323,14 @@ Button waitButtonRelease(bool refuseLong)
   }
 
   Button b = classifyPress(heldMs);
-  if (digitalRead(BTN_USER_A) == LOW) buttonLocked = true;  // still down: ignore it
+  if (digitalRead(BTN_USER_A) == LOW)
+  {
+    if (buttonHeld < BUTTON_HELD_IGNORE) buttonHeld++;  // still down
+  }
+  else
+  {
+    buttonHeld = 0;
+  }
   if (b == Button::Stuck) Serial1.println("#PowerOff aborted: button held too long");
 
   digitalWrite(LED1, led1);

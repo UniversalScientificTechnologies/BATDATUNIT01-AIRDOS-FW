@@ -133,8 +133,9 @@ Tlačítko: po zachycení stisku tiknutí a rozsvícené LED (v měření až na
 konci bloku); pod 3 s krátký (v měření cvakání, v USB režimu čtečka ⇄
 USB-I2C), 3–15 s dlouhý (vypnutí; s USB odmítnuto hned při 3 s —
 `#PowerOff refused`, dvě pípnutí, bez ship mode a bez čekání na puštění),
-přes 15 s zaseknuté (nic). Stisk vyřízený ještě za držení se ignoruje,
-dokud se tlačítko nepustí. Zvláštnosti
+přes 15 s zaseknuté (nic). Tlačítko se ignoruje (do puštění) až po třech
+vyhodnoceních po sobě, po kterých zůstalo stisknuté — v měření se čte jen
+na konci bloku, puštění mezi nimi firmware nevidí. Zvláštnosti
 dnešního chování k rozhodnutí jsou v ARCHITEKTURA.md.
 
 Vypnutí při vybitém článku: jen bez USB, napětí z gauge pod `VBAT_LOW_MV`
