@@ -82,13 +82,19 @@ kartu přes MAX14502 napájel), zapnutí CS do 1 před napájením a nejdřív
 souboru pro každou skupinu řádků), výpis přes buffer `SD_BUFFER_SIZE` (64 B,
 `config.h`; každé `File::write()` má pevnou režii, bez bufferu by ji platilo
 každé číslo), `sdClose()` zapíše zbytek a zavře soubor. Karta, která
-jednou selže (`SD.begin()` nebo otevření), se do restartu nepoužívá
-(`sdCardPresent()`). Bez karty jde blok měření na FT260 (`Serial`, po
+selže (`SD.begin()` nebo otevření; i chybějící při startu), se ohlásí
+chybovým tónem (tři hluboké tóny) a `sdMaintenance()` ji každých 30 bloků
+(5 min) zkusí znovu s tónem; když funguje, `#SD ok` a nový soubor
+s hlavičkou (`$FSEQ` + 1) (`sdCardPresent()`). Bez karty jde blok měření na FT260 (`Serial`, po
 bajtech s handshake RTS) a na `Serial1` — tam jen jednou (s `DEBUG` už jako
-ladicí kopie). Soubory `<n>.TXT`: sezení začne nejnižším volným číslem
-(mezera po smazaném souboru se použije), po `MAX_MEASUREMENTS` blocích
-pokračuje dalším číslem s vlastní hlavičkou a `$FSEQ` +1; stav souborů drží
-jen `output.cpp` (`logStart()`, `logNextFile()`).
+ladicí kopie). Soubory `0001.TXT` … `9999.TXT` ve složkách po stovkách
+(`00/0001.TXT`, `01/0100.TXT`, …): sezení začne za nejvyšším číslem na
+kartě (hledání `SD.exists()` shora, bez výpisu adresáře), po
+`MAX_MEASUREMENTS` blocích pokračuje dalším číslem s vlastní hlavičkou
+a `$FSEQ` +1; složka se založí s prvním souborem. Datum vytvoření
+a poslední úpravy (FAT) z RTC přes `SdFile::dateTimeCallback()`, bez
+platné synchronizace 2000-01-01. Stav souborů drží jen `output.cpp`
+(`logStart()`, `logNextFile()`).
 
 ## Záznam EEPROM
 

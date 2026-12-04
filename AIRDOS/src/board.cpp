@@ -396,6 +396,17 @@ void playPowerOnTone()
   beep(180, 200);  // ~2.8 kHz
 }
 
+void playErrorTone()
+{
+  pinMode(BUZZER, OUTPUT);
+  for (uint8_t i = 0; i < 3; i++)  // three deep tones
+  {
+    wdt_reset();
+    beep(1000, 150);  // 500 Hz, 0.3 s
+    delay(150);
+  }
+}
+
 void playTickTone()
 {
   pinMode(BUZZER, OUTPUT);

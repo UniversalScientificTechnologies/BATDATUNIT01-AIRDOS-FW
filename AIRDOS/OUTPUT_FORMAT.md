@@ -10,13 +10,25 @@ is specific to AIRDOS. Before ROADMAP stage 12 the firmware wrote version
 
 | Target | What |
 |---|---|
-| SD card, files `<n>.TXT` | everything below |
+| SD card, files `DD/NNNN.TXT` | everything below |
 | `Serial1` (115200 Bd; FTDI in the jig, RP2040 in AIRDOS05) | the header at start-up, `$TIME`/`$RTCCHK` of every file, `$ENV`, `$BATT`, `$ERROR`, `#` lines; the measurement block as a debug copy (`DEBUG`), with an RP2040 only in its hand-over window |
 | `Serial` (FT260, with the RTS handshake) | the measurement block, only when there is no SD card |
 
-A measurement session starts in the lowest file number not on the card
-yet and continues in the next number after `MAX_MEASUREMENTS` (11000)
-blocks; every file starts with its own header. Lines end with `\r\n`.
+Files are numbered `0001.TXT` … `9999.TXT` in folders of a hundred named
+by the number / 100: `00/0001.TXT` … `00/0099.TXT`, `01/0100.TXT` …
+`99/9999.TXT`. A measurement session starts after the highest number on
+the card (files in the root from older firmware are not counted) and
+continues in the next number after `MAX_MEASUREMENTS` (11000) blocks;
+every file starts with its own header. When the card is full, `9999.TXT`
+is appended to. The files carry the FAT date of creation and last write
+(UTC from the RTC; 2000-01-01 00:00 without a valid synchronization).
+Lines end with `\r\n`.
+
+A card that fails (no card at the start, `SD.begin()` or opening fails)
+is signalled by three deep tones, repeated every 5 min (30 blocks) with a
+new try; when it works again (`#SD ok`, the power-on tone) the session
+continues in a new file with its header (`$FSEQ` + 1; the blocks in
+between are missing on the card).
 
 ## Constants
 
@@ -147,9 +159,10 @@ the hand-over window: the RP2040 sends `R`, the firmware sends the block
 | `#EEPROM read failed,<status>`, `#EEPROM analog read failed,<status>` | a board record cannot be used: `Blank` (erased), `BadCrc`, `NotRead` (no answer on I2C) |
 | `#HW_CAPS,...` | capabilities (also in every file) |
 | `#Analog part off`, `#Analog part on` | AIRDOS05: analog power cycled at start-up |
-| `#Filename,<n>.TXT` | the log file in use |
-| `#SD init false`, `#SD false` | the card failed; it is not used until a restart |
-| `#No available File, MAXFILES reached` | all names 1 … 199 used |
+| `#Filename,DD/NNNN.TXT` | the log file in use |
+| `#SD init false`, `#SD false` | the card failed: error tone, tried again every 5 min |
+| `#SD ok` | the card works again: a new file |
+| `#No available File, MAXFILES reached` | all names up to 9999 used, `99/9999.TXT` appended to |
 | `#BATT not readable` | gauge not readable, no `$BATT` |
 | `#BATWATCH,<mV>,<vbus>,<vbus read result>,<watch>,<low>` | diagnostics of the low battery check (also on the card): after the header of the first file and after every `$BATT`; `<watch>` 1 = `$BATT` in every block (no USB, below 2800 mV), `<low>` 1 = below 2500 mV; `#BATWATCH,gauge not read,<result>`; `#BATWATCH,off,usb` (`Serial1` only) when USB ends the check in every block. Temporary, kept until the low battery check is trusted. |
 | `#RP2040_OK` | AIRDOS05: the RP2040 answers again |

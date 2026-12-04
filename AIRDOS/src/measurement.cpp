@@ -201,6 +201,7 @@ static void finishBlock()
   // The card powered once for the whole end of the block (block, $ENV,
   // $BATT, $ERROR): their own enableSD()/disableSD() only count.
   enableSD();
+  sdMaintenance();  // a failed card: error tone, a new try every 5 min
 
   DataOut(rp);  // Save data from integration time
   for(int n=0; n<CHANNELS; n++) // reset histogram

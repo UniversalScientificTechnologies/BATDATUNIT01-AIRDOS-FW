@@ -115,6 +115,7 @@ void playPowerOffTone();
 void playPowerOnTone();
 void playClickChangeTone();
 void playTickTone();  // a short tick: the button press is registered
+void playErrorTone(); // three deep tones: the SD card does not work
 // Blink the chosen LEDs `count` times, then restore all three.
 void blinkLeds(bool useLed1, bool useLed2, bool useLed3, uint16_t delayMs, uint8_t count);
 

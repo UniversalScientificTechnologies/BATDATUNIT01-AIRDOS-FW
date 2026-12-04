@@ -27,7 +27,8 @@
 #define MAX_EVENTS 300 // number of events per integration time
 
 #define MAX_MEASUREMENTS 11000ul // blocks per log file (~1.3 days at 10 s, ~4 MB at ~400 B per block)
-#define MAXFILES 200 // maximal number of files on the SD card
+#define MAXFILES 10000 // log files 0001 ... 9999 (in folders of a hundred, output.cpp)
+#define SD_RETRY_BLOCKS 30 // a failed card: error tone and a new try every 30 blocks (5 min)
 #define _5S 39063  // ticks of timer during 5 s
 
 // Text for the SD card is collected in a buffer of this size and written to

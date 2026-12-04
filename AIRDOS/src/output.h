@@ -76,6 +76,10 @@ void printLogHeader(Print &o);
 void logStart(uint32_t startUnixTime);
 // Continue the session in the next file, with its own header.
 void logNextFile();
+// At the end of every block (the card powered): a failed card is tried
+// again every SD_RETRY_BLOCKS blocks - back: "#SD ok", a tone and a new file
+// with its header; still failing: the error tone.
+void sdMaintenance();
 
 // ---- RP2040 link (AIRDOS05, hw(HW_RP2040)) ----
 

@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 22 — Soubory ve složkách, datum souborů, chyba karty (2026-12-04)
+
+Soubory `0001.TXT` … `9999.TXT` ve složkách po stovkách (`00/`, `01/`, …),
+sezení pokračuje za nejvyšším číslem na kartě; datum vytvoření a úpravy
+souborů z RTC (bez synchronizace 2000-01-01). Selhání karty (i při startu)
+ohlásí tři hluboké tóny, opakované s novým pokusem každých 5 min; po
+obnovení nový soubor. Neověřeno na HW.
+
 ## Stage 21 — Dlouhý stisk s USB nevypíná, cvakání jen krátkým stiskem (2026-12-04)
 
 Dlouhý stisk s externím napájením (USB, v USB režimu i hostitel) vypnutí

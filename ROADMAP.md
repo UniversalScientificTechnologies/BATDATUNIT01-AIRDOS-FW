@@ -38,43 +38,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 22 — Soubory ve složkách po stovkách, datum souborů, chyba karty
-
-Dnes `<n>.TXT` v kořeni karty, `MAXFILES` 200 (~260 dní po 11 000
-blocích), hledání volného čísla od 1 (každý pokus prochází adresář);
-FAT16 má v kořeni nejvýš 512 položek. Souborům se nezapisuje datum.
-
-- **Číslování:** soubory `0001.TXT` … `9999.TXT` (vedoucí nuly), ve
-  složkách po stovkách podle čísla: `00/0001.TXT` … `00/0099.TXT`,
-  `01/0100.TXT` … `99/9999.TXT` (složka = číslo / 100, dvě číslice).
-  Datum v názvu ne (závisí na platném čase).
-- **Nový soubor:** pokračovat za nejvyšším použitým číslem (najít
-  nejvyšší složku a v ní nejvyšší soubor) — ne nejnižší volné jako dnes;
-  rychlé i při tisících souborů. Po 9999 jako dnes po `MAXFILES`
-  (`#No available File`). Rozhodnout při implementaci, jestli zachovat
-  doplňování mezer.
-- **Datum a čas souborů (FAT):** `SdFile::dateTimeCallback()` — vytvoření
-  při založení, poslední zápis při každém `sdClose()` (adresářová položka
-  se přepisuje už dnes kvůli velikosti, žádný další zápis); čas z RTC
-  přečteného na konci bloku. Bez platné synchronizace pevné datum
-  2000-01-01 00:00.
-- Nástroje, které čtou kartu (dosview, dosportál, skripty), musí umět
-  složky — ověřit s kolegou. `OUTPUT_FORMAT.md` („Where the data goes“),
-  `#Filename` s cestou, test na HW (přechod 0099 → 0100, start s plnou
-  složkou, datum v PC).
-- **Chyba karty zvukem:** při startu (nepodaří se založit první soubor)
-  i za běhu (karta selže) chybový tón — **tři hluboké tóny** — a ten se
-  opakuje **každých 5 minut** (30 bloků), dokud karta nefunguje.
-- **Obnova karty:** dnes po prvním selhání `cardPresent = false` do
-  restartu (karta se sice od stage 19 na konci bloku vypíná a zapíná, ale
-  `sdOpen()` už nezkouší `SD.begin()`). Nově s připomínkou každých 5 minut
-  pokus o `SD.begin()`; po obnovení nový soubor s hlavičkou (`$FSEQ` + 1,
-  může jít o jinou kartu), oznámení (`#SD ok` a tón). Pokus jen 1× za
-  5 minut — `SD.begin()` na chybějící kartě čeká na timeout (mrtvá doba).
-- Vědomý běh bez karty (data jen přes FT260) se zatím nepodporuje — chybový
-  tón i s připojeným PC. Test na HW: start bez karty, vytažení a vrácení
-  karty za měření (SD-02).
-
 ### 23 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý

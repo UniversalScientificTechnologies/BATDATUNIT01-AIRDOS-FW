@@ -492,22 +492,75 @@ void rpLinkEnd()
 
 // ---- SD card and log files ----
 
-// Log files "<n>.TXT"; a measurement session starts in the lowest number
-// not used yet and continues in the following ones (logNextFile()).
-static char filename[13] = "";
+// Log files "NNNN.TXT" (0001 ... 9999) in folders of a hundred, the folder
+// is the number / 100: "00/0001.TXT" ... "00/0099.TXT", "01/0100.TXT" ...
+// "99/9999.TXT". A measurement session continues after the highest number
+// on the card (logStart()) and in the following ones (logNextFile()).
+static char filename[12] = "";       // "DD/NNNN.TXT"
 static uint16_t fileNumber;
+static bool fileNew = false;           // its folder may not exist yet
 static uint16_t fileSequence = 0;      // file within the session, 0 = first ($FSEQ)
 static uint32_t sessionStartUnix = 0;  // Unix time of the session start ($FSEQ)
 
-// false after the card failed once; nothing is written to it any more
-// until a restart.
+// false after the card failed; sdMaintenance() tries it again every
+// SD_RETRY_BLOCKS blocks (with the error tone).
 static bool cardPresent = true;
+static uint8_t sdRetryBlocks = 0;
+
+static void put2(char *p, uint8_t v)
+{
+  p[0] = (char)('0' + v / 10);
+  p[1] = (char)('0' + v % 10);
+}
 
 static void setFilename(uint16_t n)
 {
   fileNumber = n;
-  utoa(n, filename, 10);
-  strcat(filename, ".TXT");
+  fileNew = true;
+  put2(filename, (uint8_t)(n / 100));     // folder
+  filename[2] = '/';
+  put2(filename + 3, (uint8_t)(n / 100));
+  put2(filename + 5, (uint8_t)(n % 100));
+  strcpy(filename + 7, ".TXT");
+}
+
+// The number after the highest one on the card (1 on an empty card), found
+// with SD.exists() from the top - no directory listing (it allocates).
+static uint16_t nextFileNumber()
+{
+  char path[12];
+  for (int8_t d = 99; d >= 0; d--)
+  {
+    put2(path, (uint8_t)d);
+    path[2] = '\0';
+    if (!SD.exists(path)) continue;
+    path[2] = '/';
+    put2(path + 3, (uint8_t)d);
+    strcpy(path + 7, ".TXT");
+    for (int8_t f = 99; f >= 0; f--)
+    {
+      put2(path + 5, (uint8_t)f);
+      if (SD.exists(path)) return (uint16_t)(d * 100 + f + 1);
+    }
+  }
+  return 1;
+}
+
+// FAT date and time of the log files (created, last written): the RTC time
+// read last, 2000-01-01 00:00 without a valid synchronization.
+static void fatDateTime(uint16_t *date, uint16_t *time)
+{
+  if (!rtcSyncValid())
+  {
+    *date = FAT_DATE(2000, 1, 1);
+    *time = FAT_TIME(0, 0, 0);
+    return;
+  }
+  uint16_t year;
+  uint8_t month, day, hour, minute, second;
+  unixToDateTime(getCurrentUnixTime(), year, month, day, hour, minute, second);
+  *date = FAT_DATE(year, month, day);
+  *time = FAT_TIME(hour, minute, second);
 }
 
 bool sdCardPresent()
@@ -571,6 +624,12 @@ bool sdOpen()
   }
   else
   {
+    if (fileNew)  // its folder ("DD") first; mkdir() is fine when it exists
+    {
+      char folder[3] = {filename[0], filename[1], '\0'};
+      SD.mkdir(folder);
+      fileNew = false;
+    }
     logFile = SD.open(filename, FILE_WRITE);  // appends
     if (!logFile)
     {
@@ -587,7 +646,15 @@ void sdClose()
   sdActive = false;
   sdFlush();
   if (logFile) logFile.close();
-  if (sdError) Serial1.println(sdError);
+  if (sdError)
+  {
+    Serial1.println(sdError);
+    if (!cardPresent)  // the card failed now: error tone, a new try later
+    {
+      playErrorTone();
+      sdRetryBlocks = SD_RETRY_BLOCKS;
+    }
+  }
 
   digitalWrite(SS, HIGH);    // Disable SD card
   digitalWrite(LED3, LOW);
@@ -618,28 +685,34 @@ static void printFilename()
   Serial1.println(filename);
 }
 
+// The file after the highest number on the card; the last name (9999) is
+// appended to when the card is full.
+static void setNextFile()
+{
+  uint16_t n = nextFileNumber();
+  if (n >= MAXFILES)
+  {
+    Serial1.println(F("#No available File, MAXFILES reached"));
+    n = MAXFILES - 1;
+  }
+  setFilename(n);
+}
+
 void logStart(uint32_t startUnixTime)
 {
   sessionStartUnix = startUnixTime;
   fileSequence = 0;
+  SdFile::dateTimeCallback(fatDateTime);
 
   if (!SD.begin(SS))
   {
     Serial1.println(F("#SD init false"));
     cardPresent = false;
+    setFilename(1);
   }
-  // The lowest number not on the card yet - a gap left by a deleted file
-  // is reused, the files of the session may then not be in a row.
-  uint16_t n;
-  for (n = 1; n < MAXFILES; n++)
+  else
   {
-    setFilename(n);
-    if (SD.exists(filename) == 0) break;
-  }
-  if (n == MAXFILES)
-  {
-    // The last name (MAXFILES - 1) is appended to.
-    Serial1.println(F("#No available File, MAXFILES reached"));
+    setNextFile();
   }
 
   blinkLeds(false,true,false,80,5);
@@ -647,12 +720,39 @@ void logStart(uint32_t startUnixTime)
 
   printFilename();
   writeFileHeader();
+  // No card at the start: error tone, a new try later (unless sdClose()
+  // reported it already, opening the first file failed).
+  if (!cardPresent && sdRetryBlocks == 0)
+  {
+    playErrorTone();
+    sdRetryBlocks = SD_RETRY_BLOCKS;
+  }
 }
 
 void logNextFile()
 {
-  setFilename(fileNumber + 1);
+  setFilename(fileNumber + 1 < MAXFILES ? fileNumber + 1 : MAXFILES - 1);
   fileSequence++;
   printFilename();
   writeFileHeader();
+}
+
+void sdMaintenance()
+{
+  if (cardPresent) return;
+  if (sdRetryBlocks > 0 && --sdRetryBlocks > 0) return;
+  sdRetryBlocks = SD_RETRY_BLOCKS;
+  if (SD.begin(SS))  // the card works again (maybe another one): a new file
+  {
+    cardPresent = true;
+    Serial1.println(F("#SD ok"));
+    playPowerOnTone();
+    setNextFile();
+    fileSequence++;
+    printFilename();
+    writeFileHeader();
+    return;
+  }
+  Serial1.println(F("#SD init false"));
+  playErrorTone();  // still no card: reminded every SD_RETRY_BLOCKS blocks
 }
