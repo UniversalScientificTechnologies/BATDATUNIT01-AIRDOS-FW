@@ -67,7 +67,7 @@ $RTCCHK,<tm>.<tm_s100>,<OK|INIT>,reg07=0x..,reg28=0x..
 ```
 
 - The header up to `$TICK`/`$ERROR` is written by xDOS-lib
-  (`writeHeader()`) from the two board records read at start-up. The
+  (`writeHeader()`) from the two board records, read from the EEPROMs for every file. The
   analog board defines the device: `$DOS` `<TYPE>` and `$ADC` `<ADC_NAME>`
   are both the name from the analog record (`device_type`,
   `device_version`, `hardware_revision`, e.g. `AIRDOS05A`), `TYPE` of the

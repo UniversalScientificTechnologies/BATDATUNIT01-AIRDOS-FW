@@ -24,8 +24,7 @@ maskou schopností.
   nahradí — v produkci je nikdo nepoužívá (SPACEDOS04 z knihovny bere jen
   konfigurační most a jen v buildech `_cfg`). SPACEDOS04 na knihovnu
   zatím nepřechází; časem pro něj vznikne alternativní firmware nad
-  knihovnou. Čtení po polích splní až stage 27: stage 08 čte záznam
-  celý a drží ho v RAM (2 × 171 B).
+  knihovnou.
 - Knihovna se mění přímo (`../xDOS-lib`, push dělá uživatel přes vetrak).
 - **Protokol s RP2040 zůstává** jako ve FW AIRDOS05 a `AIRDOS05/fw_rp`
   (`R` → blok `$START`…`$STOP` → `D`), jen s timeouty. RP2040 z dat parsuje
@@ -38,19 +37,6 @@ maskou schopností.
 Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
-
-### 27 — Záznamy EEPROM mimo RAM
-
-Čtení po polích podle rozhodnutí výše; ušetřená RAM (342 B) je pro buffer
-částic. V RAM zůstane `RtcSync`, `HW_CAPS` a stav záznamů.
-
-- `xDOS-lib`: CRC po kusech, hlavička čte pole přímo z EEPROM.
-- AIRDOS: pro hlavičku každého souboru zapnout `POWER3V3` a `EXT_I2C_EN`
-  a vrátit je do původního stavu. Krátké spuštění RP2040 mimo předávání
-  bloku nevadí.
-- Selhané čtení zopakovat; když nevyjde, `$ERROR` v hlavičce a měřit dál.
-- Výstup beze změny; na HW ověřit hlavně hlavičku druhého souboru
-  v jednom sezení (AIRDOS04 i AIRDOS05).
 
 ### 28 — Testy v simavr
 

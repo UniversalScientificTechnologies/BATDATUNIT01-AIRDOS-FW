@@ -64,11 +64,9 @@ void sdClose();
 // false once the card failed (no card, cannot be opened) - until a restart.
 bool sdCardPresent();
 
-// The board records for the header of every file (read at start-up; the
-// analog board EEPROM is off during the measurement).
-void logSetBoards(const xdos::BoardRecord *analog, const xdos::BoardRecord *digital);
-
-// Header of a log file, xDOS VERSION_2.1 (xDOS-lib writeHeader()).
+// Header of a log file, xDOS VERSION_2.1 (xDOS-lib writeHeader()). Reads the
+// records of both boards from their EEPROMs; the analog one is off during
+// the measurement - powered for it and back as it was.
 void printLogHeader(Print &o);
 
 // Start of a measurement session: the first free file and its header

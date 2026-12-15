@@ -90,20 +90,23 @@ void printValue(Print &o, double value, uint8_t decimals)
 #error "FW_VERSION, FW_BUILD, FW_GIT_HASH: build with PlatformIO (scripts/version.py)"
 #endif
 
-static const BoardRecord *analogBoard = NULL;
-static const BoardRecord *digitalBoard = NULL;
-
-void logSetBoards(const BoardRecord *analog, const BoardRecord *digital)
-{
-  analogBoard = analog;
-  digitalBoard = digital;
-}
-
 void printLogHeader(Print &o)
 {
+  // The analog board EEPROM: 3.3 V (an RP2040 on it starts too, it does not
+  // mind) and the external I2C. Off before: time for the supply to settle.
+  bool i2cWasOn = digitalRead(EXT_I2C_EN) == HIGH;
+  bool ready = i2cWasOn && digitalRead(POWER3V3) == HIGH;
+  analogPowerAcquire();
+  digitalWrite(EXT_I2C_EN, HIGH);
+  if (!ready) delay(10);
+
+  BoardRecord analogBoard, digitalBoard;
+  checkBoardRecord(analogBoard, EEPROM_ANALOG_CFG_ADDR, EEPROM_ANALOG_SN_ADDR);
+  checkBoardRecord(digitalBoard, EEPROM_DIGITAL_CFG_ADDR, EEPROM_DIGITAL_SN_ADDR);
+
   HeaderInfo h;
-  h.sensor = analogBoard;
-  h.digital = digitalBoard;
+  h.sensor = &analogBoard;
+  h.digital = &digitalBoard;
   h.deviceFallback = TYPE;
   h.digitalFallback = DIGTYPE_FALLBACK;
   h.fwVersion = FW_VERSION;
@@ -116,6 +119,8 @@ void printLogHeader(Print &o)
   h.tickS = 128e-6f;                // Timer 1 and 3: 8 MHz / 1024
   writeHeader(o, h);
 
+  if (!i2cWasOn) digitalWrite(EXT_I2C_EN, LOW);
+  analogPowerRelease();
 }
 
 // ---- $TIME and $RTCCHK ----

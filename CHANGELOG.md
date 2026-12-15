@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 27 — Záznamy EEPROM mimo RAM (2026-12-15)
+
+`xDOS-lib` (`9c561c1`) kontroluje CRC po kusech a hlavička čte pole přímo
+z EEPROM, selhané čtení opakuje; firmware pro hlavičku každého souboru
+zapne analogovou část. Statická RAM 3624 → 3278 B, flash 38 766 →
+39 686 B, hlavička i měřicí smyčka beze změny (nativní testy,
+disassembler). Neověřeno na HW.
+
 ## Stage 26 — Čas z RTC jednou funkcí v `xDOS-lib` (2026-12-15)
 
 `RtcSync` s `rtcUnixTime()` a `rtcSyncAge()` v knihovně (`35ebfa4`), stejné pro

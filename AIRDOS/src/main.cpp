@@ -23,10 +23,6 @@ using namespace xdos;
 static Mode mode = Mode::Start;
 static Mode previous = Mode::Start;
 
-// Records of both boards, kept for the header of every log file.
-static BoardRecord digitalBoard;
-static BoardRecord analogBoard;
-
 // "#EEPROM read failed,<status>" on Serial1: why a board record is not used.
 static void printRecordFailed(const __FlashStringHelper *what, RecordStatus s)
 {
@@ -141,22 +137,17 @@ void setup()
   Serial1.print("#RTC_TIME,");
   Serial1.println(rtcSeconds());
 
-  // Records of both boards: the sync time from the digital board, the
-  // identity, calibration and metadata of the device from the analog one.
-  readBoardRecord(digitalBoard, EEPROM_DIGITAL_CFG_ADDR, EEPROM_DIGITAL_SN_ADDR);
-  readBoardRecord(analogBoard, EEPROM_ANALOG_CFG_ADDR, EEPROM_ANALOG_SN_ADDR);
-  if (recordUsable(digitalBoard.status))
-  {
-    rtcSetSync(recordRtcSync(digitalBoard.record));
-  }
-  else
-  {
+  // Records of both boards: the RTC synchronization from the digital board,
+  // the device from the analog one. Only that stays in RAM - the header of
+  // every file reads the records again (printLogHeader()).
+  BoardRecord digitalBoard, analogBoard;
+  checkBoardRecord(digitalBoard, EEPROM_DIGITAL_CFG_ADDR, EEPROM_DIGITAL_SN_ADDR);
+  checkBoardRecord(analogBoard, EEPROM_ANALOG_CFG_ADDR, EEPROM_ANALOG_SN_ADDR);
+  if (!recordUsable(digitalBoard.status))
     printRecordFailed(F("#EEPROM read failed"), digitalBoard.status);
-    rtcSetSync({0, 0});
-  }
   if (!recordUsable(analogBoard.status))
     printRecordFailed(F("#EEPROM analog read failed"), analogBoard.status);
-  logSetBoards(&analogBoard, &digitalBoard);
+  rtcSetSync(recordRtcSync(digitalBoard));  // none without a usable record
 
   hwDetect(analogBoard);
   printHwCaps(Serial1);

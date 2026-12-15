@@ -102,9 +102,15 @@ platné synchronizace 2000-01-01. Stav souborů drží jen `output.cpp`
 
 ## Záznam EEPROM
 
-Oba záznamy (digitální 0x50, analogový 0x53) čte při startu
-`xdos::readBoardRecord()` a drží v RAM (`BoardRecord` v `main.cpp`, 2 ×
-171 B) — analogová EEPROM je za měření bez napájení. Kontrola verze a CRC:
+Záznamy (digitální 0x50, analogový 0x53) se v RAM nedrží. Při startu
+a před hlavičkou každého souboru je zkontroluje `xdos::checkBoardRecord()`
+(CRC po kusech, nepoužitelný záznam čte až 3×) a hlavička si pole přečte
+přímo z EEPROM (`readRecordField()`). Analogová EEPROM je za měření bez
+napájení: `printLogHeader()` zapne `POWER3V3` a `EXT_I2C_EN` a vrátí je,
+jak byly (s RP2040 se krátce rozběhne i ten). Když EEPROM při hlavičce
+nejde přečíst nebo přestane odpovídat (i když sběrnici drží FT260),
+zapíše se `$ERROR`, v hlavičce chybí údaje ze záznamu a měří se dál.
+V RAM zůstává jen synchronizace RTC a `HW_CAPS`. Kontrola verze a CRC:
 záznam vyšší verze se použije (známá pole), vadné CRC nebo nečitelný
 záznam se nepoužije (hlavička s náhradním typem `TYPE` a `$ERROR`). Layout
 z `xDOS-versions` `3c753ee` (verze 3, 150 B). Synchronizace RTC
@@ -197,7 +203,7 @@ zaseknuté sběrnice (až 9 hodin na SCL a STOP; když zůstane dole,
 | RTC PCF85263A | `pcf85263a` | `board.cpp` (čas, vybití C21), `main.cpp` (`initStopwatch()`), `output.cpp` (`$RTCCHK`, reset do stop-watch) |
 | nabíječka BQ25628E | `bq25628` | `board.cpp` (`setup()`, `measureVbatMv()` s čekáním na konec převodu, VBUS z `VBUS_STAT` přes `readVbusPresent()`, ship mode), `usb_mode.cpp` |
 | gauge BQ34Z100 | `bq34z100` | `$BATT` (`output.cpp`); slovo se čte jedním přenosem 2 B (dřív dva přenosy po 1 B) |
-| EEPROM AT24CS64 | `at24cs` | přes `xdos::readBoardRecord()` (záznam, výrobní číslo; nečitelné výrobní číslo = `ff…`) |
+| EEPROM AT24CS64 | `at24cs` | přes `xdos::checkBoardRecord()`, `readRecordField()` a hlavičku (záznam, výrobní číslo; nečitelné výrobní číslo = `ff…`) |
 | PCA9541 | `pca9541` | `main.cpp`, `board.cpp`, `usb_mode.cpp` |
 | SHT31 ×2 | `sht31` | `$ENV`: soft reset, měření s nízkou opakovatelností, nově s kontrolou CRC |
 | MS5611 | `ms5611` | `$ENV`: OSR 256, CRC PROM se zatím nevynucuje |
@@ -247,8 +253,7 @@ Ověření na kusu, která čekají na HW: [TESTY_HW.md](TESTY_HW.md).
 Nativní testy pravidel režimů (`pio test -e native` v `AIRDOS/`, 7 testů);
 ovladače mají nativní testy v `xDOS-lib`. `pio run` (`airdos04`, `airdos05`,
 `bootloader_stk500v2`, `HWTEST`) projde bez varování. Statická RAM
-3714 B z 16 384 (z toho buffery událostí
-`event_time`/`event_channel`/`event_time2` 1500 B, záznamy desek 342 B),
-flash 33 296 B
+3278 B z 16 384 (z toho buffery událostí
+`event_time`/`event_channel`/`event_time2` 1500 B), flash 39 686 B
 ze 129 024. Halda už nedrží výstup (dřív `String` bloku měření až ~5 kB
 a hlavička), používá ji jen knihovna SD pro otevřený soubor.

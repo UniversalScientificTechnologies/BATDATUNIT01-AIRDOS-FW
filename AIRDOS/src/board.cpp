@@ -29,12 +29,14 @@ void hwDetect(const BoardRecord &analog)
   uint16_t caps = 0;
 
   // The only place that knows what each device has.
-  if (recordUsable(analog.status))
+  uint16_t deviceType;
+  uint8_t deviceVersion;
+  if (recordUsable(analog.status) &&
+      readRecordField(analog, XDOS_RECORD_FIELD(device_type), &deviceType) &&
+      readRecordField(analog, XDOS_RECORD_FIELD(hardware_version.device_version), &deviceVersion))
   {
     caps |= HW_CAPS_FROM_EEPROM;
-    const DosimeterEeprom &r = analog.record;
-    if (r.device_type == DEVICE_TYPE_AIRDOS && r.hardware_version.device_version == 5)
-      caps |= HW_RP2040;
+    if (deviceType == DEVICE_TYPE_AIRDOS && deviceVersion == 5) caps |= HW_RP2040;
   }
   else
   {

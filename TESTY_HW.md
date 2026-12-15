@@ -65,6 +65,7 @@ automatu.
 | OUT-01 | start, hlavička, bloky, `$ENV`, `$BATT` | `AIRDOS` | běží jako dřív, soubory na kartě | — |
 | OUT-02 | výstup proti dřívějšímu firmwaru (stejný kus a karta) | `AIRDOS`, `starý` | bloky, `$ENV`, `$BATT`, `$TIME`, `$RTCCHK` shodné až na časové hodnoty; hlavička ve v2.1 (od stage 09) | — |
 | OUT-03 | střídání souborů (`count > MAX_MEASUREMENTS`) | `AIRDOS` | nový soubor s hlavičkou, `$FSEQ` +1 | — |
+| OUT-05 | hlavička dalších souborů čtená z EEPROM (stage 27) | `AIRDOS` s dočasně malým `MAX_MEASUREMENTS` | druhý a další soubor jednoho sezení má stejnou hlavičku jako první (`$DOS`, `$DIG`, `$ADC`, jména, `$CALIB`), žádné nové `$ERROR`; na AIRDOS04 i AIRDOS05, tam předávání bloků dál funguje | — |
 | OUT-04 | bez karty | `AIRDOS` | blok na FT260 (čte se HID knihovnou, bez bajtu 0) a na `Serial1` jednou | — |
 
 ## Zápis na SD
