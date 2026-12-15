@@ -141,7 +141,13 @@ po neprovedeném vypnutí (externí napájení) pokračují podle
 `afterIgnoredPowerOff()`, z konce USB režimu `Halt` (restart watchdogem).
 Zmizí-li v USB režimu USB a analogová část je zasunutá, `Halt` hned (bez
 vybití): restart a start do měření (`#USB gone, analog part in: restart
-to the measurement`, stage 24).
+to the measurement`, stage 24). Zasunutí během `DischargeOff` (kontrola
+`ACONNECT` po každé 0,5 s vybíjení, s vypnutými hodinami na INTA, a těsně
+před ship mode) vypnutí zruší (`#PowerOff cancelled, …`) a také vede do
+`Halt`. Zasunutí s připojeným USB nic nemění — čtečka běží a neměří se,
+dokud se USB neodpojí. Po restartu `setup()` vždy vypne režim čtečky
+MAX14502 (registr 0x00; restart procesoru ho nezmění a karta by byla
+odpojená od SPI) a kartu skutečně vypne a zapne (`sdPowerCycle()`).
 
 LED (stage 24, `LED_CARD`/`LED_ERROR`/`LED_USB` v `config.h`):
 
@@ -235,7 +241,7 @@ pushnutou větev `drivers` v `xDOS-lib`, secrets `pat` a `SIGNING_KEY`).
 
 Ověření na kusu, která čekají na HW: [TESTY_HW.md](TESTY_HW.md).
 
-Nativní testy pravidel režimů (`pio test -e native` v `AIRDOS/`, 6 testů);
+Nativní testy pravidel režimů (`pio test -e native` v `AIRDOS/`, 7 testů);
 ovladače mají nativní testy v `xDOS-lib`. `pio run` (`airdos04`, `airdos05`,
 `bootloader_stk500v2`, `HWTEST`) projde bez varování. Statická RAM
 3714 B z 16 384 (z toho buffery událostí

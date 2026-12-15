@@ -246,6 +246,7 @@ V měření se tlačítko dál čte jen na konci bloku (dohodnuto, zatím).
 | `UsbSdReader` / `UsbI2c` | tlačítko | `Short` → přepnout režim; `Long` → `PowerOff` jen bez USB (`externalPower == ne`, bez hostitele), jinak odmítnuto; `Stuck` → nic (od stage 21) |
 | `UsbSdReader` / `UsbI2c` | `externalPower == ne` 10× po sobě (jen když `!usbHost` a `busMine`) | analogová část zasunutá → `Halt` (restart do měření, stage 24), jinak → `DischargeOff` |
 | `PowerOff` | kus po 5 s stále běží (externí napájení) | → zpět do stavu, odkud přišel |
+| `DischargeOff` | analogová část zasunutá zpět (při vybíjení a těsně před ship mode) | → `Halt` (restart do měření, stage 25) |
 | `DischargeOff` z USB režimu | vypnutí se neprovedlo | čeká na watchdog (2 s) → restart |
 
 ### Zvláštnosti k pozdějšímu rozhodnutí

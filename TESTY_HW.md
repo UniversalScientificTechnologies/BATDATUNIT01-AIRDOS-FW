@@ -78,7 +78,8 @@ automatu.
 | SD-05 | start bez karty (stage 22) | `AIRDOS` | po zapínacím tónu tři hluboké tóny, `#SD init false`, měří dál; po 5 min tóny znovu; vložená karta → `#SD ok`, nový soubor | tóny při startu bez karty OK (2026-12-04, uživatel); obnova po vložení karty neověřena |
 | SD-06 | plná karta (stage 22) | `AIRDOS` | malá karta zaplněná soubory, nebo `99/9999.TXT` na kartě: `#SD write failed` nebo `#No available File`, tři hluboké tóny po 5 min, měří dál | — |
 | SD-07 | LED (stage 24) | `AIRDOS` | měření s kartou: zelená při zápisu, oranžová ne, červená ne; bez karty: červená trvale; cvakání bliká zelenou; USB režim: oranžová trvale, zelená v režimu čtečky, červená při I2C z PC | — |
-| PWR-20 | z USB režimu do měření (stage 24) | `AIRDOS` | USB servisní režim, zasunout do analogové části, odpojit USB: `#USB gone, analog part in: restart …`, restart a měření; bez analogové části vypnutí jako dřív | — |
+| PWR-20 | z USB režimu do měření (stage 24) | `AIRDOS` | USB servisní režim, zasunout do analogové části, odpojit USB: `#USB gone, analog part in: restart …`, restart a měření **se zápisem na kartu** (nový soubor s bloky, žádné `#SD … false`; stage 25); bez analogové části vypnutí jako dřív | — |
+| PWR-21 | zasunutí během vypínání (stage 25) | `AIRDOS` | USB servisní režim, odpojit USB a zasunout do analogové části hned, po 1, 2, 3 a 5 s; totéž vytažením za měření bez USB: buď `#PowerOff cancelled …` a restart, nebo vypnutí a zapnutí zasunutím — vždy měří a píše nový soubor; nechat nezasunutý: vypne se (bez falešného `cancelled`) | — |
 
 ## Napájení a režimy
 

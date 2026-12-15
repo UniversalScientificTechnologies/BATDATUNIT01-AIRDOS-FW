@@ -129,8 +129,18 @@ void blinkLeds(bool useLed1, bool useLed2, bool useLed3, uint16_t delayMs, uint8
 void powerOff();
 
 // Discharge C21 (1024 Hz on the RTC INTA pin, 3 s), then powerOff().
-// Needed when the analog board connector is disconnected.
-void powerOffWithDischarge();
+// Needed when the analog board connector is disconnected. Returns false
+// without the power-off when the analog board was put back in meanwhile
+// (inserting it starts only a unit that is already off); true when the
+// power-off did not happen (external power), as powerOff().
+bool powerOffWithDischarge();
+
+// ---- SD card supply ----
+
+// The card really off, then on - its state (SPI mode after SD.begin(), SD
+// mode after the card reader) ends only with that. The card reader has to
+// be set before or after it by the caller; the SPI is left on the ADC side.
+void sdPowerCycle();
 
 // ---- RTC time (stop-watch mode) ----
 

@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 25 — Ze čtečky SD spolehlivě zpět do měření (2026-12-15)
+
+`setup()` vždy vypne režim čtečky MAX14502 a kartu skutečně vypne a zapne
+(`sdPowerCycle()`) — po restartu watchdogem z USB režimu zůstávala karta
+odpojená od procesoru. Zasunutí do analogové části během vypínání
+(`DischargeOff`) vypnutí zruší a kus se restartuje do měření; `Halt` si
+zapíná watchdog sám. Neověřeno na HW.
+
 ## Stage 24 — Nové rozdělení LED, z USB režimu do měření (2026-12-04)
 
 Zelená = práce s kartou a cvakání (v USB režimu čtečka), oranžová = USB

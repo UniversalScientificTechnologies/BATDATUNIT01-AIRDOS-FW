@@ -145,6 +145,17 @@ void test_usb_vbus_counter()
   TEST_ASSERT_EQUAL_UINT8(7, count);
 }
 
+void test_discharge_off()
+{
+  Inputs in = idle();
+  in.externalPower = Tristate::No;
+  in.analogConnected = false;
+  TEST_ASSERT_EQUAL(Mode::DischargeOff, nextMode(Mode::DischargeOff, in));
+  in.analogConnected = true;  // put back in: restart to the measurement
+  TEST_ASSERT_EQUAL(Mode::Halt, nextMode(Mode::DischargeOff, in));
+  TEST_ASSERT_EQUAL(Mode::PowerOff, nextMode(Mode::PowerOff, in));  // the button: no change
+}
+
 void test_after_ignored_power_off()
 {
   TEST_ASSERT_EQUAL(Mode::Measure, afterIgnoredPowerOff(Mode::Measure, false));
@@ -162,6 +173,7 @@ int main()
   RUN_TEST(test_measure);
   RUN_TEST(test_usb_button);
   RUN_TEST(test_usb_vbus_counter);
+  RUN_TEST(test_discharge_off);
   RUN_TEST(test_after_ignored_power_off);
   return UNITY_END();
 }

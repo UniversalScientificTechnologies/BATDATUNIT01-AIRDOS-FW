@@ -44,6 +44,11 @@ Mode nextMode(Mode current, const Inputs &in, bool vbusGone)
       if (in.button == Button::Short) return otherUsbMode(current);
       return current;
 
+    case Mode::DischargeOff:
+      // The analog board put back in before the power went off: inserting it
+      // starts only a unit that is already off - a restart instead.
+      return in.analogConnected ? Mode::Halt : current;
+
     default:
       return current;
   }

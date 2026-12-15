@@ -444,13 +444,9 @@ void blinkLeds(bool useLed1, bool useLed2, bool useLed3, uint16_t delayMs, uint8
 
 // ---- Power-off ----
 
-void powerOff()
+// Ship mode and the wait for the power to go.
+static void shipMode()
 {
-  pca9541::forceTakeBus(PCA9541_ADDR);
-
-  wdt_reset();
-  playPowerOffTone();
-
   // Removes power when running from battery.
   bq25628::enterShipMode(CHARGER_ADDR);
 
@@ -467,20 +463,73 @@ void powerOff()
   wdt_reset();
 }
 
-void powerOffWithDischarge()
+void powerOff()
 {
   pca9541::forceTakeBus(PCA9541_ADDR);
 
-  pcf85263a::clockOutOnInta(true, RTC_ADDR);  // 1024 Hz discharges C21
-  for (uint8_t i = 0; i < 3; i++)
+  wdt_reset();
+  playPowerOffTone();
+  shipMode();
+}
+
+// The analog board put back in, steadily (the contacts may bounce). Only
+// with the INTA clock off: C21 couples it to the detection line.
+static bool analogBoardBack()
+{
+  for (uint8_t i = 0; i < 4; i++)
   {
     wdt_reset();
-    delay(1000);
+    delay(10);
+    if (nextMode(Mode::DischargeOff, boardReadPins()) == Mode::DischargeOff) return false;
   }
-  wdt_reset();
-  pcf85263a::clockOutOnInta(false, RTC_ADDR);
+  return true;
+}
 
-  powerOff();
+bool powerOffWithDischarge()
+{
+  pca9541::forceTakeBus(PCA9541_ADDR);
+
+  bool back = false;
+  for (uint8_t i = 0; i < 6 && !back; i++)
+  {
+    pcf85263a::clockOutOnInta(true, RTC_ADDR);  // 1024 Hz discharges C21
+    wdt_reset();
+    delay(500);
+    pcf85263a::clockOutOnInta(false, RTC_ADDR);
+    back = analogBoardBack();
+  }
+  if (!back)
+  {
+    wdt_reset();
+    playPowerOffTone();
+    back = analogBoardBack();
+  }
+  if (back)
+  {
+    Serial1.println(F("#PowerOff cancelled, analog part in: restart to the measurement"));
+    Serial1.flush();
+    return false;
+  }
+  shipMode();
+  return true;
+}
+
+// ---- SD card supply ----
+
+void sdPowerCycle()
+{
+  // The CS line (PB4) goes straight to the MAX14502: held high it
+  // back-powers the "off" card to ~1.8 V (SDSTRESS, 20. 11. 2026). Off: CS
+  // low after the supply; on: CS high before it. The other lines go through
+  // the multiplexer, on the ADC side here.
+  digitalWrite(SS, HIGH);
+  digitalWrite(SPI_MUX_SEL, HIGH);
+  digitalWrite(SDpower, LOW);
+  digitalWrite(SS, LOW);
+  delay(300);
+  digitalWrite(SS, HIGH);
+  digitalWrite(SDpower, HIGH);
+  delay(100);
 }
 
 // ---- RTC time (stop-watch mode) ----

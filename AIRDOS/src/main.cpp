@@ -95,12 +95,19 @@ void setup()
   pinMode(MISO, INPUT);
   pinMode(SCK, OUTPUT);
 
-  digitalWrite(SS, HIGH);        // Disable SD card - CS high before the supply
-  digitalWrite(SDpower, HIGH);   // SD card power on
   digitalWrite(SCK, LOW);
-  delay(100);
 
+  // After a restart by the watchdog the card reader (MAX14502) may still be
+  // on - it keeps the card off the SPI and only a power-off resets it - and
+  // the card may be in the SD mode. Both back to the state after power-on.
+  // The reader leaves its mode with its clock running.
+  digitalWrite(SDmode, HIGH);    // SD card reader oscillator on
+  delay(10);
+  if (i2cWriteReg(SD_READER_ADDR, 0x00, 0b00010000) != I2cResult::Ok) // reader off
+    Serial1.println(F("#SD reader does not answer"));
+  delay(10);
   digitalWrite(SDmode, LOW);     // SD card reader oscillator off
+  sdPowerCycle();                // leaves the card on
 
   pinMode(EXT_I2C_EN, OUTPUT);   // Disable external I2C
   digitalWrite(EXT_I2C_EN, LOW);
@@ -197,13 +204,15 @@ void loop()
       next = afterIgnoredPowerOff(previous, false);
       break;
     case Mode::DischargeOff:
-      powerOffWithDischarge();  // returns only if the power-off did not happen
-      next = afterIgnoredPowerOff(previous, true);
+      // Returns only if the power-off did not happen: the analog board put
+      // back in (false) or external power.
+      next = powerOffWithDischarge() ? afterIgnoredPowerOff(previous, true) : Mode::Halt;
       break;
     case Mode::Start:
       break;
     case Mode::Halt:
-      while (true) {}  // waiting for the watchdog reset
+      wdt_enable(WDTO_2S);  // off when coming from the measurement
+      while (true) {}       // waiting for the watchdog reset
   }
   previous = mode;
   mode = next;

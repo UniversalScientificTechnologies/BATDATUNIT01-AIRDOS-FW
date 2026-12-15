@@ -16,7 +16,8 @@ enum class Mode : uint8_t
   PowerOff,      // ship mode, the unit is still running after 5 s if powered externally
   DischargeOff,  // discharge C21, then PowerOff
   Halt,          // wait for the watchdog to restart the unit (USB mode left
-                 // with the analog part in: the start goes to the measurement)
+                 // or the discharge cancelled with the analog part in: the
+                 // start goes to the measurement)
 };
 
 // The button as one event, after it was released (or held too long).
@@ -54,7 +55,8 @@ const uint32_t kButtonStuckMs = 15000;
 Button classifyPress(uint32_t heldMs);
 
 // The mode to continue in. Measure: at the end of a block; USB modes: in
-// every pass of their loop (with vbusGone from usbVbusGone()).
+// every pass of their loop (with vbusGone from usbVbusGone());
+// DischargeOff: during the discharge and right before the power goes off.
 Mode nextMode(Mode current, const Inputs &in, bool vbusGone = false);
 
 // USB service mode: counts the passes with VBUS missing (only while no host
