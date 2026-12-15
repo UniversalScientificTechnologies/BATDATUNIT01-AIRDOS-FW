@@ -155,8 +155,8 @@ to the measurement`, stage 24). Zasunutí během `DischargeOff` (kontrola
 před ship mode) vypnutí zruší (`#PowerOff cancelled, …`) a také vede do
 `Halt`. Zasunutí s připojeným USB nic nemění — čtečka běží a neměří se,
 dokud se USB neodpojí. Po restartu `setup()` vždy vypne režim čtečky
-MAX14502 (registr 0x00; restart procesoru ho nezmění a karta by byla
-odpojená od SPI) a kartu skutečně vypne a zapne (`sdPowerCycle()`).
+MAX14502 (registr 0x00 = 0x18, výchozí hodnota; bity 4 a 3 spojují kartu
+s procesorem, s 0x10 karta neodpovídá; restart procesoru registr nezmění) a kartu skutečně vypne a zapne (`sdPowerCycle()`).
 
 LED (stage 24, `LED_CARD`/`LED_ERROR`/`LED_USB` v `config.h`):
 

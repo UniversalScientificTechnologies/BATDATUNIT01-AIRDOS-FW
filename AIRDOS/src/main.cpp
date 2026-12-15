@@ -96,10 +96,12 @@ void setup()
   // After a restart by the watchdog the card reader (MAX14502) may still be
   // on - it keeps the card off the SPI and only a power-off resets it - and
   // the card may be in the SD mode. Both back to the state after power-on.
-  // The reader leaves its mode with its clock running.
+  // The reader leaves its mode with its clock running. 0x18 is its power-on
+  // default: bits 4, 3 are the switches between the card and the MCU (0 =
+  // disconnected, the card would not answer), bits 2-0 = 0 reader off.
   digitalWrite(SDmode, HIGH);    // SD card reader oscillator on
   delay(10);
-  if (i2cWriteReg(SD_READER_ADDR, 0x00, 0b00010000) != I2cResult::Ok) // reader off
+  if (i2cWriteReg(SD_READER_ADDR, 0x00, 0b00011000) != I2cResult::Ok) // reader off
     Serial1.println(F("#SD reader does not answer"));
   delay(10);
   digitalWrite(SDmode, LOW);     // SD card reader oscillator off
