@@ -187,8 +187,9 @@ static void printDateTime(Print &o, uint32_t unixTime)
 // RTC seconds; the sync age is empty without a valid synchronization.
 static void printTimeLine(Print &o)
 {
-  uint32_t epoch = rtcEpoch();
-  uint32_t now = epoch + rtcSeconds();
+  uint32_t now = rtcSeconds();
+  rtcUnixNow(now);
+  uint32_t epoch = now - rtcSeconds();
 
   o.print(F("$TIME,"));
   o.print(rtcSeconds());
@@ -197,7 +198,8 @@ static void printTimeLine(Print &o)
   o.print(',');
   o.print(now);
   o.print(',');
-  if (rtcSyncValid()) o.print(rtcSeconds() - rtcSyncSeconds());
+  uint32_t age;
+  if (rtcSyncAgeNow(age)) o.print(age);
   o.print(',');
   printDateTime(o, now);
   o.println();
@@ -591,7 +593,8 @@ static uint16_t nextFileNumber()
 // read last, 2000-01-01 00:00 without a valid synchronization.
 static void fatDateTime(uint16_t *date, uint16_t *time)
 {
-  if (!rtcSyncValid())
+  uint32_t now;
+  if (!rtcUnixNow(now))
   {
     *date = FAT_DATE(2000, 1, 1);
     *time = FAT_TIME(0, 0, 0);
@@ -599,7 +602,7 @@ static void fatDateTime(uint16_t *date, uint16_t *time)
   }
   uint16_t year;
   uint8_t month, day, hour, minute, second;
-  unixToDateTime(getCurrentUnixTime(), year, month, day, hour, minute, second);
+  unixToDateTime(now, year, month, day, hour, minute, second);
   *date = FAT_DATE(year, month, day);
   *time = FAT_TIME(hour, minute, second);
 }

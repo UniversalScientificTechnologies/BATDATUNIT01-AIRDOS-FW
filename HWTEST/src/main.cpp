@@ -326,13 +326,18 @@ static void charging()
 
 static void rtcSetup()
 {
-  begin(F("CMD_RTC_INIT"), pcf85263a::initStopwatch(RTC_ADDR));
   uint8_t reg07 = 0, reg28 = 0;
+  pcf85263a::readModeRegisters(reg07, reg28, RTC_ADDR);
+  bool wasStopwatch = pcf85263a::modeOk(reg07, reg28);
+  begin(F("CMD_RTC_INIT"), pcf85263a::initStopwatch(RTC_ADDR));
   pcf85263a::readModeRegisters(reg07, reg28, RTC_ADDR);
   hex8(F("reg07"), reg07);
   hex8(F("reg28"), reg28);
   Serial1.print(F(",mode="));
   Serial1.println(pcf85263a::modeOk(reg07, reg28) ? F("OK") : F("BAD"));
+  // The counter keeps running - but it was no stop-watch until now.
+  if (!wasStopwatch)
+    Serial1.println(F("#RTC was not in the stop-watch mode: the synchronization in the EEPROM does not apply, reset the RTC in dosview"));
 }
 
 static void shipMode()

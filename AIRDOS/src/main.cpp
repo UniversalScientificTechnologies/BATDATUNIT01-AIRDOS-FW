@@ -147,13 +147,12 @@ void setup()
   readBoardRecord(analogBoard, EEPROM_ANALOG_CFG_ADDR, EEPROM_ANALOG_SN_ADDR);
   if (recordUsable(digitalBoard.status))
   {
-    rtcSetSync(digitalBoard.record.rtc_history[0].reference_timestamp,
-               digitalBoard.record.rtc_history[0].rtc_value_at_reference_timestamp);
+    rtcSetSync(recordRtcSync(digitalBoard.record));
   }
   else
   {
     printRecordFailed(F("#EEPROM read failed"), digitalBoard.status);
-    rtcSetSync(0, 0);
+    rtcSetSync({0, 0});
   }
   if (!recordUsable(analogBoard.status))
     printRecordFailed(F("#EEPROM analog read failed"), analogBoard.status);
@@ -168,7 +167,9 @@ void setup()
     printLogHeader(usb);
   }
 
-  logStart(getCurrentUnixTime());  // first file: header, $TIME, $RTCCHK
+  uint32_t startTime = rtcSeconds();  // without a synchronization
+  rtcUnixNow(startTime);
+  logStart(startTime);  // first file: header, $TIME, $RTCCHK
   checkBatteryAtStart();           // low: power-off after the first block
   if (chargerStart() & CHG_CHANGED) writeChg(0, false);  // charger state at the start
 

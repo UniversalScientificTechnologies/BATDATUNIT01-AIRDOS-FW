@@ -536,11 +536,7 @@ void sdPowerCycle()
 
 static uint8_t rtc_current_time_s100; //.00 part of RTC time
 static uint32_t rtc_current_time_s;  // Current RTC time in seconds
-// rtc_history[0] of the digital record (xDOS-versions README, "RTC history
-// semantics"): reference_timestamp is already the Unix time of counter 0,
-// rtc_value_at_reference_timestamp the counter at the synchronization.
-static uint32_t rtc_reference_time;   // Unix time at stop-watch 0, 0 = none
-static uint32_t rtc_sync_seconds;     // stop-watch seconds at the synchronization
+static RtcSync rtcSync = {0, 0};     // from the digital record, 0, 0 = none
 
 void readRTC()
 {
@@ -557,15 +553,9 @@ uint8_t rtcHundredths()
   return rtc_current_time_s100;
 }
 
-void rtcSetSync(uint32_t referenceTime, uint32_t rtcSecondsAtSync)
+void rtcSetSync(const RtcSync &sync)
 {
-  rtc_reference_time = referenceTime;
-  rtc_sync_seconds = rtcSecondsAtSync;
-}
-
-uint32_t rtcSyncSeconds()
-{
-  return rtc_sync_seconds;
+  rtcSync = sync;
 }
 
 static bool rtcOk = true;
@@ -590,17 +580,12 @@ void rtcModeRegisters(uint8_t &reg07, uint8_t &reg28)
   reg28 = rtcReg28;
 }
 
-bool rtcSyncValid()
+bool rtcUnixNow(uint32_t &unixTime)
 {
-  return rtc_reference_time > 0 && rtcOk && rtc_current_time_s >= rtc_sync_seconds;
+  return rtcOk && rtcUnixTime(rtcSync, rtc_current_time_s, unixTime);
 }
 
-uint32_t rtcEpoch()
+bool rtcSyncAgeNow(uint32_t &age)
 {
-  return rtcSyncValid() ? rtc_reference_time : 0;
-}
-
-uint32_t getCurrentUnixTime()
-{
-  return rtcEpoch() + rtc_current_time_s;
+  return rtcOk && rtcSyncAge(rtcSync, rtc_current_time_s, age);
 }

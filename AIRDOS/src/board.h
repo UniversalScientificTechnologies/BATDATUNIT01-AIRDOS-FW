@@ -149,12 +149,9 @@ void readRTC();
 uint32_t rtcSeconds();     // of the last readRTC()
 uint8_t rtcHundredths();
 
-// The last synchronization from the EEPROM record (rtc_history[0]):
-// reference_timestamp (Unix time at stop-watch 0, not the time of the
-// synchronization) and the stop-watch seconds at the synchronization;
-// 0, 0 = not synchronized.
-void rtcSetSync(uint32_t referenceTime, uint32_t rtcSecondsAtSync);
-uint32_t rtcSyncSeconds();
+// The last synchronization from the EEPROM record (recordRtcSync()); {0, 0}
+// = not synchronized.
+void rtcSetSync(const xdos::RtcSync &sync);
 
 // Once at start-up: RTC in the stop-watch mode (registers 0x07, 0x28)? If
 // not, it is reset to it - the time is then relative only (INIT).
@@ -162,13 +159,8 @@ void rtcCheckMode();
 bool rtcModeWasOk();                 // OK / INIT of $RTCCHK
 void rtcModeRegisters(uint8_t &reg07, uint8_t &reg28);  // as read by rtcCheckMode()
 
-// The synchronization applies: a sync record, the RTC not reset at
-// start-up and its counter not below the one at the synchronization.
-bool rtcSyncValid();
-
-// Unix time at which the stop-watch counter was 0 (0 without a valid
-// synchronization): Unix time = rtcEpoch() + rtcSeconds().
-uint32_t rtcEpoch();
-
-// Unix time from the last readRTC(): rtcEpoch() + rtcSeconds().
-uint32_t getCurrentUnixTime();
+// Unix time of the last readRTC() and seconds since the synchronization
+// (xDOS-lib rtcUnixTime(), rtcSyncAge()). False, the value unchanged,
+// without a valid synchronization - also when the RTC was reset at start-up.
+bool rtcUnixNow(uint32_t &unixTime);
+bool rtcSyncAgeNow(uint32_t &age);

@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 26 — Čas z RTC jednou funkcí v `xDOS-lib` (2026-12-15)
+
+`RtcSync` s `rtcUnixTime()` a `rtcSyncAge()` v knihovně (`35ebfa4`), stejné pro
+stopky i kalendář, s nativními testy; AIRDOS je používá místo vlastního
+výpočtu, výstup beze změny. README `xDOS-versions` (`3c753ee`) popisuje
+i kalendářové RTC a platnost synchronizace. HWTEST `t` stopky nenuluje
+(plán se mýlil), varuje proto, jen když RTC předtím neběželo jako stopky.
+
 ## Stage 25 — Ze čtečky SD spolehlivě zpět do měření (2026-12-15)
 
 `setup()` vždy vypne režim čtečky MAX14502 a kartu skutečně vypne a zapne

@@ -39,27 +39,6 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 26 — Čas z RTC jednou funkcí v `xDOS-lib`
-
-Jeden výpočet pro stopky (AIRDOS) i kalendář (SPACEDOS04) podle
-„RTC history semantics“ v README `xDOS-versions`: Unix čas =
-`reference_timestamp` + čítač; u kalendáře je čítač Unix čas
-a `reference_timestamp` 0.
-
-- `xDOS-lib`: struktura `RtcSync` (Unix čas při čítači 0, čítač při
-  synchronizaci; 8 B) a nad ní Unix čas a stáří synchronizace. Neplatné:
-  samé nuly, `0xFFFFFFFF`, čítač nižší než při synchronizaci. Samotná 0
-  v `reference_timestamp` (kalendář) ani samotná 0 v čítači při
-  synchronizaci (reset stopek z dosview) chyba není. Nahradí `syncAge()`.
-- Nativní testy: stopky s čítačem při synchronizaci 0, 3 s a ~14 mil. s;
-  kalendář; prázdný záznam; vynulované RTC; kalendářový záznam u stopek.
-- AIRDOS: použít místo vlastního výpočtu v `board.cpp`; `$TIME` a data
-  souborů beze změny.
-- README `xDOS-versions`: doplnit kalendářové RTC (dnes jen v komentářích
-  dosview a `sdu_setup.py`).
-- HWTEST: po vynulování stopek (`t`) varovat, že synchronizace v EEPROM
-  neplatí — ze záznamu se to vždy poznat nedá.
-
 ### 27 — Záznamy EEPROM mimo RAM
 
 Čtení po polích podle rozhodnutí výše; ušetřená RAM (342 B) je pro buffer
@@ -92,6 +71,12 @@ jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalov
   „ADC_AVG_INIT“, který je ale bit 2 (bit 1 vyhrazený). Ponecháno 1:1.
 - **Testy na HW** čekají na kus, seznam v [TESTY_HW.md](TESTY_HW.md)
   (mj. CRC PROM MS5611 — do potvrzení se nevynucuje).
+- **Výpadek napájení RTC:** `initStopwatch()` nastaví režim stopek dřív,
+  než ho `rtcCheckMode()` kontroluje, a příznak zastavení oscilátoru (OS,
+  bit 7 registru 0x01) se nečte — `$RTCCHK` proto po výpadku nejspíš
+  ukáže `OK`. Nižší čítač než při synchronizaci výpadek odhalí, ale po
+  synchronizaci resetem stopek (čítač 0) ne a čas je tiše špatně. Návrh:
+  OS a režim přečíst před `initStopwatch()`.
 - **Velikost bufferu pro SD** (`SD_BUFFER_SIZE`, dnes 64 B) podle měření
   doby zápisu bloku (SD-01 v [TESTY_HW.md](TESTY_HW.md)).
 - **Soubor otevřený mezi bloky** místo `SD.begin()` a `open()` při každé

@@ -51,7 +51,7 @@ automatu.
 | CMD-02 | nastavení nabíječky bez nabíjení | `d` | totéž s `0x15=0x99`, `0x16=0x00` | — |
 | CMD-03 | detekce baterie | `v` | s článkem `vbat_mv` jako napětí článku a `battery=1`; bez článku pod 1500 mV a `battery=0`; `external_power` podle USB | — |
 | CMD-04 | nabíjení | `c`, pak `n` | s USB a nevybitým článkem `chg_stat=1` nebo `2`, `ibat_ma` kladný a nejvýš ~440, `fault=0x00`; gauge proud se stejným znaménkem; po `d` `chg_stat=0`, `ibat_ma=0` | — |
-| CMD-05 | nastavení RTC | `t` | `#CMD_RTC_INIT,OK`, `mode=OK`; čas v přehledu běží dál (bez resetu) | — |
+| CMD-05 | nastavení RTC | `t` | `#CMD_RTC_INIT,OK`, `mode=OK`; čas v přehledu běží dál (bez resetu); varování o synchronizaci jen když RTC předtím neběželo jako stopky | — |
 | CMD-06 | ship mode | `s` | na baterii se kus vypne; s USB napájením `,still running` | — |
 | CMD-07 | konfigurace gauge | `g` | `#CMD_GAUGE_CFG,OK,device=0x100,…,was_sealed=<0|1>,sealed_again`; šuplík 24. 11.: 8700 mAh, 32000 mWh, chem 0x2059, qmax 1000, terminate 3000, 10,123 mΩ (někdo nastavoval) | OK (šuplík, 2026-11-24) |
 | CMD-08 | zápis konfigurace gauge (jednou na kus, článek nad 2,9 V) | `W`, `Y` | `#CMD_GAUGE_WRITE,OK,done`, pak `g`: 17500 mAh, energy 32767, qmax 17500, terminate 2500, ~10 mΩ, divider 5000, VOLTSEL=0, TEMPS=1, 1 článek, chem beze změny, zamčený; pod 2,9 V nic nezapsáno | OK (šuplík s jedním článkem 3,93 V, 2026-11-25): 17500/32767/qmax 17500/2500 mV/10,000 mΩ, chem 0x2059, `was_sealed=1`; v `#GAUGE` plná kapacita 17106 mAh |

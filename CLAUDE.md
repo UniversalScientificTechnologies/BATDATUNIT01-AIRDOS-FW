@@ -185,8 +185,8 @@ Platí pro vývojový virtuální PC, ne pro repo jako takové.
 - Z virtuálního PC nejde SSH na vetrak bez hesla; fetch a push dělá uživatel.
 - `xDOS-versions`: verze 3 záznamu EEPROM je zatím jen na větvi
   `eeprom-format-v3` (`9593cf5`), `master` se neposouvá; sloučení do
-  `master` proběhne PR přes kolegu. Submodul je na `3194440` (nad
-  `9593cf5` přidaný AIRDOS05A do `known_devices`, commit jen lokální,
+  `master` proběhne PR přes kolegu. Submodul je na špičce této větve
+  (nad `9593cf5` AIRDOS05A v `known_devices` a kalendářové RTC v README;
   push dělá uživatel). V lokálním `~/TF/xDOS-versions` je
   `eeprom-format-v3` lokální větev, stažená ze submodulu
   `../SPACEDOS04/fw/lib/xDOS-versions` (z vetraku nejde bez hesla). Od
