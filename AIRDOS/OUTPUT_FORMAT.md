@@ -88,8 +88,10 @@ $RTCCHK,<tm>.<tm_s100>,<OK|INIT>,reg07=0x..,reg28=0x..
 - **`#HW_CAPS`**: what the firmware assumes about the unit (HW_VARIANTY.md);
   a `#` line, not part of the data stream.
 - **`$TIME`**: the RTC runs as a stop-watch. `<epoch>` is the Unix time at
-  which the counter was 0 (`reference_timestamp − rtc_value_at_reference_timestamp`
-  of the digital board record), `<unix_time>` = `<epoch>` + `<rtc_seconds>`.
+  which the counter was 0 (`reference_timestamp` of the digital board
+  record, see "RTC history semantics" in the xDOS-versions README),
+  `<unix_time>` = `<epoch>` + `<rtc_seconds>`, `<sync_age>` =
+  `<rtc_seconds>` − `rtc_value_at_reference_timestamp`.
   Without a valid synchronization (no record, RTC reset at start-up, counter
   below the one at the synchronization) `<epoch>` is 0, `<sync_age>` empty.
 - **`$RTCCHK`**: `INIT` when the RTC was not in the stop-watch mode at

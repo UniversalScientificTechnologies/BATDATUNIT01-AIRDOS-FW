@@ -487,8 +487,11 @@ void powerOffWithDischarge()
 
 static uint8_t rtc_current_time_s100; //.00 part of RTC time
 static uint32_t rtc_current_time_s;  // Current RTC time in seconds
-static uint32_t eeprom_sync_time;  // Last sync time from EEPROM
-static uint32_t eeprom_sync_rtc_seconds; //how many second was on rtc timer when eeprom sync was done
+// rtc_history[0] of the digital record (xDOS-versions README, "RTC history
+// semantics"): reference_timestamp is already the Unix time of counter 0,
+// rtc_value_at_reference_timestamp the counter at the synchronization.
+static uint32_t rtc_reference_time;   // Unix time at stop-watch 0, 0 = none
+static uint32_t rtc_sync_seconds;     // stop-watch seconds at the synchronization
 
 void readRTC()
 {
@@ -505,15 +508,15 @@ uint8_t rtcHundredths()
   return rtc_current_time_s100;
 }
 
-void rtcSetSync(uint32_t unixTime, uint32_t rtcSecondsAtSync)
+void rtcSetSync(uint32_t referenceTime, uint32_t rtcSecondsAtSync)
 {
-  eeprom_sync_time = unixTime;
-  eeprom_sync_rtc_seconds = rtcSecondsAtSync;
+  rtc_reference_time = referenceTime;
+  rtc_sync_seconds = rtcSecondsAtSync;
 }
 
 uint32_t rtcSyncSeconds()
 {
-  return eeprom_sync_rtc_seconds;
+  return rtc_sync_seconds;
 }
 
 static bool rtcOk = true;
@@ -540,12 +543,12 @@ void rtcModeRegisters(uint8_t &reg07, uint8_t &reg28)
 
 bool rtcSyncValid()
 {
-  return eeprom_sync_time > 0 && rtcOk && rtc_current_time_s >= eeprom_sync_rtc_seconds;
+  return rtc_reference_time > 0 && rtcOk && rtc_current_time_s >= rtc_sync_seconds;
 }
 
 uint32_t rtcEpoch()
 {
-  return rtcSyncValid() ? eeprom_sync_time - eeprom_sync_rtc_seconds : 0;
+  return rtcSyncValid() ? rtc_reference_time : 0;
 }
 
 uint32_t getCurrentUnixTime()

@@ -139,9 +139,11 @@ void readRTC();
 uint32_t rtcSeconds();     // of the last readRTC()
 uint8_t rtcHundredths();
 
-// The last synchronization from the EEPROM record (rtc_history[0]): Unix
-// time and the stop-watch seconds at that moment; 0, 0 = not synchronized.
-void rtcSetSync(uint32_t unixTime, uint32_t rtcSecondsAtSync);
+// The last synchronization from the EEPROM record (rtc_history[0]):
+// reference_timestamp (Unix time at stop-watch 0, not the time of the
+// synchronization) and the stop-watch seconds at the synchronization;
+// 0, 0 = not synchronized.
+void rtcSetSync(uint32_t referenceTime, uint32_t rtcSecondsAtSync);
 uint32_t rtcSyncSeconds();
 
 // Once at start-up: RTC in the stop-watch mode (registers 0x07, 0x28)? If
