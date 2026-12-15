@@ -24,7 +24,8 @@ maskou schopností.
   nahradí — v produkci je nikdo nepoužívá (SPACEDOS04 z knihovny bere jen
   konfigurační most a jen v buildech `_cfg`). SPACEDOS04 na knihovnu
   zatím nepřechází; časem pro něj vznikne alternativní firmware nad
-  knihovnou.
+  knihovnou. Čtení po polích splní až stage 27: stage 08 čte záznam
+  celý a drží ho v RAM (2 × 171 B).
 - Knihovna se mění přímo (`../xDOS-lib`, push dělá uživatel přes vetrak).
 - **Protokol s RP2040 zůstává** jako ve FW AIRDOS05 a `AIRDOS05/fw_rp`
   (`R` → blok `$START`…`$STOP` → `D`), jen s timeouty. RP2040 z dat parsuje
@@ -38,7 +39,62 @@ Pro všechny další stages platí z úklidu (konvence v `CLAUDE.md`): měřicí
 smyčka a ISR se nesmí zpomalit (ověřit disassemblerem), výstup beze změny,
 pokud stage neříká jinak.
 
-### 25 — Testy v simavr
+### 25 — Ze čtečky SD spolehlivě zpět do měření
+
+Uživatel stáhne data přes USB, odpojí ho a kus zasune do analogové části
+(v libovolném pořadí): kus má měřit a zapisovat na kartu.
+
+- **Karta po restartu bez vypnutí napájení:** watchdog resetuje jen
+  procesor. MAX14502 zůstane v režimu čtečky (registr 0x00, `setup()` ho
+  nevrací; karta je odpojená od SPI) a karta inicializovaná čtečkou.
+  `setup()` proto vždy vypne režim čtečky (0x00 = `0b00010000`) a kartu
+  skutečně vypne a zapne (napájení, CS do 0, pauza, CS do 1 před
+  napájením — jako `usbModeEnter()`). Týká se i dnešního `Halt` ze
+  stage 24.
+- **Zasunutí během vypínání (`DischargeOff`):** při vybíjení C21 (3 s)
+  a naposledy těsně před ship mode kontrolovat `ACONNECT`; je-li
+  analogová část zasunutá, vypnutí zrušit a restartovat do měření.
+  Vypnutí tlačítkem (`PowerOff`) beze změny.
+- Zasunutí s připojeným USB nic nemění: čtečka běží do odpojení USB.
+- Na HW: čtečka → zasunout → odpojit USB; čtečka → odpojit USB → zasunout
+  hned, po 1, 2, 3 a 5 s. Vždy nový soubor na kartě a bloky v něm (doplnit
+  i do PWR-20 v [TESTY_HW.md](TESTY_HW.md)).
+
+### 26 — Čas z RTC jednou funkcí v `xDOS-lib`
+
+Jeden výpočet pro stopky (AIRDOS) i kalendář (SPACEDOS04) podle
+„RTC history semantics“ v README `xDOS-versions`: Unix čas =
+`reference_timestamp` + čítač; u kalendáře je čítač Unix čas
+a `reference_timestamp` 0.
+
+- `xDOS-lib`: struktura `RtcSync` (Unix čas při čítači 0, čítač při
+  synchronizaci; 8 B) a nad ní Unix čas a stáří synchronizace. Neplatné:
+  samé nuly, `0xFFFFFFFF`, čítač nižší než při synchronizaci. Samotná 0
+  v `reference_timestamp` (kalendář) ani samotná 0 v čítači při
+  synchronizaci (reset stopek z dosview) chyba není. Nahradí `syncAge()`.
+- Nativní testy: stopky s čítačem při synchronizaci 0, 3 s a ~14 mil. s;
+  kalendář; prázdný záznam; vynulované RTC; kalendářový záznam u stopek.
+- AIRDOS: použít místo vlastního výpočtu v `board.cpp`; `$TIME` a data
+  souborů beze změny.
+- README `xDOS-versions`: doplnit kalendářové RTC (dnes jen v komentářích
+  dosview a `sdu_setup.py`).
+- HWTEST: po vynulování stopek (`t`) varovat, že synchronizace v EEPROM
+  neplatí — ze záznamu se to vždy poznat nedá.
+
+### 27 — Záznamy EEPROM mimo RAM
+
+Čtení po polích podle rozhodnutí výše; ušetřená RAM (342 B) je pro buffer
+částic. V RAM zůstane `RtcSync`, `HW_CAPS` a stav záznamů.
+
+- `xDOS-lib`: CRC po kusech, hlavička čte pole přímo z EEPROM.
+- AIRDOS: pro hlavičku každého souboru zapnout `POWER3V3` a `EXT_I2C_EN`
+  a vrátit je do původního stavu. Krátké spuštění RP2040 mimo předávání
+  bloku nevadí.
+- Selhané čtení zopakovat; když nevyjde, `$ERROR` v hlavičce a měřit dál.
+- Výstup beze změny; na HW ověřit hlavně hlavičku druhého souboru
+  v jednom sezení (AIRDOS04 i AIRDOS05).
+
+### 28 — Testy v simavr
 
 Harness pro simavr, modely obvodů v `xDOS-lib/drivers-avrsim/`, celý
 firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
