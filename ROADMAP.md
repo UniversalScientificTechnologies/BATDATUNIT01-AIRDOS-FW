@@ -47,6 +47,14 @@ jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalov
 
 ## Otevřené otázky
 
+- **Skoro plná karta: restart pořád dokola (SD-07, nález 2026-12-16).**
+  Nový soubor nebo složka potřebuje volný klastr a knihovna SD ho hledá
+  od začátku FAT po každém `SD.begin()` (`allocSearchStart_` = 2). Průchod
+  1773 sektorů trvá přes 8 s, watchdog přístroj restartuje a neměří se.
+  Týká se `logStart()` i `logNextFile()` za měření; FAT16 (nejvýš 256
+  sektorů) ne. Rozdělení do složek zrychlilo jen hledání čísla souboru.
+  Možnosti: začínat od posledního přiděleného klastru nebo od nápovědy ve
+  FSINFO, `wdt_reset()` při hledání, omezit dobu hledání (karta = plná).
 - **Chybová politika:** watchdogy kolem I2C (2 s / 8 s) zjednodušit, když
   zaseknutou sběrnici řeší timeout Wire; po ověření na HW (PWR-09).
 - **Změny chování režimů** — zvláštnosti dnešního chování v
