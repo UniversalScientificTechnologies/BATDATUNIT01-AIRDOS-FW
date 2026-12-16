@@ -101,14 +101,18 @@ $RTCCHK,<tm>.<tm_s100>,<OK|INIT>,reg07=0x..,reg28=0x..
 ## Measurement block
 
 ```
-$START,<count>,<timer 3 at the block start>
+$START,<count>,<system time at the block start>
 $E,<ticks from the block start>,<ADC value>
 ...
-$STOP,<count>,<tm>.<tm_s100>,<timer 3>,<events_count>,<h0>,<h1>,<h2>,<h3>
+$STOP,<count>,<tm>.<tm_s100>,<systime>,<events_count>,<h0>,<h1>,<h2>,<h3>
 ```
 
 `<tm_s100>` is the hundredths of the RTC written as an integer (as the
-spec). `<systime>` in `$STOP` is read before the block is written.
+spec). `<systime>` in `$STOP` is read before the block is written. Both
+system times are 32-bit ticks of Timer 3 from the start-up (wrap after
+6.4 days), `$STOP` − `$START` is the length of the block. Up to 3.0.1 only
+the 16-bit timer was written, which wraps in 8.39 s: add 65536 to a block
+length there (78 146 ticks = 10.0 s).
 
 ## Status messages
 

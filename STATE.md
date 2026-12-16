@@ -257,7 +257,7 @@ Ověření na kusu, která čekají na HW: [TESTY_HW.md](TESTY_HW.md).
 Nativní testy pravidel režimů (`pio test -e native` v `AIRDOS/`, 7 testů);
 ovladače mají nativní testy v `xDOS-lib`. `pio run` (`airdos04`, `airdos05`,
 `bootloader_stk500v2`, `HWTEST`) projde bez varování. Statická RAM
-3282 B z 16 384 (z toho buffery událostí
-`event_time`/`event_channel`/`event_time2` 1500 B), flash 40 746 B
+3288 B z 16 384 (z toho buffery událostí
+`event_time`/`event_channel`/`event_time2` 1500 B), flash 40 880 B
 ze 129 024. Halda už nedrží výstup (dřív `String` bloku měření až ~5 kB
 a hlavička), používá ji jen knihovna SD pro otevřený soubor.

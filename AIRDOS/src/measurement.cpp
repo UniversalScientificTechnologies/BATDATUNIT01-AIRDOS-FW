@@ -2,6 +2,7 @@
 
 #include <SPI.h>
 #include <avr/wdt.h>
+#include <util/atomic.h>
 
 #include "board.h"
 #include "output.h"
@@ -17,6 +18,11 @@ static boolean clicks = false;
 // Number of 5 s periods in the running integration block; changed by the
 // Timer 1 ISR, hence volatile.
 static volatile uint8_t store = 0;
+// System time: Timer 3 runs free and wraps every 65536 ticks (8.39 s), less
+// than a block; the wraps are the upper 16 bits (32 bits: 6.4 days).
+static volatile uint16_t timer3Wraps = 0;
+static uint32_t blockStart;  // system time for $START
+
 static uint8_t batt = 0;
 static uint8_t env = 0;
 
@@ -27,15 +33,37 @@ ISR(TIMER1_COMPA_vect)
   TCNT1 = 0; // Reset Counter
 }
 
+ISR(TIMER3_OVF_vect)
+{
+  timer3Wraps++;
+}
+
+// System time in ticks, continuous over the Timer 3 wraps.
+static uint32_t systemTicks()
+{
+  uint16_t wraps, ticks;
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+  {
+    ticks = TCNT3;
+    wraps = timer3Wraps;
+    if (TIFR3 & (1 << TOV3))  // wrapped, its ISR has not run yet
+    {
+      ticks = TCNT3;
+      wraps++;
+    }
+  }
+  return ((uint32_t)wraps << 16) | ticks;
+}
+
 // $START, $E lines and $STOP of the finished block; the last line without
-// its line end. systime is the Timer 3 value for $STOP.
-static void printBlock(Print &o, uint16_t systime)
+// its line end. systime is the system time for $STOP.
+static void printBlock(Print &o, uint32_t systime)
 {
   // Output of system time of stat the integration
   o.print(F("$START,"));
   o.print(count);
   o.print(',');
-  o.println(event_time[0]);
+  o.println(blockStart);
 
   // Evens out
   for(uint16_t n=1; n<events_counter; n++)
@@ -85,8 +113,7 @@ static void DataOut(bool rp)
   readRTC();
 
   // Read once: the block may be printed twice (no SD card).
-  uint16_t systime = TCNT3L; // read system time
-  systime |= TCNT3H<<8;
+  uint32_t systime = systemTicks();
 
   sdOpen();
   {
@@ -141,8 +168,10 @@ void measurementTimersInit()
   // F_clock = 8 MHz, prescaler = 1024, Fs = 7.8125 kHz (128 us / tick)
   TCCR3A = 0;
   TCCR3B = 1<<CS32 | 0<<CS31 | 1<<CS30;
-  TCNT3H = 0;          // reset Timer 1 counter
-  TCNT3L = 0;          // reset Timer 1 counter
+  TCNT3 = 0;          // reset Timer 3 counter
+  timer3Wraps = 0;
+  TIFR3 = 1<<TOV3;
+  TIMSK3 = 1<<TOIE3;  // the wraps are counted
   
   sei(); // re-enable interrupts
 }
@@ -244,9 +273,7 @@ static void finishBlock()
 
   count++;            // Next integration
   TCNT1 = 0;          // reset Timer 1 counter
-  uint16_t systime = TCNT3L; // read system time
-  systime |= TCNT3H<<8;
-  event_time[0] = systime;
+  blockStart = systemTicks();
 }
 
 // The end of a block was left for another mode (power-off that did not
@@ -269,12 +296,8 @@ static void measurementBegin()
   SPI.transfer16(0x0000);
   digitalWrite(DRESET, HIGH);
 
-  {
-    TCNT1 = 0;          // reset Timer 1 counter
-    uint16_t systime = TCNT3L; // read system time
-    systime |= TCNT3H<<8;
-    event_time[0] = systime;
-  }
+  TCNT1 = 0;          // reset Timer 1 counter
+  blockStart = systemTicks();
   
   store = 0;
   batt = 0;
