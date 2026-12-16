@@ -45,16 +45,44 @@ firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
 jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalovaný
 (`simavr`, `libsimavr-dev`, `libelf-dev` z Debianu).
 
+### 29 — Skoro plná karta bez restartů, měření doby hledání
+
+Nález SD-07 (2026-12-16): nový soubor nebo složka potřebuje volný klastr
+a knihovna SD ho hledá od začátku FAT po každém `SD.begin()`
+(`allocSearchStart_` = 2). Na testovací kartě (1773 sektorů FAT) to trvá
+přes 8 s, watchdog přístroj restartuje pořád dokola. Připisování do
+souboru hledá od jeho posledního klastru a netýká se ho to.
+
+- `wdt_reset()` v hledání (`SdVolume::allocContiguous()` v `AIRDOS/lib/SD`;
+  cyklus je omezený počtem klastrů, nezacyklí se), zapsat do
+  `README.airdos`.
+- Změřit dobu hledání a vypsat ji na `Serial1` i do souboru jako `#` řádek
+  (vzor `#FILES`), jen když hledání trvalo znatelně dlouho.
+- Na kusu: SD-07 na připravené kartě — naběhne, měří, kolik ms hledání
+  trvá; totéž u dalšího souboru za měření. Na AIRDOS05 sledovat i předání
+  bloku do RP2040 v bloku, kde se soubor zakládá.
+
+### 30 — Hledání volného místa od posledního souboru
+
+Po změření ve stage 29. Nový soubor začne hledat za klastry předchozího
+souboru, kde volné místo obvykle je:
+
+- za měření si pamatovat poslední přidělený klastr (4 B RAM) přes
+  `SD.begin()`;
+- po startu vzít první klastr souboru s nejvyšším číslem (z položky
+  adresáře při hledání čísla souboru); prázdný soubor ho nemá → od začátku;
+- klastr mimo rozsah karty (vyměněná karta) → od začátku.
+
+Když za tímto místem volno není, hledání pokračuje do konce FAT a pak od
+začátku; dlouhé hledání ve výjimečných stavech jistí stage 29. Na kusu:
+tatáž karta s neprázdným posledním souborem, porovnat dobu hledání.
+
 ## Otevřené otázky
 
-- **Skoro plná karta: restart pořád dokola (SD-07, nález 2026-12-16).**
-  Nový soubor nebo složka potřebuje volný klastr a knihovna SD ho hledá
-  od začátku FAT po každém `SD.begin()` (`allocSearchStart_` = 2). Průchod
-  1773 sektorů trvá přes 8 s, watchdog přístroj restartuje a neměří se.
-  Týká se `logStart()` i `logNextFile()` za měření; FAT16 (nejvýš 256
-  sektorů) ne. Rozdělení do složek zrychlilo jen hledání čísla souboru.
-  Možnosti: začínat od posledního přiděleného klastru nebo od nápovědy ve
-  FSINFO, `wdt_reset()` při hledání, omezit dobu hledání (karta = plná).
+- **Úplně plná karta:** `sdMaintenance()` každých 5 min zkusí založit nový
+  soubor; podle kódu po pokusu zůstane prázdný soubor (skoro 300 denně)
+  a pokaždé se projde celá FAT. Návrh: před založením ověřit, že je volný
+  aspoň jeden klastr. Nerozhodnuto, na kusu neověřeno (SD-06).
 - **Chybová politika:** watchdogy kolem I2C (2 s / 8 s) zjednodušit, když
   zaseknutou sběrnici řeší timeout Wire; po ověření na HW (PWR-09).
 - **Změny chování režimů** — zvláštnosti dnešního chování v
