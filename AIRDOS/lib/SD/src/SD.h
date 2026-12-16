@@ -99,6 +99,10 @@ public:
   boolean listDir(const char *dirPath,
                   void (*fn)(const char *name, boolean isDir, void *ctx), void *ctx);
 
+  // AIRDOS: true if dirPath exists and is a directory (mkdir() returns true
+  // for a file of that name too).
+  boolean isDir(const char *dirPath);
+
 private:
 
   // This is used to determine the mode used to open a file

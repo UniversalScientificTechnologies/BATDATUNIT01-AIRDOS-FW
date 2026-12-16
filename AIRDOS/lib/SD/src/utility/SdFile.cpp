@@ -292,15 +292,29 @@ uint8_t SdFile::make83Name(const char* str, uint8_t* name) {
 uint8_t SdFile::makeDir(SdFile* dir, const char* dirName) {
   dir_t d;
 
+  // AIRDOS (README.airdos): the first cluster found and zeroed before the
+  // directory entry is written - the search may take long and a power loss
+  // in it left a normal file instead of the directory
+  SdVolume* vol = dir->vol_;
+  uint32_t cluster = 0;
+  if (!vol->allocContiguous(1, &cluster)) return false;
+  for (uint8_t i = vol->blocksPerCluster_; i != 0; i--) {
+    if (!SdVolume::cacheZeroBlock(vol->clusterStartBlock(cluster) + i - 1)) return false;
+  }
+  if (!SdVolume::cacheFlush()) return false;
+
   // create a normal file
-  if (!open(dir, dirName, O_CREAT | O_EXCL | O_RDWR)) return false;
+  if (!open(dir, dirName, O_CREAT | O_EXCL | O_RDWR)) {
+    vol->freeChain(cluster);
+    SdVolume::cacheFlush();
+    return false;
+  }
 
   // convert SdFile to directory
-  flags_ = O_READ;
+  flags_ = O_READ | F_FILE_DIR_DIRTY;
   type_ = FAT_FILE_TYPE_SUBDIR;
-
-  // allocate and zero first cluster
-  if (!addDirCluster())return false;
+  firstCluster_ = curCluster_ = cluster;
+  fileSize_ = 512UL << vol_->clusterSizeShift_;
 
   // force entry to SD
   if (!sync()) return false;

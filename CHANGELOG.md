@@ -2,6 +2,14 @@
 
 Hotové stages z [ROADMAP.md](ROADMAP.md), nejnovější nahoře.
 
+## Stage 29 — Skoro plná karta bez restartů (2026-12-16)
+
+Hledání volného klastru v knihovně SD obsluhuje watchdog a jeho doba se
+vypisuje jako `#ALLOC,<ms>` (na skoro plné kartě 13,4 s, dřív restart
+pořád dokola; ověřeno na kusu). Složka se na kartu zapíše až po nalezení
+místa a jméno obsazené souborem se přeskočí (první ověřeno simulací výpadku
+napájení na PC, druhé jen překladem; na HW ne). Flash 39 686 → 40 746 B.
+
 ## Stage 27 — Záznamy EEPROM mimo RAM (2026-12-15)
 
 `xDOS-lib` (`9c561c1`) kontroluje CRC po kusech a hlavička čte pole přímo

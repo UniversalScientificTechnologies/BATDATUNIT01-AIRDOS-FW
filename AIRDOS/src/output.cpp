@@ -657,6 +657,29 @@ void disableSD()
 static bool sdActive = false;                     // sdOpen() found a card
 static const __FlashStringHelper *sdError = NULL;  // reported by sdClose()
 
+static void printFilename()
+{
+  Serial1.print(F("#Filename,"));
+  Serial1.println(filename);
+}
+
+// The folder of a new file. When a file has its name (left by a power loss
+// in mkdir(), or not ours), the next free folder is taken, with the first
+// number in it. false: the card failed or is full.
+static bool makeFolder()
+{
+  while (true)
+  {
+    char folder[3] = {filename[0], filename[1], '\0'};
+    if (!SD.mkdir(folder)) return false;  // true when the name exists
+    if (SD.isDir(folder)) return true;
+    uint16_t n = (fileNumber / 100 + 1) * 100;
+    if (n >= MAXFILES) return false;
+    setFilename(n);
+    printFilename();
+  }
+}
+
 bool sdOpen()
 {
   sdActive = cardPresent;
@@ -673,13 +696,9 @@ bool sdOpen()
   }
   else
   {
-    if (fileNew)  // its folder ("DD") first; mkdir() is fine when it exists
-    {
-      char folder[3] = {filename[0], filename[1], '\0'};
-      SD.mkdir(folder);
-      fileNew = false;
-    }
-    logFile = SD.open(filename, FILE_WRITE);  // appends
+    bool folderOk = !fileNew || makeFolder();
+    fileNew = false;
+    if (folderOk) logFile = SD.open(filename, FILE_WRITE);  // appends
     if (!logFile)
     {
       sdError = F("#SD false");
@@ -689,12 +708,26 @@ bool sdOpen()
   return logFile;
 }
 
+// The search for free space on the card (a nearly full FAT32 card), when it
+// took long.
+static const uint16_t ALLOC_REPORT_MS = 100;
+
+static void printAllocSearch(Print &o)
+{
+  if (SdVolume::allocSearchMs < ALLOC_REPORT_MS) return;
+  o.print(F("#ALLOC,"));
+  o.println(SdVolume::allocSearchMs);
+  SdVolume::allocSearchMs = 0;
+}
+
 void sdClose()
 {
   if (!sdActive) return;
   sdActive = false;
   sdFlush();
   if (logFile) logFile.close();
+  printAllocSearch(Serial1);  // not reported in the file header
+  SdVolume::allocSearchMs = 0;
   if (sdWriteFailed)
   {
     sdWriteFailed = false;
@@ -735,15 +768,10 @@ static void writeFileHeader()
     fileSearchMs = 0;
   }
   Out both(TO_SD | TO_USB);
+  printAllocSearch(both);  // of the folder and the first cluster of the file
   printTimeLine(both);
   printRtcCheck(both);
   sdClose();
-}
-
-static void printFilename()
-{
-  Serial1.print(F("#Filename,"));
-  Serial1.println(filename);
 }
 
 // The card failed or is full: error tone, a new try in SD_RETRY_BLOCKS.

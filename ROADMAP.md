@@ -45,26 +45,11 @@ firmware v simavr; porovnání výstupu na sériových linkách a na SD (také
 jako náhrada ověření „výstup beze změny“ bez HW). simavr je nainstalovaný
 (`simavr`, `libsimavr-dev`, `libelf-dev` z Debianu).
 
-### 29 — Skoro plná karta bez restartů, měření doby hledání
-
-Nález SD-07 (2026-12-16): nový soubor nebo složka potřebuje volný klastr
-a knihovna SD ho hledá od začátku FAT po každém `SD.begin()`
-(`allocSearchStart_` = 2). Na testovací kartě (1773 sektorů FAT) to trvá
-přes 8 s, watchdog přístroj restartuje pořád dokola. Připisování do
-souboru hledá od jeho posledního klastru a netýká se ho to.
-
-- `wdt_reset()` v hledání (`SdVolume::allocContiguous()` v `AIRDOS/lib/SD`;
-  cyklus je omezený počtem klastrů, nezacyklí se), zapsat do
-  `README.airdos`.
-- Změřit dobu hledání a vypsat ji na `Serial1` i do souboru jako `#` řádek
-  (vzor `#FILES`), jen když hledání trvalo znatelně dlouho.
-- Na kusu: SD-07 na připravené kartě — naběhne, měří, kolik ms hledání
-  trvá; totéž u dalšího souboru za měření. Na AIRDOS05 sledovat i předání
-  bloku do RP2040 v bloku, kde se soubor zakládá.
-
 ### 30 — Hledání volného místa od posledního souboru
 
-Po změření ve stage 29. Nový soubor začne hledat za klastry předchozího
+Hledání od začátku FAT trvá na testovací kartě (1773 sektorů) 13,4 s
+(SD-08 v [TESTY_HW.md](TESTY_HW.md)), po tu dobu se neměří; na AIRDOS05 se
+za měření zakládá soubor v okně předávání bloku. Nový soubor začne hledat za klastry předchozího
 souboru, kde volné místo obvykle je:
 
 - za měření si pamatovat poslední přidělený klastr (4 B RAM) přes
@@ -79,6 +64,10 @@ tatáž karta s neprázdným posledním souborem, porovnat dobu hledání.
 
 ## Otevřené otázky
 
+- **Blok bez karty a hodně událostí → restart (podezření, 2026-12-16):**
+  bez karty jde blok na FT260 po bajtech a na každý se čeká na RTS;
+  blok se stovkami událostí (18 029 za 10 s, rušení v přípravku) nejspíš
+  přesáhl watchdog 8 s. Odvozeno z kódu a jednoho restartu, nezměřeno.
 - **Úplně plná karta:** `sdMaintenance()` každých 5 min zkusí založit nový
   soubor; podle kódu po pokusu zůstane prázdný soubor (skoro 300 denně)
   a pokaždé se projde celá FAT. Návrh: před založením ověřit, že je volný

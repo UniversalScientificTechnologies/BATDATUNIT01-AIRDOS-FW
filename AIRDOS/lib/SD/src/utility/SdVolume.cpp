@@ -17,6 +17,7 @@
  * along with the Arduino SdFat Library.  If not, see
  * <http://www.gnu.org/licenses/>.
  */
+#include <avr/wdt.h>  // AIRDOS
 #include "SdFat.h"
 //------------------------------------------------------------------------------
 // raw block cache
@@ -28,7 +29,10 @@ uint8_t  SdVolume::cacheDirty_ = 0;  // cacheFlush() will write block if true
 uint32_t SdVolume::cacheMirrorBlock_ = 0;  // mirror  block for second FAT
 //------------------------------------------------------------------------------
 // find a contiguous group of clusters
+uint32_t SdVolume::allocSearchMs = 0;  // AIRDOS (README.airdos)
+
 uint8_t SdVolume::allocContiguous(uint32_t count, uint32_t* curCluster) {
+  uint32_t searchStart = millis();  // AIRDOS
   // start of group
   uint32_t bgnCluster;
 
@@ -57,8 +61,15 @@ uint8_t SdVolume::allocContiguous(uint32_t count, uint32_t* curCluster) {
 
   // search the FAT for free clusters
   for (uint32_t n = 0;; n++, endCluster++) {
+    // AIRDOS: the whole FAT takes longer than the watchdog (8 s) on a nearly
+    // full card; the loop is bounded by clusterCount_
+    wdt_reset();
+
     // can't find space checked all clusters
-    if (n >= clusterCount_) return false;
+    if (n >= clusterCount_) {
+      allocSearchMs += millis() - searchStart;  // AIRDOS
+      return false;
+    }
 
     // past end - start from beginning of FAT
     if (endCluster > fatEnd) {
@@ -75,6 +86,8 @@ uint8_t SdVolume::allocContiguous(uint32_t count, uint32_t* curCluster) {
       break;
     }
   }
+  allocSearchMs += millis() - searchStart;  // AIRDOS
+
   // mark end of chain
   if (!fatPutEOC(endCluster)) return false;
 

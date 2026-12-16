@@ -12,4 +12,16 @@ Changes (marked "AIRDOS" in the code):
   malloc() per entry; the log file numbering (src/output.cpp,
   nextFileNumber()) needs only the names.
 
+- SdVolume::allocContiguous(): wdt_reset() in the search for a free
+  cluster and its duration added to SdVolume::allocSearchMs. The search for
+  the first cluster of a file or a folder starts at the beginning of the FAT
+  and takes over 8 s on a nearly full FAT32 card - the watchdog reset the
+  unit in a loop. The loop is bounded by the number of clusters.
+
+- SdFile::makeDir(): the first cluster of the folder is found and zeroed
+  before its directory entry is written. The entry is first one of a normal
+  file; a reset in the long search left a file "99" instead of the folder
+  and no log file could be opened in it. SDClass::isDir(path) tells them
+  apart (src/output.cpp, makeFolder()).
+
 Everything else is unchanged; the examples are left out.

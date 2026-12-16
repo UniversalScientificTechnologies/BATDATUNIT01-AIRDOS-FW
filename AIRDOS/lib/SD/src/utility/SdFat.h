@@ -432,6 +432,9 @@ class SdVolume {
  public:
   /** Create an instance of SdVolume */
   SdVolume(void) :allocSearchStart_(2), fatType_(0) {}
+  /** AIRDOS (README.airdos): time spent in the search for free clusters,
+   * added up until the caller sets it to zero, ms */
+  static uint32_t allocSearchMs;
   /** Clear the cache and returns a pointer to the cache.  Used by the WaveRP
    *  recorder to do raw write to the SD card.  Not for normal apps.
    */

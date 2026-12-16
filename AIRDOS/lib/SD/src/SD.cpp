@@ -581,6 +581,15 @@ boolean SDClass::listDir(const char *dirPath,
   return true;
 }
 
+boolean SDClass::isDir(const char *dirPath) {
+  // AIRDOS (README.airdos)
+  SdFile dir;
+  if (!dir.open(&root, dirPath, O_READ)) return false;
+  boolean result = dir.isDir();
+  dir.close();
+  return result;
+}
+
 boolean SDClass::rmdir(const char *filepath) {
   /*
   
